@@ -10,7 +10,7 @@ In Progress
 - `ng update @angular/core@22 @angular/cli@22` on the branch, the result of each schematic in its own commit; the PR lists which migrations ran
 - TypeScript 6.0: new errors and deprecations in `tsconfig*.json` fixed, no `ignoreDeprecations` unless a dependency forces it (with a comment)
 - `@supabase/supabase-js`, `vitest`, `jsdom`, `typedoc`, `viewerjs` on versions that support Angular 22 / TS 6
-- `ChangeDetectionStrategy.Eager` added by `ng update` stays (feature 5 removes it) and the PR says so
+- `ChangeDetectionStrategy.Eager` added by `ng update` stays (feature 6 removes it) and the PR says so
 - `provideHttpClient()` removed (ADR 0001)
 - `ng version` shows 22.x and TypeScript 6.0.x; `npm ci && npm run build && npm run test` green, no new warnings besides the known budget warnings
 - Manual smoke check (listed in the PR): login, guest, board drag and drop, add/edit task with image, contacts CRUD
