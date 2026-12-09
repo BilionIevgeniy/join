@@ -115,6 +115,7 @@
     flex-direction: column;
     gap: 5px;
     overflow: hidden;
+    text-align: start; // the item is a <button>, which centres its text
 
     @media (width <= 768px) {
       gap: 0;
@@ -133,7 +134,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: clamp(var(--font-size-xs), 4vw, var(--font-size-s));
-    color: var(--c-accent);
+    color: var(--c-email);
     white-space: nowrap;
   }
 
