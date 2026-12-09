@@ -94,4 +94,12 @@
       font-size: var(--font-size-s);
     }
   }
+
+  // Three tiles share a phone's width: less side padding leaves the label room for
+  // two lines ("Tasks in Board" took three)
+  @media (width <= 480px) {
+    &--third {
+      padding: 20px 8px;
+    }
+  }
 }

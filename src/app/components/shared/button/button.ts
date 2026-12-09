@@ -11,6 +11,8 @@ import { Component, ViewEncapsulation, input } from '@angular/core';
 })
 export class Button {
   label = input<string>('');
+  /** Accessible name for a button without a visible label (icon only). */
+  ariaLabel = input<string>('');
   variant = input<'primary' | 'secondary' | 'outline' | 'text'>('primary');
   /** Filename only, e.g. `'check.svg'` — the `/assets/icons/` path is added in the template. */
   icon = input<string>('');

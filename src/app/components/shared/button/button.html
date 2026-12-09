@@ -3,6 +3,7 @@
     fontSize()
   }}"
   [type]="type()"
+  [attr.aria-label]="ariaLabel() || null"
   [disabled]="disabled()"
   [class.btn--full-width]="fullWidth()"
   [class.btn--icon-left]="iconPosition() === 'left'"
@@ -12,7 +13,7 @@
     <img
       class="btn__icon"
       [src]="'assets/icons/' + icon()"
-      [alt]="label()"
+      alt=""
       [style.--hover-icon]="hoverIcon() ? 'url(assets/icons/' + hoverIcon() + ')' : null"
       [class.btn__icon--hoverable]="hoverIcon()"
     />
