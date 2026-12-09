@@ -122,7 +122,7 @@
     flex-direction: column;
     gap: 12px;
     max-height: 168px;
-    overflow-y: scroll;
+    overflow-y: auto;
     scrollbar-width: thin;
 
     &::-webkit-scrollbar {
@@ -155,7 +155,7 @@
     flex-direction: column;
     gap: 8px;
     max-height: 120px;
-    overflow-y: scroll;
+    overflow-y: auto;
     scrollbar-width: thin;
 
     &::-webkit-scrollbar {
@@ -186,7 +186,6 @@
     max-width: 92vw;
     height: 80vh;
     padding: 32px 24px;
-    overflow-y: scroll;
 
     &__title {
       font-size: var(--font-size-l);
