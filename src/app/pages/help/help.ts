@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { BackButton } from '@shared/back-button/back-button';
 
 /** Static help/documentation page. */
@@ -7,6 +7,7 @@ import { BackButton } from '@shared/back-button/back-button';
   standalone: true,
   imports: [BackButton],
   templateUrl: './help.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './help.scss',
 })
 export class Help {}

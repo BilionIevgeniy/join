@@ -1,4 +1,10 @@
-import { Component, ViewEncapsulation, input, output } from '@angular/core';
+import {
+  Component,
+  ViewEncapsulation,
+  input,
+  output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { TaskPriority } from '@core/models/task.model';
 
 const PRIORITY_CONFIG: Record<TaskPriority, { label: string; color: string }> = {
@@ -14,6 +20,7 @@ const PRIORITY_CONFIG: Record<TaskPriority, { label: string; color: string }> = 
   imports: [],
   templateUrl: './priority-button.html',
   styleUrl: './priority-button.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class PriorityButton {

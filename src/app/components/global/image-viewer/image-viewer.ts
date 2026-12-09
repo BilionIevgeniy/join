@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   viewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import Viewer from 'viewerjs';
 import { ImageViewerService } from '@core/services/image-viewer.service';
@@ -28,6 +29,7 @@ import { formatFileSize } from '@core/utils/file.utils';
   // template — Angular's default emulated encapsulation wouldn't let our
   // .viewer-download rule (image-viewer.scss) reach it. Same pattern as
   // TaskModal/Avatar elsewhere in this project.
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class ImageViewer {

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -36,6 +36,7 @@ function passwordsMatchValidator(control: AbstractControl): ValidationErrors | n
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, Button, CheckboxButton, BackButton],
   templateUrl: './signup.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './signup.scss',
 })
 export class Signup {

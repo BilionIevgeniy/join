@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ToastContainer } from './components/global/toast-container/toast-container';
 import { ImageViewer } from './components/global/image-viewer/image-viewer';
@@ -7,6 +7,7 @@ import { ImageViewer } from './components/global/image-viewer/image-viewer';
   selector: 'app-root',
   imports: [RouterOutlet, ToastContainer, ImageViewer],
   templateUrl: './app.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './app.scss',
 })
 export class App {

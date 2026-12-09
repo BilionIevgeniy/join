@@ -1,4 +1,4 @@
-import { Component, OnInit, input, output, signal } from '@angular/core';
+import { Component, OnInit, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { SummaryTile } from './summary-tile/summary-tile';
 import { SummaryDeadlineTile } from './summary-deadline-tile/summary-deadline-tile';
 
@@ -15,6 +15,7 @@ export const GREETING_INTRO_TRANSITION_MS = 400;
   standalone: true,
   imports: [SummaryTile, SummaryDeadlineTile],
   templateUrl: './summary.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './summary.scss',
 })
 export class Summary implements OnInit {

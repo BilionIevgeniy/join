@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 
@@ -7,6 +7,7 @@ import { Router } from '@angular/router';
   selector: 'app-back-button',
   standalone: true,
   templateUrl: './back-button.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './back-button.scss',
 })
 export class BackButton {

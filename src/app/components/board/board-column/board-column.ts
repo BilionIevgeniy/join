@@ -1,4 +1,4 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Task, TaskStatus } from '@core/models/task.model';
 import { TaskCard } from '@components/task/task-card/task-card';
 
@@ -8,6 +8,7 @@ import { TaskCard } from '@components/task/task-card/task-card';
   standalone: true,
   imports: [TaskCard],
   templateUrl: './board-column.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './board-column.scss',
 })
 export class BoardColumn {

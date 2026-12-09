@@ -1,4 +1,12 @@
-import { Component, ViewEncapsulation, computed, inject, input, output } from '@angular/core';
+import {
+  Component,
+  ViewEncapsulation,
+  computed,
+  inject,
+  input,
+  output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {
   getCategoryModifierClass,
   getPriorityIconUrl,
@@ -21,6 +29,7 @@ import { ImageViewerService } from '@core/services/image-viewer.service';
   imports: [Avatar, Button, CheckboxButton, TaskFileList],
   templateUrl: './task-modal.html',
   styleUrl: './task-modal.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class TaskModal {

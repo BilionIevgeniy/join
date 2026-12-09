@@ -1,4 +1,4 @@
-import { Component, input, output, OnInit } from '@angular/core';
+import { Component, input, output, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, FormGroup, FormControl, Validators } from '@angular/forms';
 import { Contact, ContactMode, CreateContactDto } from '@core/models/contact.model';
 import { EMAIL_VALIDATORS, NAME_VALIDATORS } from '@core/utils/form.utils';
@@ -11,6 +11,7 @@ import { Button } from '@shared/button/button';
   standalone: true,
   imports: [ReactiveFormsModule, Avatar, Button],
   templateUrl: './contact-modal.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './contact-modal.scss',
 })
 export class ContactModal implements OnInit {

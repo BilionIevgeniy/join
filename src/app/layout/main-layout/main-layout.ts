@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit } from '@angular/core';
+import { Component, computed, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Header } from '@app/layout/main-layout/header/header';
 import { Sidebar } from '@app/layout/main-layout/sidebar/sidebar';
@@ -14,6 +14,7 @@ import { TaskService } from '@core/services/task.service';
   standalone: true,
   imports: [RouterOutlet, Sidebar, Header, Loader, Modal],
   templateUrl: './main-layout.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './main-layout.scss',
 })
 export class MainLayout implements OnInit {

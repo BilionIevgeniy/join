@@ -1,4 +1,4 @@
-import { Component, inject, model, signal } from '@angular/core';
+import { Component, inject, model, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TaskFile } from '@core/models/task.model';
 import { TaskFileList } from '@components/task/task-file-list/task-file-list';
 import { validateFile } from '@core/utils/file.utils';
@@ -21,6 +21,7 @@ import { ImageViewerService } from '@core/services/image-viewer.service';
   standalone: true,
   imports: [TaskFileList],
   templateUrl: './task-file-picker.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './task-file-picker.scss',
 })
 export class TaskFilePicker {

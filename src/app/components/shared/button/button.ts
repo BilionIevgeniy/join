@@ -1,4 +1,4 @@
-import { Component, ViewEncapsulation, input } from '@angular/core';
+import { Component, ViewEncapsulation, input, ChangeDetectionStrategy } from '@angular/core';
 
 /** Shared button used across the app; styling and icon are fully driven by inputs, no internal state. */
 @Component({
@@ -7,6 +7,7 @@ import { Component, ViewEncapsulation, input } from '@angular/core';
   imports: [],
   templateUrl: './button.html',
   styleUrl: './button.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class Button {

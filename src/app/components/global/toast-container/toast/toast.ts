@@ -1,4 +1,11 @@
-import { Component, OnDestroy, OnInit, input, output } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  input,
+  output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { Toast as ToastModel } from '@core/models/toast.model';
 
 const AUTO_CLOSE_DELAY = 3000;
@@ -8,6 +15,7 @@ const AUTO_CLOSE_DELAY = 3000;
   selector: 'app-toast',
   standalone: true,
   templateUrl: './toast.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './toast.scss',
 })
 export class Toast implements OnInit, OnDestroy {

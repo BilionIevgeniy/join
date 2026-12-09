@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { RoutesEnum } from '@core/models/routes.model';
@@ -9,6 +9,7 @@ import { SignupHint } from '@shared/signup-hint/signup-hint';
   selector: 'app-auth-layout',
   imports: [RouterOutlet, RouterLink, SignupHint],
   templateUrl: './auth-layout.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './auth-layout.scss',
 })
 export class AuthLayout implements OnInit {
