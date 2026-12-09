@@ -12,7 +12,7 @@
 
 This is the common workflow for every feature and fix. Each step names the skill or agent that runs it; this section is the one place that says so (`.claude/skills/README.md` links here).
 
-1. **Document** (`/feature load`) - Document the feature in @context/current-feature.md, with the model for each phase ("Choosing the model" below)
+1. **Document** (`/feature load`) - Analyse the spec against the code and the rules (problem, constraints, requirements, findings) and document the feature in @context/current-feature.md, with the model for each phase. Calling `/feature load` is the go for its analysis and its writes; it changes nothing but current-feature.md and the place of the spec ("Choosing the model" below)
 2. **Branch** (`/feature start`) - Create a new branch for the feature or fix
 3. **Review the plan** (`/feature start`, agent `architecture-reviewer`) - Before any code, send the plan to the agent: the whole feature plan at `/feature start`, and again for every later step that changes structure (a new route, store, repository, data flow, migration, RLS or Storage policy). Cosmetic steps (a color, a text, a spacing) skip it. Give the agent the plan and the file paths only, not your reasoning, so its review stays independent. Settle the findings as described in "Working with review agents", then show me the agreed plan and wait for my go
 4. **Implement** - Implement the feature/fix from @context/current-feature.md

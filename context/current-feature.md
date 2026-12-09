@@ -12,6 +12,10 @@ Not Started
 
 <!-- Additional context, constraints or details from the spec go here -->
 
+## Analysis
+
+<!-- Problem, Constraints, Requirements and Findings, written by /feature load -->
+
 ## Model
 
 <!-- Plan, Implementation and architecture-reviewer models, written by /feature load -->

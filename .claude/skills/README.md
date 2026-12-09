@@ -6,7 +6,7 @@ What the project's Claude Code skills and agents do. When each one runs in a fea
 
 | Skill | What it does |
 | ----- | ------------ |
-| `/feature load\|start\|test\|review\|explain\|complete` | The feature workflow: write the spec into `context/current-feature.md`, branch and plan, tests, review, explanation, commit and merge. Each action is in `feature/actions/` |
+| `/feature load\|start\|test\|review\|explain\|complete` | The feature workflow: analyse the spec and write it into `context/current-feature.md`, branch and plan, tests, review, explanation, commit and merge. Each action is in `feature/actions/` |
 | `/cleanup` (`/cleanup run` to apply) | Housekeeping and the architecture checks a search can answer: debug logs, unused code, stale comments and context files, orphaned files, suppressions |
 | `/research <prompt-name>` | Runs the research prompt in `context/research/<prompt-name>.md` and writes the result where the prompt says |
 

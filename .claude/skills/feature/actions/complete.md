@@ -5,7 +5,7 @@ The feature reaches `main` through a PR merged on GitHub after green checks, nev
 1. Run `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run test` and `npm run build`, `npm run test:integration` when the database changed, and `npm run test:e2e` when a page, a route or a journey changed; stop and fix if anything is not green. (Until feature 2 adds a script, skip it and say so.)
 2. Reset current-feature.md:
    - Change H1 back to `# Current Feature`
-   - Clear Goals, Notes and Model sections (keep placeholder comments)
+   - Clear Goals, Notes, Analysis and Model sections (keep placeholder comments)
    - Add a feature summary to the END of context/feature-history.md (not to current-feature.md)
 3. Check `context/todo-before-live.md` and the specs in `context/features/plan/` against what this feature built:
    - Delete each item the feature finished, and each Scope item of a later spec it already did
