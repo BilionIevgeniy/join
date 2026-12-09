@@ -83,7 +83,7 @@ A new branch for every feature or fix: **feature/[feature]** or **fix/[fix]**, *
 
 - Conventional commit messages (`feat:`, `fix:`, `chore:`, `refactor:`, `test:`, `docs:`, `ci:`); enforced by commitlint from feature 2
 - Keep commits focused (one topic per commit; a feature is one PR with named commits inside)
-- Never put "Generated with Claude" in the commit messages
+- No mention of Claude or AI help in commit messages or PR descriptions: no "Generated with Claude", no `Co-Authored-By: Claude …` trailer, no "Generated with Claude Code" footer, even when a tool's default adds one. Commits and PRs already on GitHub stay as they are (published history is not rewritten)
 
 ## When Stuck
 
