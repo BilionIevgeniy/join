@@ -51,7 +51,7 @@
   margin: -4px 0 0;
   font-size: var(--font-size-s);
   color: var(--inverted-text-color);
-  opacity: 0.6;
+  opacity: 0.8;
 }
 
 // The visible dropzone — a <label for="task-files"> wrapping/associated with
@@ -94,7 +94,7 @@
 .task-file-picker__dropzone-text {
   font-size: var(--font-size-s);
   color: var(--inverted-text-color);
-  opacity: 0.6;
+  opacity: 0.8;
 }
 
 // Standard "visually hidden" pattern — NOT display:none/visibility:hidden,
