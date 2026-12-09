@@ -66,8 +66,9 @@
 
   &__title {
     margin-bottom: 16px;
-    font-size: var(--font-size-xxl);
+    font-size: var(--font-size-l);
     font-weight: 700;
+    line-height: 1.2;
     color: #2a3647;
     overflow-wrap: break-word;
   }
