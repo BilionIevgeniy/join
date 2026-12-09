@@ -37,7 +37,7 @@ On top of today's features: workspaces with invitations and an owner/member perm
 
 | Layer | Technology |
 | --- | --- |
-| Framework | Angular 21.2 → 22 (feature 1), TypeScript 5.9 → 6, standalone, zoneless, signals |
+| Framework | Angular 22, TypeScript 6.0, Node 24 (`.nvmrc`), standalone, zoneless, signals |
 | State | Signal-based services → NgRx SignalStore with `resource()` (feature 5) |
 | Forms | Reactive Forms → Signal Forms (feature 15) |
 | UI | SCSS + BEM, design tokens, own UI kit on Angular CDK + Angular Aria with harnesses (feature 11) |

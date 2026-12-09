@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
@@ -13,6 +13,7 @@ import { AddTaskComponent } from '@components/add-task/add-task';
   standalone: true,
   imports: [AddTaskComponent],
   templateUrl: './add-task.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './add-task.scss',
 })
 export class AddTaskPage {

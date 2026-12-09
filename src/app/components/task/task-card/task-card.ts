@@ -1,4 +1,4 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import {
   ALL_TASK_STATUSES,
   getCategoryModifierClass,
@@ -17,6 +17,7 @@ import { Avatar } from '@shared/avatar/avatar';
   standalone: true,
   imports: [Avatar],
   templateUrl: './task-card.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './task-card.scss',
 })
 export class TaskCard {

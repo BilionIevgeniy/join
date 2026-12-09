@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '@core/services/auth.service';
 import { TaskService } from '@core/services/task.service';
@@ -11,6 +11,7 @@ import { Summary as SummaryComponent } from '@components/summary/summary';
   standalone: true,
   imports: [SummaryComponent],
   templateUrl: './summary.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './summary.scss',
 })
 export class Summary {

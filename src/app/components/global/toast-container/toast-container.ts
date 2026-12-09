@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ToastService } from '@core/services/toast.service';
 import { Toast } from './toast/toast';
 
@@ -8,6 +8,7 @@ import { Toast } from './toast/toast';
   standalone: true,
   imports: [Toast],
   templateUrl: './toast-container.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './toast-container.scss',
 })
 export class ToastContainer {

@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 
 /** Summary tile showing the urgent-task count and the nearest upcoming deadline. */
 @Component({
@@ -6,6 +6,7 @@ import { Component, input, output } from '@angular/core';
   standalone: true,
   imports: [],
   templateUrl: './summary-deadline-tile.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './summary-deadline-tile.scss',
 })
 export class SummaryDeadlineTile {

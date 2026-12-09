@@ -1,4 +1,12 @@
-import { Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  computed,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Avatar } from '@shared/avatar/avatar';
 import { AuthService } from '@core/services/auth.service';
@@ -9,6 +17,7 @@ import { AuthService } from '@core/services/auth.service';
   standalone: true,
   imports: [Avatar, RouterLink],
   templateUrl: './header.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './header.scss',
 })
 export class Header {

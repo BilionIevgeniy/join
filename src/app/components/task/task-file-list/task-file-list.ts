@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { TaskFile } from '@core/models/task.model';
 
 /**
@@ -13,6 +13,7 @@ import { TaskFile } from '@core/models/task.model';
   selector: 'app-task-file-list',
   standalone: true,
   templateUrl: './task-file-list.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './task-file-list.scss',
 })
 export class TaskFileList {

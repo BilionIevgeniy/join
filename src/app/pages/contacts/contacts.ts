@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ContactService } from '@core/services/contact.service';
 import { Contact, ContactMode, CreateContactDto } from '@core/models/contact.model';
@@ -14,6 +14,7 @@ import { AuthService } from '@core/services/auth.service';
   standalone: true,
   imports: [CommonModule, Avatar, Button],
   templateUrl: './contacts.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './contacts.scss',
 })
 export class Contacts {

@@ -6,6 +6,7 @@ import {
   effect,
   input,
   output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 /**
@@ -39,6 +40,7 @@ import {
   standalone: true,
   templateUrl: './modal.html',
   styleUrl: './modal.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class Modal {

@@ -1,4 +1,13 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -37,6 +46,7 @@ import { countRemaining, takeVisible } from '@core/utils/collection.utils';
   standalone: true,
   imports: [ReactiveFormsModule, PriorityButton, Avatar, TaskFilePicker],
   templateUrl: './add-task.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './add-task.scss',
 })
 export class AddTaskComponent implements OnInit {

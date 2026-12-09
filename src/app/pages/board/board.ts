@@ -1,4 +1,11 @@
-import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  signal,
+  DestroyRef,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { TaskService } from '@core/services/task.service';
 import { ContactService } from '@core/services/contact.service';
@@ -27,6 +34,7 @@ import { TaskModal } from '@components/task/task-modal/task-modal';
   standalone: true,
   imports: [Button, SearchInput, BoardComponent],
   templateUrl: './board.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './board.scss',
 })
 export class Board {

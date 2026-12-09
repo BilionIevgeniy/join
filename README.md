@@ -1,6 +1,6 @@
 # JOIN — Kanban Project Management Tool
 
-Angular 21 + NestJS
+Angular 22 + NestJS
 
 A collaborative task management app inspired by Kanban boards. Supports drag-and-drop task movement across columns, contact management, and a summary dashboard.
 
@@ -25,13 +25,13 @@ npm start
 
 ## Tech Stack
 
-| Layer    | Technology                             |
-| -------- | -------------------------------------- |
-| Frontend | Angular 21, TypeScript 5.9, RxJS 7.8   |
-| State    | Angular Signals (`signal`, `computed`) |
-| Backend  | NestJS (separate repo)                 |
-| Testing  | Vitest                                 |
-| Linting  | Prettier 3                             |
+| Layer    | Technology                                               |
+| -------- | -------------------------------------------------------- |
+| Frontend | Angular 22, TypeScript 6.0, RxJS 7.8, Node 24 (`.nvmrc`) |
+| State    | Angular Signals (`signal`, `computed`)                   |
+| Backend  | NestJS (separate repo)                                   |
+| Testing  | Vitest                                                   |
+| Linting  | Prettier 3                                               |
 
 ---
 

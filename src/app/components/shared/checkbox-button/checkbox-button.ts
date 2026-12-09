@@ -1,10 +1,11 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 
 /** CheckboxButton — icon-based checkbox that briefly flags `justChecked` to trigger a check animation. */
 @Component({
   selector: 'app-checkbox-button',
   standalone: true,
   templateUrl: './checkbox-button.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './checkbox-button.scss',
 })
 export class CheckboxButton {
