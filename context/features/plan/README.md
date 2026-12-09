@@ -14,7 +14,7 @@ Rules for every spec:
 
 | # | Feature | Priority | Status |
 | --- | --- | --- | --- |
-| 1 | [Angular 22 and TypeScript 6](1.angular-22-upgrade.md) | MUST | [ ] |
+| 1 | [Angular 22 and TypeScript 6](../1.angular-22-upgrade.md) | MUST | [ ] |
 | 2 | [Tooling, CI, deploy and runtime config](2.tooling-ci-deploy.md) | MUST | [ ] |
 | 3 | [Supabase as code and security lockdown](3.supabase-as-code-and-lockdown.md) | MUST | [ ] |
 | 4 | [E2E smoke tests](4.e2e-smoke.md) | MUST | [ ] |
