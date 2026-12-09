@@ -29,6 +29,14 @@
   box-sizing: border-box;
   display: block;
   max-width: none;
+
+  // Viewer.js 1.15 centres the title with `left: 50%` + translateX(-50%) and
+  // lifts it above the toolbar with `bottom: 42–62px` from 2–4-class
+  // selectors. Without `height` here and `transform: none` below, the bar slid
+  // half off-screen and stretched down to the toolbar, darkening half the
+  // photo. A fixed box with both `top` and `height` set ignores `bottom`, so
+  // no specificity fight with those selectors is needed.
+  height: fit-content;
   padding: 18px 70px 18px 20px; // right padding clears the close button
   margin: 0;
   font-size: var(--font-size-xs);
@@ -36,6 +44,7 @@
   text-align: left;
   background: rgb(0 0 0 / 85%);
   opacity: 1;
+  transform: none;
 }
 
 // Default close button is a giant 80px circle, deliberately half-hidden off
