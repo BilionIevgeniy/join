@@ -15,7 +15,7 @@ Rules for every spec:
 | #   | Feature                                                                                | Priority   | Status |
 | --- | -------------------------------------------------------------------------------------- | ---------- | ------ |
 | 1   | [Angular 22 and TypeScript 6](../1.angular-22-upgrade.md)                              | MUST       | [x]    |
-| 2   | [Tooling, CI, deploy and runtime config](2.tooling-ci-deploy.md)                       | MUST       | [ ]    |
+| 2   | [Tooling, CI, deploy and runtime config](../2.tooling-ci-deploy.md)                    | MUST       | [x]    |
 | 3   | [Supabase as code and security lockdown](3.supabase-as-code-and-lockdown.md)           | MUST       | [ ]    |
 | 4   | [E2E smoke tests](4.e2e-smoke.md)                                                      | MUST       | [ ]    |
 | 5   | [Feature folders and boundary lint](5.feature-folders-and-boundaries.md)               | MUST       | [ ]    |
@@ -65,7 +65,7 @@ MUST/SHOULD is a priority, not a cut: every feature is built.
 8. **Supabase projects**: local stack for development and CI, a hosted `dev` project for previews, a hosted `prod` project for `main`.
 9. **Required checks** grow with the features: `ci` (2, with the coverage threshold from 7), `integration` (3), `e2e` (4).
 10. **Data contract**: generated DB types are the contract; camelCase domain models with tested mappers in the repository (ADR in 6). Dates as `date` columns, a `CLOCK` token for "now".
-11. **Build once, deploy many**: one artifact; `config.json` per deploy context (Supabase project, Sentry DSN, version) loaded with `HttpClient` by `provideAppInitializer` into `APP_CONFIG` (2).
+11. **Build once, deploy many**: one artifact; `config.json` per deploy context (Supabase project, Sentry DSN, version) loaded with `fetch` in `main.ts` before bootstrap into `APP_CONFIG` (2, ADR 0003).
 12. **Concurrency**: `version` column with `expected_version` in the update RPCs (8); subtasks as rows (10); ordering with fractional `position` keys and a `move_task` RPC (14); activity only from triggers (17).
 13. **Server-side operations**: only account deletion needs the service role → one Edge Function (`delete-user`, called with `supabase.functions.invoke`); data export is an RPC scoped by `auth.uid()`. Everything else is RLS-scoped PostgREST through `supabase-js`.
 14. **SSR**: no; JOIN is client-only (ADR 0002). Revisit only if a public, indexable landing page becomes a product decision (then `outputMode: 'static'` prerender of the public routes).
