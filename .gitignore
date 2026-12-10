@@ -22,7 +22,9 @@ yarn-error.log
 .claude/settings.local.json
 
 # Visual Studio Code
-.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
 .history/*
 
 # Miscellaneous
