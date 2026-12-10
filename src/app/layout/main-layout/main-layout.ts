@@ -11,7 +11,6 @@ import { TaskService } from '@core/services/task.service';
 /** MainLayout — shell for authenticated pages: sidebar, header, router outlet, and the app-wide modal/loader. */
 @Component({
   selector: 'app-main-layout',
-  standalone: true,
   imports: [RouterOutlet, Sidebar, Header, Loader, Modal],
   templateUrl: './main-layout.html',
   changeDetection: ChangeDetectionStrategy.Eager,

@@ -31,7 +31,6 @@ import { TaskModal } from '@components/task/task-modal/task-modal';
  */
 @Component({
   selector: 'app-board-page',
-  standalone: true,
   imports: [Button, SearchInput, BoardComponent],
   templateUrl: './board.html',
   changeDetection: ChangeDetectionStrategy.Eager,

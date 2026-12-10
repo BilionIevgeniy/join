@@ -12,7 +12,6 @@ export const GREETING_INTRO_TRANSITION_MS = 400;
  */
 @Component({
   selector: 'app-summary',
-  standalone: true,
   imports: [SummaryTile, SummaryDeadlineTile],
   templateUrl: './summary.html',
   changeDetection: ChangeDetectionStrategy.Eager,

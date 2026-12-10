@@ -18,7 +18,6 @@ import { ImageViewerService } from '@core/services/image-viewer.service';
  */
 @Component({
   selector: 'app-task-file-picker',
-  standalone: true,
   imports: [TaskFileList],
   templateUrl: './task-file-picker.html',
   changeDetection: ChangeDetectionStrategy.Eager,

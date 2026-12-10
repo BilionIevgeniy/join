@@ -11,7 +11,6 @@ import { AuthService } from '@core/services/auth.service';
 /** Contacts — page listing all contacts grouped alphabetically, with add/edit/delete via modal. */
 @Component({
   selector: 'app-contacts',
-  standalone: true,
   imports: [CommonModule, Avatar, Button],
   templateUrl: './contacts.html',
   changeDetection: ChangeDetectionStrategy.Eager,

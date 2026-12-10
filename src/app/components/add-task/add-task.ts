@@ -43,7 +43,6 @@ import { countRemaining, takeVisible } from '@core/utils/collection.utils';
  */
 @Component({
   selector: 'app-add-task-component',
-  standalone: true,
   imports: [ReactiveFormsModule, PriorityButton, Avatar, TaskFilePicker],
   templateUrl: './add-task.html',
   changeDetection: ChangeDetectionStrategy.Eager,

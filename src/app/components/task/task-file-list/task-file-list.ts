@@ -11,7 +11,6 @@ import { TaskFile } from '@core/models/task.model';
  */
 @Component({
   selector: 'app-task-file-list',
-  standalone: true,
   templateUrl: './task-file-list.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './task-file-list.scss',

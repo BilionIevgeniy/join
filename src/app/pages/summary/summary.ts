@@ -8,7 +8,6 @@ import { Summary as SummaryComponent } from '@components/summary/summary';
 /** Summary — page-level container wiring auth/task data into the presentational summary view. */
 @Component({
   selector: 'app-summary-page',
-  standalone: true,
   imports: [SummaryComponent],
   templateUrl: './summary.html',
   changeDetection: ChangeDetectionStrategy.Eager,

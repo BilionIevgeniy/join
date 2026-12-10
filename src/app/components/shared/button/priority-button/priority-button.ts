@@ -16,7 +16,6 @@ const PRIORITY_CONFIG: Record<TaskPriority, { label: string; color: string }> = 
 /** One priority option (urgent/medium/low) in the priority picker; label and color come from {@link PRIORITY_CONFIG}. */
 @Component({
   selector: 'app-priority-button',
-  standalone: true,
   imports: [],
   templateUrl: './priority-button.html',
   styleUrl: './priority-button.scss',

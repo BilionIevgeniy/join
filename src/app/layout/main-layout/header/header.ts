@@ -14,7 +14,6 @@ import { AuthService } from '@core/services/auth.service';
 /** Header — top bar with the user avatar and its account/logout dropdown menu. */
 @Component({
   selector: 'app-header',
-  standalone: true,
   imports: [Avatar, RouterLink],
   templateUrl: './header.html',
   changeDetection: ChangeDetectionStrategy.Eager,

@@ -13,7 +13,6 @@ const AUTO_CLOSE_DELAY = 3000;
 /** A single toast notification with a self-managed auto-close timer. */
 @Component({
   selector: 'app-toast',
-  standalone: true,
   templateUrl: './toast.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './toast.scss',

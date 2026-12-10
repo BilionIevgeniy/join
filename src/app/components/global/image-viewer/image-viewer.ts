@@ -22,7 +22,6 @@ import { formatFileSize } from '@core/utils/file.utils';
  */
 @Component({
   selector: 'app-image-viewer',
-  standalone: true,
   templateUrl: './image-viewer.html',
   styleUrl: './image-viewer.scss',
   // Viewer.js appends its overlay as a sibling, outside this component's own

@@ -3,7 +3,6 @@ import { Component, ViewEncapsulation, input, ChangeDetectionStrategy } from '@a
 /** Shared button used across the app; styling and icon are fully driven by inputs, no internal state. */
 @Component({
   selector: 'app-button',
-  standalone: true,
   imports: [],
   templateUrl: './button.html',
   styleUrl: './button.scss',

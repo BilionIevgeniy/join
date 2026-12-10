@@ -14,7 +14,6 @@ import { Avatar } from '@shared/avatar/avatar';
 /** TaskCard — draggable card rendered inside a board column, summarizing one task. */
 @Component({
   selector: 'app-task-card',
-  standalone: true,
   imports: [Avatar],
   templateUrl: './task-card.html',
   changeDetection: ChangeDetectionStrategy.Eager,

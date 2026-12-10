@@ -5,7 +5,6 @@ import { Toast } from './toast/toast';
 /** Renders the queued {@link ToastService} notifications as a stack of {@link Toast} components. */
 @Component({
   selector: 'app-toast-container',
-  standalone: true,
   imports: [Toast],
   templateUrl: './toast-container.html',
   changeDetection: ChangeDetectionStrategy.Eager,

@@ -37,7 +37,6 @@ import {
  */
 @Component({
   selector: 'app-modal',
-  standalone: true,
   templateUrl: './modal.html',
   styleUrl: './modal.scss',
   changeDetection: ChangeDetectionStrategy.Eager,

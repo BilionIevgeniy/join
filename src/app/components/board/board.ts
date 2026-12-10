@@ -5,7 +5,6 @@ import { BoardColumn } from './board-column/board-column';
 /** Renders the kanban board's columns; all data flows in via `columns`, all actions flow out via outputs. */
 @Component({
   selector: 'app-board',
-  standalone: true,
   imports: [BoardColumn],
   templateUrl: './board.html',
   changeDetection: ChangeDetectionStrategy.Eager,

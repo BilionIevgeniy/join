@@ -6,7 +6,6 @@ import { AuthService } from '@core/services/auth.service';
 /** Sidebar — primary navigation, shown only when a user is logged in. */
 @Component({
   selector: 'app-sidebar',
-  standalone: true,
   imports: [RouterLink, RouterLinkActive],
   templateUrl: './sidebar.html',
   changeDetection: ChangeDetectionStrategy.Eager,

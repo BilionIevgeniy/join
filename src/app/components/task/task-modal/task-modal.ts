@@ -25,7 +25,6 @@ import { ImageViewerService } from '@core/services/image-viewer.service';
 /** TaskModal — read-only task detail view opened via the app-wide modal service. */
 @Component({
   selector: 'app-task-modal',
-  standalone: true,
   imports: [Avatar, Button, CheckboxButton, TaskFileList],
   templateUrl: './task-modal.html',
   styleUrl: './task-modal.scss',

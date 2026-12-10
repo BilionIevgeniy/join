@@ -3,7 +3,6 @@ import { Component, input, output, signal, ChangeDetectionStrategy } from '@angu
 /** SearchInput — controlled text input emitting `searchChange` on every keystroke. */
 @Component({
   selector: 'app-search-input',
-  standalone: true,
   templateUrl: './search-input.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './search-input.scss',

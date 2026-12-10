@@ -10,7 +10,6 @@ import { AddTaskComponent } from '@components/add-task/add-task';
 /** AddTaskPage — mobile-only standalone route wrapping {@link AddTaskComponent} (desktop uses the modal). */
 @Component({
   selector: 'app-add-task',
-  standalone: true,
   imports: [AddTaskComponent],
   templateUrl: './add-task.html',
   changeDetection: ChangeDetectionStrategy.Eager,

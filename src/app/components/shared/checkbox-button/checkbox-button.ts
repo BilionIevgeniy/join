@@ -3,7 +3,6 @@ import { Component, input, output, signal, ChangeDetectionStrategy } from '@angu
 /** CheckboxButton — icon-based checkbox that briefly flags `justChecked` to trigger a check animation. */
 @Component({
   selector: 'app-checkbox-button',
-  standalone: true,
   templateUrl: './checkbox-button.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './checkbox-button.scss',

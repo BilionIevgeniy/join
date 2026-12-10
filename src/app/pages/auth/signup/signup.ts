@@ -33,7 +33,6 @@ function passwordsMatchValidator(control: AbstractControl): ValidationErrors | n
 /** Signup — account creation form (name, email, password, privacy policy consent). */
 @Component({
   selector: 'app-signup',
-  standalone: true,
   imports: [ReactiveFormsModule, RouterLink, Button, CheckboxButton, BackButton],
   templateUrl: './signup.html',
   changeDetection: ChangeDetectionStrategy.Eager,

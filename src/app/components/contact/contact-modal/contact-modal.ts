@@ -8,7 +8,6 @@ import { Button } from '@shared/button/button';
 /** ContactModal — create/edit form for a contact, opened via the app-wide modal service. */
 @Component({
   selector: 'app-contact-modal',
-  standalone: true,
   imports: [ReactiveFormsModule, Avatar, Button],
   templateUrl: './contact-modal.html',
   changeDetection: ChangeDetectionStrategy.Eager,

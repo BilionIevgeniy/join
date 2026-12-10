@@ -8,7 +8,6 @@ import { Button } from '@shared/button/button';
 /** Login — email/password sign-in form, plus a no-credentials guest login. */
 @Component({
   selector: 'app-login',
-  standalone: true,
   imports: [ReactiveFormsModule, Button],
   templateUrl: './login.html',
   changeDetection: ChangeDetectionStrategy.Eager,

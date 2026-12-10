@@ -5,7 +5,6 @@ import { TaskCard } from '@components/task/task-card/task-card';
 /** BoardColumn — one status column on the board, rendering its tasks and handling drag/drop. */
 @Component({
   selector: 'app-board-column',
-  standalone: true,
   imports: [TaskCard],
   templateUrl: './board-column.html',
   changeDetection: ChangeDetectionStrategy.Eager,

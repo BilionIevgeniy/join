@@ -5,7 +5,6 @@ import { Router } from '@angular/router';
 /** BackButton — navigates to browser history back, or to a fixed fallback route if provided. */
 @Component({
   selector: 'app-back-button',
-  standalone: true,
   templateUrl: './back-button.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './back-button.scss',
