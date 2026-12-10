@@ -7,6 +7,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Conventional commit messages, so the commitlint step of the ci check accepts them.
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
     groups:
       angular:
         patterns:
@@ -48,3 +53,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Conventional commit messages, so the commitlint step of the ci check accepts them.
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
