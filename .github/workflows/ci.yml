@@ -74,8 +74,15 @@ jobs:
 
       - run: npm ci
 
+      # The CLI starts the database twice during start-up; on a runner the second start can
+      # race the port the first one held ("address already in use"), so one clean retry.
       - name: Start the local Supabase stack (applies every migration and the seed)
-        run: npx supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,realtime,storage-api
+        run: |
+          services=studio,imgproxy,mailpit,logflare,vector,supavisor,realtime,storage-api
+          npx supabase start -x "$services" || {
+            npx supabase stop --no-backup
+            npx supabase start -x "$services"
+          }
 
       - name: Generated types match the schema
         run: |
