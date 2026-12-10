@@ -8,9 +8,9 @@ import { Summary as SummaryComponent } from '@components/summary/summary';
 /** Summary — page-level container wiring auth/task data into the presentational summary view. */
 @Component({
   selector: 'app-summary-page',
-  standalone: true,
   imports: [SummaryComponent],
   templateUrl: './summary.html',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './summary.scss',
 })

@@ -37,9 +37,9 @@ import {
  */
 @Component({
   selector: 'app-modal',
-  standalone: true,
   templateUrl: './modal.html',
   styleUrl: './modal.scss',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })

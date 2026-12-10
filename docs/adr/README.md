@@ -2,12 +2,14 @@
 
 One short file per decision that shapes the structure of the code, in the [MADR](https://adr.github.io/madr/) form: context, options, the decision and its consequences. The rules that follow from a decision are in [context/architecture-rules.md](../../context/architecture-rules.md); the record says why they are the way they are.
 
-| No. | Decision | Status |
-| --- | -------- | ------ |
-| [0001](0001-supabase-as-backend.md) | Supabase as the backend, no own server | accepted |
-| [0002](0002-client-only-spa.md) | A client-only SPA, no SSR | accepted |
+| No.                                   | Decision                                                             | Status   |
+| ------------------------------------- | -------------------------------------------------------------------- | -------- |
+| [0001](0001-supabase-as-backend.md)   | Supabase as the backend, no own server                               | accepted |
+| [0002](0002-client-only-spa.md)       | A client-only SPA, no SSR                                            | accepted |
+| [0003](0003-runtime-configuration.md) | Runtime configuration from config.json, loaded before Angular starts | accepted |
+| [0004](0004-static-host-vercel.md)    | Vercel as the static host, deployed from GitHub Actions              | accepted |
 
-Planned records (written by the feature that makes the decision): static host and runtime configuration (2), feature folders and Sheriff boundaries (5), NgRx SignalStore with `resource()` (6), data contract and mapping (6), workspaces, invitations and permissions (8), files in Storage and subtasks as rows (10), the UI kit and design tokens (11), error monitoring (13), ordering (14), Signal Forms (15), activity by triggers (17), no consent banner (18), realtime (20), the i18n library (22).
+Planned records (written by the feature that makes the decision): feature folders and Sheriff boundaries (5), NgRx SignalStore with `resource()` (6), data contract and mapping (6), workspaces, invitations and permissions (8), files in Storage and subtasks as rows (10), the UI kit and design tokens (11), error monitoring (13), ordering (14), Signal Forms (15), activity by triggers (17), no consent banner (18), realtime (20), the i18n library (22).
 
 ## How to add one
 

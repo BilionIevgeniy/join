@@ -7,30 +7,54 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Conventional commit messages, so the commitlint step of the ci check accepts them.
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
     groups:
       angular:
-        patterns: ["@angular/*", "@angular-devkit/*", "@schematics/angular", "angular-eslint", "@angular-eslint/*"]
+        patterns:
+          [
+            '@angular/*',
+            '@angular-devkit/*',
+            '@schematics/angular',
+            'angular-eslint',
+            '@angular-eslint/*',
+          ]
         update-types: [minor, patch]
       minor-and-patch:
         update-types: [minor, patch]
         # Angular packages must move in lockstep (exact peer versions), so they
         # stay in the `angular` group only and never land here.
-        exclude-patterns: ["@angular/*", "@angular-devkit/*", "@schematics/angular", "angular-eslint", "@angular-eslint/*"]
+        exclude-patterns:
+          [
+            '@angular/*',
+            '@angular-devkit/*',
+            '@schematics/angular',
+            'angular-eslint',
+            '@angular-eslint/*',
+          ]
     ignore:
-      - dependency-name: "@angular/*"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@angular-devkit/*"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@schematics/angular"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "angular-eslint"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@angular-eslint/*"
-        update-types: ["version-update:semver-major"]
+      - dependency-name: '@angular/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@angular-devkit/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@schematics/angular'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'angular-eslint'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@angular-eslint/*'
+        update-types: ['version-update:semver-major']
       - dependency-name: typescript
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    # Conventional commit messages, so the commitlint step of the ci check accepts them.
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope

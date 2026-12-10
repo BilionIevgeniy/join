@@ -6,7 +6,6 @@
   <div class="signup__divider"></div>
 
   <form class="signup__form" [formGroup]="form" (ngSubmit)="onSubmit()">
-
     <!-- Name row -->
     <div class="signup__name-row">
       <div class="signup__field" [class.signup__field--error]="isFieldInvalid('first_name')">
@@ -173,6 +172,5 @@
         [disabled]="!isFormValid() || isLoading()"
       />
     </div>
-
   </form>
 </div>

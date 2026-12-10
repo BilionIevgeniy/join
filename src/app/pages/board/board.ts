@@ -31,9 +31,9 @@ import { TaskModal } from '@components/task/task-modal/task-modal';
  */
 @Component({
   selector: 'app-board-page',
-  standalone: true,
   imports: [Button, SearchInput, BoardComponent],
   templateUrl: './board.html',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './board.scss',
 })
@@ -145,7 +145,7 @@ export class Board {
           await (task ? this.taskService.updateTask(task.id, dto) : this.taskService.addTask(dto));
           this.modalService.close();
         },
-        cancel: () => this.modalService.close(),
+        cancelled: () => this.modalService.close(),
       },
     });
   }

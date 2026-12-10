@@ -35,17 +35,17 @@ On top of today's features: workspaces with invitations and an owner/member perm
 
 ## Tech stack
 
-| Layer | Technology |
-| --- | --- |
-| Framework | Angular 22, TypeScript 6.0, Node 24 (`.nvmrc`), standalone, zoneless, signals |
-| State | Signal-based services → NgRx SignalStore with `resource()` (feature 5) |
-| Forms | Reactive Forms → Signal Forms (feature 15) |
-| UI | SCSS + BEM, design tokens, own UI kit on Angular CDK + Angular Aria with harnesses (feature 11) |
-| Backend | Supabase: Postgres + RLS, Auth (email/password, anonymous), Storage, Edge Functions (Deno), Realtime (feature 20) |
-| Tests | Vitest + Angular Testing Library, integration tests against local Supabase, Playwright |
-| Tooling | angular-eslint, Sheriff (boundaries), Prettier, Stylelint, commitlint + husky, GitHub Actions, Dependabot |
-| Hosting | Static hosting with PR previews, one build for every environment with a runtime `config.json` (feature 2), Supabase cloud (dev and prod projects) |
-| Monitoring | Sentry, EU region (feature 13) |
+| Layer      | Technology                                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework  | Angular 22, TypeScript 6.0, Node 24 (`.nvmrc`), standalone, zoneless, signals                                                                     |
+| State      | Signal-based services → NgRx SignalStore with `resource()` (feature 5)                                                                            |
+| Forms      | Reactive Forms → Signal Forms (feature 15)                                                                                                        |
+| UI         | SCSS + BEM, design tokens, own UI kit on Angular CDK + Angular Aria with harnesses (feature 11)                                                   |
+| Backend    | Supabase: Postgres + RLS, Auth (email/password, anonymous), Storage, Edge Functions (Deno), Realtime (feature 20)                                 |
+| Tests      | Vitest + Angular Testing Library, integration tests against local Supabase, Playwright                                                            |
+| Tooling    | angular-eslint, Sheriff (boundaries), Prettier, Stylelint, commitlint + husky, GitHub Actions, Dependabot                                         |
+| Hosting    | Static hosting with PR previews, one build for every environment with a runtime `config.json` (feature 2), Supabase cloud (dev and prod projects) |
+| Monitoring | Sentry, EU region (feature 13)                                                                                                                    |
 
 ## Status
 

@@ -1,0 +1,7 @@
+{
+  "supabaseUrl": "https://unxouybjmncfbjdnudlt.supabase.co",
+  "supabasePublishableKey": "sb_publishable_FVNMWG6zT2kGchiMMxy6xg_ec6NBFPb",
+  "sentryDsn": null,
+  "environment": "local",
+  "version": "local"
+}

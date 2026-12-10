@@ -11,9 +11,9 @@ import { AuthService } from '@core/services/auth.service';
 /** Contacts — page listing all contacts grouped alphabetically, with add/edit/delete via modal. */
 @Component({
   selector: 'app-contacts',
-  standalone: true,
   imports: [CommonModule, Avatar, Button],
   templateUrl: './contacts.html',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './contacts.scss',
 })

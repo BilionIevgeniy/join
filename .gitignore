@@ -22,7 +22,9 @@ yarn-error.log
 .claude/settings.local.json
 
 # Visual Studio Code
-.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
 .history/*
 
 # Miscellaneous
@@ -38,3 +40,13 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# TypeDoc output (removed)
+/out
+
+# Vercel CLI output (built in CI by scripts/prepare-vercel-output.mjs)
+/.vercel
+
+# Local env files with secrets; only the documented template is tracked
+.env*
+!.env.example

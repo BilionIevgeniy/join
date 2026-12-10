@@ -9,6 +9,7 @@ import { SignupHint } from '@shared/signup-hint/signup-hint';
   selector: 'app-auth-layout',
   imports: [RouterOutlet, RouterLink, SignupHint],
   templateUrl: './auth-layout.html',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './auth-layout.scss',
 })

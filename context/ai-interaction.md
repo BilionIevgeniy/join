@@ -23,11 +23,11 @@ This is the common workflow for every feature and fix. Each step names the skill
 9. **PR and CI** (`/feature complete`) - Push the branch, open the PR with `gh`, wait for the required checks to be green
 10. **Merge** (`/feature complete`) - Once the required checks are green, merge the PR on GitHub (`gh pr merge --merge --delete-branch`) without asking: it is the natural end of the task. Then update the local `main` and delete the local branch. A red or missing check means no merge
 
-Do NOT commit until the checks are green. Run them again right before the commit, not only earlier in the feature. If a test or the build fails, fix the issues first; never skip, disable or delete a test to get a commit through. `main` changes only through a PR merged on GitHub: the ruleset `main: PR only` rejects direct pushes, force pushes and deletion for everyone, admins included, needs no approval (a solo author cannot approve their own PR) and allows merge commits only. Until feature 2 adds the required `ci` check, the PR is merged only after I have looked at it.
+Do NOT commit until the checks are green. Run them again right before the commit, not only earlier in the feature. If a test or the build fails, fix the issues first; never skip, disable or delete a test to get a commit through. `main` changes only through a PR merged on GitHub: the ruleset `main: PR only` rejects direct pushes, force pushes and deletion for everyone, admins included, needs no approval (a solo author cannot approve their own PR), allows merge commits only and requires the checks below to be green.
 
 ### Required checks
 
-Until feature 2: none (local checks only; the ruleset `main: PR only` requires a PR but no check). Feature 2 adds `ci` (format, lint, typecheck, unit tests, build). Feature 3 adds `integration` (tests against the local Supabase in CI). Feature 4 adds `e2e` (Playwright against the local Supabase). Each becomes a required check on `main` once it has run green on its PR, and this list changes in the same commit.
+Required on `main` today: `ci` (feature 2: commitlint over the PR's commits, format, lint, stylelint, typecheck, unit tests, build), from the GitHub Actions app only. The `deploy` job runs after it on `main` and is not a PR check. Feature 3 adds `integration` (tests against the local Supabase in CI). Feature 4 adds `e2e` (Playwright against the local Supabase). Each becomes a required check on `main` once it has run green on its PR, and this list changes in the same commit.
 
 ### Working with review agents
 
@@ -47,20 +47,20 @@ An agent's findings are not handed to me to decide. For each one, take it, or an
 
 Only Opus and Sonnet are used, for the session and for every agent. Fable, and any model that costs extra usage or eats the plan's limit faster, is never chosen, recommended or passed as an agent's `model`.
 
-| What the spec builds | Plan (`/feature start`) | Implementation | `architecture-reviewer` |
-| --- | --- | --- | --- |
-| A new feature folder or store, a migration, an RLS or Storage policy, auth, a different data flow, a change to a lint rule, a framework upgrade | Opus | Opus | Opus |
-| A new route, component or repository method inside an existing feature, a new dependency | Opus | Sonnet | Opus |
-| Cosmetic work, a text, a color, a known API with no new decision | Sonnet | Sonnet | Opus |
+| What the spec builds                                                                                                                            | Plan (`/feature start`) | Implementation | `architecture-reviewer` |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | -------------- | ----------------------- |
+| A new feature folder or store, a migration, an RLS or Storage policy, auth, a different data flow, a change to a lint rule, a framework upgrade | Opus                    | Opus           | Opus                    |
+| A new route, component or repository method inside an existing feature, a new dependency                                                        | Opus                    | Sonnet         | Opus                    |
+| Cosmetic work, a text, a color, a known API with no new decision                                                                                | Sonnet                  | Sonnet         | Opus                    |
 
 ### Agents
 
-| Agent | Model | When | Input |
-| --- | --- | --- | --- |
-| `architecture-reviewer` | Opus | Before code: the feature plan, and every later step that changes structure | The plan and the file paths |
-| `code-reviewer` | Opus | After code, in `/feature review`; on request over all of `src/` every few features | The diff, or nothing for a full scan |
-| `security-auditor` | Opus | In `/feature review` when `supabase/` or auth code changed (report in chat); on request as a full audit (writes `docs/audit-results/SECURITY_REVIEW.md`) | The diff, or "full audit" |
-| `ui-reviewer` | Sonnet | Only when I ask, with the dev server and the local Supabase running | The pages or the change |
+| Agent                   | Model  | When                                                                                                                                                     | Input                                |
+| ----------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `architecture-reviewer` | Opus   | Before code: the feature plan, and every later step that changes structure                                                                               | The plan and the file paths          |
+| `code-reviewer`         | Opus   | After code, in `/feature review`; on request over all of `src/` every few features                                                                       | The diff, or nothing for a full scan |
+| `security-auditor`      | Opus   | In `/feature review` when `supabase/` or auth code changed (report in chat); on request as a full audit (writes `docs/audit-results/SECURITY_REVIEW.md`) | The diff, or "full audit"            |
+| `ui-reviewer`           | Sonnet | Only when I ask, with the dev server and the local Supabase running                                                                                      | The pages or the change              |
 
 The built-in `/simplify`, `/code-review` and `/security-review` are quick checks that do not know the project rules; they do not replace the agents.
 

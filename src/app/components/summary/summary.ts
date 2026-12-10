@@ -12,9 +12,9 @@ export const GREETING_INTRO_TRANSITION_MS = 400;
  */
 @Component({
   selector: 'app-summary',
-  standalone: true,
   imports: [SummaryTile, SummaryDeadlineTile],
   templateUrl: './summary.html',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './summary.scss',
 })

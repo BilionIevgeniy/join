@@ -152,4 +152,3 @@ export interface BoardColumnConfig {
   tasks: Task[];
   showAddIcon: boolean;
 }
-

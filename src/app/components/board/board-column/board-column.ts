@@ -5,9 +5,9 @@ import { TaskCard } from '@components/task/task-card/task-card';
 /** BoardColumn — one status column on the board, rendering its tasks and handling drag/drop. */
 @Component({
   selector: 'app-board-column',
-  standalone: true,
   imports: [TaskCard],
   templateUrl: './board-column.html',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './board-column.scss',
 })

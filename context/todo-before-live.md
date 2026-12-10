@@ -6,7 +6,7 @@ JOIN is a portfolio project that does everything a real product does. What only 
 
 - Supabase paid plan (daily backups / PITR, no pausing of an inactive free project) and a custom SMTP sender for auth emails (the built-in sender is rate-limited and meant for testing)
 - A legal review of Impressum and Datenschutzerklärung (feature 18 writes them for a private portfolio)
-- An own domain with a German or EU host for the static app
+- Hosting for a launch: Vercel Hobby (`join.ievgenbilion.de`, ADR 0004) allows non-commercial use only and its DPA coverage on that plan is unverified; a launch needs Vercel Pro with the DPA signed, or a German or EU static host
 
 ## Watch
 

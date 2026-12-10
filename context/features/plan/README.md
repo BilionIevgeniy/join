@@ -12,32 +12,32 @@ Rules for every spec:
 - Work found during a feature is done in that feature; what is too large goes into the Scope of the matching spec below
 - When a feature is merged, tick it here and add it to `context/feature-history.md`
 
-| # | Feature | Priority | Status |
-| --- | --- | --- | --- |
-| 1 | [Angular 22 and TypeScript 6](../1.angular-22-upgrade.md) | MUST | [x] |
-| 2 | [Tooling, CI, deploy and runtime config](2.tooling-ci-deploy.md) | MUST | [ ] |
-| 3 | [Supabase as code and security lockdown](3.supabase-as-code-and-lockdown.md) | MUST | [ ] |
-| 4 | [E2E smoke tests](4.e2e-smoke.md) | MUST | [ ] |
-| 5 | [Feature folders and boundary lint](5.feature-folders-and-boundaries.md) | MUST | [ ] |
-| 6 | [SignalStores, repositories and data contract](6.stores-repositories-data-contract.md) | MUST | [ ] |
-| 7 | [Unit and component tests](7.unit-and-component-tests.md) | MUST | [ ] |
-| 8 | [Workspaces, invitations, permissions and RLS](8.workspaces-and-rls.md) | MUST | [ ] |
-| 9 | [Auth completeness and account settings](9.auth-and-account-settings.md) | MUST | [ ] |
-| 10 | [Files in Storage and subtasks as rows](10.files-and-subtasks.md) | MUST | [ ] |
-| 11 | [Design tokens and shared UI kit](11.design-tokens-and-ui-kit.md) | MUST | [ ] |
-| 12 | [Routing, filters and UX](12.routing-and-ux.md) | MUST | [ ] |
-| 13 | [Data states, errors and monitoring](13.data-states-errors-monitoring.md) | MUST | [ ] |
-| 14 | [CDK drag and drop, ordering and accessibility](14.drag-drop-ordering-and-a11y.md) | MUST | [ ] |
-| 15 | [Signal Forms](15.signal-forms.md) | MUST | [ ] |
-| 16 | [Workspace labels](16.workspace-labels.md) | SHOULD | [ ] |
-| 17 | [Comments and activity log](17.comments-and-activity-log.md) | MUST | [ ] |
-| 18 | [Legal pages, privacy and data export](18.legal-and-privacy.md) | MUST | [ ] |
-| 19 | [Hardening: performance, CSP and headers](19.hardening.md) | MUST | [ ] |
-| 20 | [Realtime board](20.realtime-board.md) | MUST | [ ] |
-| 21 | [In-app notifications](21.in-app-notifications.md) | SHOULD | [ ] |
-| 22 | [English and German (i18n)](22.i18n-en-de.md) | MUST | [ ] |
-| 23 | [Full E2E suite](23.e2e-full.md) | MUST | [ ] |
-| 24 | [Final review and v1.0.0](24.final-review.md) | MUST, last | [ ] |
+| #   | Feature                                                                                | Priority   | Status |
+| --- | -------------------------------------------------------------------------------------- | ---------- | ------ |
+| 1   | [Angular 22 and TypeScript 6](../1.angular-22-upgrade.md)                              | MUST       | [x]    |
+| 2   | [Tooling, CI, deploy and runtime config](../2.tooling-ci-deploy.md)                    | MUST       | [x]    |
+| 3   | [Supabase as code and security lockdown](3.supabase-as-code-and-lockdown.md)           | MUST       | [ ]    |
+| 4   | [E2E smoke tests](4.e2e-smoke.md)                                                      | MUST       | [ ]    |
+| 5   | [Feature folders and boundary lint](5.feature-folders-and-boundaries.md)               | MUST       | [ ]    |
+| 6   | [SignalStores, repositories and data contract](6.stores-repositories-data-contract.md) | MUST       | [ ]    |
+| 7   | [Unit and component tests](7.unit-and-component-tests.md)                              | MUST       | [ ]    |
+| 8   | [Workspaces, invitations, permissions and RLS](8.workspaces-and-rls.md)                | MUST       | [ ]    |
+| 9   | [Auth completeness and account settings](9.auth-and-account-settings.md)               | MUST       | [ ]    |
+| 10  | [Files in Storage and subtasks as rows](10.files-and-subtasks.md)                      | MUST       | [ ]    |
+| 11  | [Design tokens and shared UI kit](11.design-tokens-and-ui-kit.md)                      | MUST       | [ ]    |
+| 12  | [Routing, filters and UX](12.routing-and-ux.md)                                        | MUST       | [ ]    |
+| 13  | [Data states, errors and monitoring](13.data-states-errors-monitoring.md)              | MUST       | [ ]    |
+| 14  | [CDK drag and drop, ordering and accessibility](14.drag-drop-ordering-and-a11y.md)     | MUST       | [ ]    |
+| 15  | [Signal Forms](15.signal-forms.md)                                                     | MUST       | [ ]    |
+| 16  | [Workspace labels](16.workspace-labels.md)                                             | SHOULD     | [ ]    |
+| 17  | [Comments and activity log](17.comments-and-activity-log.md)                           | MUST       | [ ]    |
+| 18  | [Legal pages, privacy and data export](18.legal-and-privacy.md)                        | MUST       | [ ]    |
+| 19  | [Hardening: performance, CSP and headers](19.hardening.md)                             | MUST       | [ ]    |
+| 20  | [Realtime board](20.realtime-board.md)                                                 | MUST       | [ ]    |
+| 21  | [In-app notifications](21.in-app-notifications.md)                                     | SHOULD     | [ ]    |
+| 22  | [English and German (i18n)](22.i18n-en-de.md)                                          | MUST       | [ ]    |
+| 23  | [Full E2E suite](23.e2e-full.md)                                                       | MUST       | [ ]    |
+| 24  | [Final review and v1.0.0](24.final-review.md)                                          | MUST, last | [ ]    |
 
 MUST/SHOULD is a priority, not a cut: every feature is built.
 
@@ -65,7 +65,7 @@ MUST/SHOULD is a priority, not a cut: every feature is built.
 8. **Supabase projects**: local stack for development and CI, a hosted `dev` project for previews, a hosted `prod` project for `main`.
 9. **Required checks** grow with the features: `ci` (2, with the coverage threshold from 7), `integration` (3), `e2e` (4).
 10. **Data contract**: generated DB types are the contract; camelCase domain models with tested mappers in the repository (ADR in 6). Dates as `date` columns, a `CLOCK` token for "now".
-11. **Build once, deploy many**: one artifact; `config.json` per deploy context (Supabase project, Sentry DSN, version) loaded with `HttpClient` by `provideAppInitializer` into `APP_CONFIG` (2).
+11. **Build once, deploy many**: one artifact; `config.json` per deploy context (Supabase project, Sentry DSN, version) loaded with `fetch` in `main.ts` before bootstrap into `APP_CONFIG` (2, ADR 0003).
 12. **Concurrency**: `version` column with `expected_version` in the update RPCs (8); subtasks as rows (10); ordering with fractional `position` keys and a `move_task` RPC (14); activity only from triggers (17).
 13. **Server-side operations**: only account deletion needs the service role → one Edge Function (`delete-user`, called with `supabase.functions.invoke`); data export is an RPC scoped by `auth.uid()`. Everything else is RLS-scoped PostgREST through `supabase-js`.
 14. **SSR**: no; JOIN is client-only (ADR 0002). Revisit only if a public, indexable landing page becomes a product decision (then `outputMode: 'static'` prerender of the public routes).

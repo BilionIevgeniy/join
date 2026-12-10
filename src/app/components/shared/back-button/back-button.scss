@@ -11,7 +11,9 @@
   img {
     width: 31px;
     height: 30px;
-    transition: width 0.15s ease, height 0.15s ease;
+    transition:
+      width 0.15s ease,
+      height 0.15s ease;
   }
 
   &:hover img {

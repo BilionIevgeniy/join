@@ -1,3 +1,4 @@
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- the card opens by mouse only today; feature 14 makes cards keyboard operable (context/features/plan/14.drag-drop-ordering-and-a11y.md) -->
 <div
   class="task-card"
   [class.is-dragging]="isDragging()"
@@ -18,7 +19,9 @@
       <div class="task-card__progress-bar">
         <div class="task-card__progress-fill" [style.width.%]="subtaskProgress()"></div>
       </div>
-      <span class="task-card__subtasks-label">{{ doneSubtasks() }}/{{ totalSubtasks() }} Subtasks</span>
+      <span class="task-card__subtasks-label"
+        >{{ doneSubtasks() }}/{{ totalSubtasks() }} Subtasks</span
+      >
     }
   </div>
 
@@ -46,6 +49,7 @@
         </button>
 
         @if (showMoveMenu()) {
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- backdrop click is a mouse shortcut next to the menu buttons. The kit menu replaces this in feature 11 (context/features/plan/11.design-tokens-and-ui-kit.md) -->
           <div class="task-card__move-backdrop" (click)="closeMoveMenu()"></div>
           <div class="task-card__move-menu">
             @for (item of otherStatuses(); track item.status) {

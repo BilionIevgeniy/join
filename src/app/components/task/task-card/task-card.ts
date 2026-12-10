@@ -14,9 +14,9 @@ import { Avatar } from '@shared/avatar/avatar';
 /** TaskCard — draggable card rendered inside a board column, summarizing one task. */
 @Component({
   selector: 'app-task-card',
-  standalone: true,
   imports: [Avatar],
   templateUrl: './task-card.html',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './task-card.scss',
 })

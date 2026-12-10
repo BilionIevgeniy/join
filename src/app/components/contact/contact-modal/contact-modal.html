@@ -1,35 +1,43 @@
 <div class="modal">
+  <!-- LEFT PANEL -->
+  <div class="modal__left">
+    <img src="assets/img/join-logo-white.svg" alt="Join Logo" class="modal__logo" />
+    <h2 class="modal__title">{{ mode() === 'edit' ? 'Edit contact' : 'Add contact' }}</h2>
+    <p class="modal__subtitle">Tasks are better with a team!</p>
+    <div class="modal__underline"></div>
+    <button class="modal__close modal__close--mobile" (click)="close()">
+      <img src="assets/icons/x-white-icon.svg" alt="close" class="modal__close-icon" />
+    </button>
+  </div>
 
-    <!-- LEFT PANEL -->
-    <div class="modal__left">
-      <img src="assets/img/join-logo-white.svg" alt="Join Logo" class="modal__logo" />
-      <h2 class="modal__title">{{ mode() === 'edit' ? 'Edit contact' : 'Add contact' }}</h2>
-      <p class="modal__subtitle">Tasks are better with a team!</p>
-      <div class="modal__underline"></div>
-      <button class="modal__close modal__close--mobile" (click)="close()">
-        <img src="assets/icons/x-white-icon.svg" alt="close" class="modal__close-icon" />
-      </button>
-    </div>
+  <!-- RIGHT PANEL -->
+  <div class="modal__right">
+    <button class="modal__close modal__close--desktop" (click)="close()">
+      <img
+        src="assets/icons/x-black-icon.svg"
+        alt="close"
+        class="modal__close-icon modal__close-icon--desktop"
+      />
+    </button>
 
-    <!-- RIGHT PANEL -->
-    <div class="modal__right">
-      <button class="modal__close modal__close--desktop" (click)="close()">
-        <img src="assets/icons/x-black-icon.svg" alt="close" class="modal__close-icon modal__close-icon--desktop" />
-      </button>
+    <div class="modal__content">
+      <div class="modal__avatar">
+        <app-avatar [initials]="getInitials()" [color]="getAvatarColor()" size="large" />
+      </div>
 
-      <div class="modal__content">
-        <div class="modal__avatar">
-          <app-avatar [initials]="getInitials()" [color]="getAvatarColor()" size="large" />
-        </div>
-
-        <form class="modal__form" [formGroup]="form" (ngSubmit)="onSubmit()">
-
+      <form class="modal__form" [formGroup]="form" (ngSubmit)="onSubmit()">
         <!-- Name row -->
         <div class="modal__name-row">
           <div class="modal__field">
             @let firstNameField = getField('first_name');
             <label class="visually-hidden" for="contact-first-name">First name</label>
-            <input id="contact-first-name" class="modal__input" formControlName="first_name" placeholder="First name" type="text" />
+            <input
+              id="contact-first-name"
+              class="modal__input"
+              formControlName="first_name"
+              placeholder="First name"
+              type="text"
+            />
             <img class="modal__input-icon" src="assets/icons/person-dark-icon.svg" alt="" />
             <span class="modal__error">
               @if (firstNameField.touched && firstNameField.hasError('required')) {
@@ -44,7 +52,13 @@
           <div class="modal__field">
             @let lastNameField = getField('last_name');
             <label class="visually-hidden" for="contact-last-name">Last name</label>
-            <input id="contact-last-name" class="modal__input" formControlName="last_name" placeholder="Last name" type="text" />
+            <input
+              id="contact-last-name"
+              class="modal__input"
+              formControlName="last_name"
+              placeholder="Last name"
+              type="text"
+            />
             <img class="modal__input-icon" src="assets/icons/person-dark-icon.svg" alt="" />
             <span class="modal__error">
               @if (lastNameField.touched && lastNameField.hasError('required')) {
@@ -62,7 +76,13 @@
         <div class="modal__field">
           @let emailField = getField('email');
           <label class="visually-hidden" for="contact-email">Email</label>
-          <input id="contact-email" class="modal__input" formControlName="email" placeholder="Email" type="email" />
+          <input
+            id="contact-email"
+            class="modal__input"
+            formControlName="email"
+            placeholder="Email"
+            type="email"
+          />
           <img class="modal__input-icon" src="assets/icons/mail-dark-icon.svg" alt="" />
           <span class="modal__error">
             @if (emailField.touched && emailField.hasError('required')) {
@@ -77,7 +97,13 @@
         <div class="modal__field">
           @let phoneField = getField('phone');
           <label class="visually-hidden" for="contact-phone">Phone</label>
-          <input id="contact-phone" class="modal__input" formControlName="phone" placeholder="Phone" type="tel" />
+          <input
+            id="contact-phone"
+            class="modal__input"
+            formControlName="phone"
+            placeholder="Phone"
+            type="tel"
+          />
           <img class="modal__input-icon" src="assets/icons/phone-dark-icon.svg" alt="" />
           <span class="modal__error">
             @if (phoneField.touched && phoneField.hasError('required')) {
@@ -91,28 +117,53 @@
         <!-- Buttons -->
         <div class="modal__actions">
           @if (mode() === 'edit') {
-            <app-button variant="outline" size="medium" weight="bold" fontSize="medium"
-              label="Delete" icon="delete-icon.svg" hoverIcon="delete-blue.svg"
-              [disabled]="isLoading()" (click)="onDelete()" />
+            <app-button
+              variant="outline"
+              size="medium"
+              weight="bold"
+              fontSize="medium"
+              label="Delete"
+              icon="delete-icon.svg"
+              hoverIcon="delete-blue.svg"
+              [disabled]="isLoading()"
+              (click)="onDelete()"
+            />
           } @else {
             <span class="btn-cancel">
-              <app-button variant="outline" size="medium" weight="regular" fontSize="medium"
-                label="Cancel" (click)="close()">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <app-button
+                variant="outline"
+                size="medium"
+                weight="regular"
+                fontSize="medium"
+                label="Cancel"
+                (click)="close()"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
                   <line x1="18" y1="6" x2="6" y2="18" />
                   <line x1="6" y1="6" x2="18" y2="18" />
                 </svg>
               </app-button>
             </span>
           }
-          <app-button variant="primary" size="medium" weight="bold" fontSize="medium"
+          <app-button
+            variant="primary"
+            size="medium"
+            weight="bold"
+            fontSize="medium"
             [label]="mode() === 'edit' ? 'Save' : 'Create contact'"
             icon="check.svg"
             type="submit"
-            [disabled]="isLoading()" />
+            [disabled]="isLoading()"
+          />
         </div>
-
-        </form>
-      </div>
+      </form>
     </div>
+  </div>
 </div>

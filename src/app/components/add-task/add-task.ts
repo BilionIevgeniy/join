@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the Signal Forms rewrite of feature 15 splits this form (context/features/plan/15.signal-forms.md) */
 import {
   Component,
   OnInit,
@@ -43,9 +44,9 @@ import { countRemaining, takeVisible } from '@core/utils/collection.utils';
  */
 @Component({
   selector: 'app-add-task-component',
-  standalone: true,
   imports: [ReactiveFormsModule, PriorityButton, Avatar, TaskFilePicker],
   templateUrl: './add-task.html',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './add-task.scss',
 })
@@ -71,7 +72,7 @@ export class AddTaskComponent implements OnInit {
   /** Emitted with a ready-to-persist DTO when the user submits a valid form. */
   save = output<CreateTaskDto>();
   /** Emitted when the user cancels out of the form (e.g. closes the modal). */
-  cancel = output<void>();
+  cancelled = output<void>();
 
   // ─── STATE ────────────────────────────────────────────────
   today = new Date().toISOString().split('T')[0];
@@ -318,7 +319,7 @@ export class AddTaskComponent implements OnInit {
   }
 
   onCancel(): void {
-    this.cancel.emit();
+    this.cancelled.emit();
   }
 
   // ─── PRIVATE ──────────────────────────────────────────────

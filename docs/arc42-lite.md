@@ -1,6 +1,6 @@
 # JOIN in one page (arc42-lite)
 
-A short architecture description in the [arc42](https://arc42.org/) shape, with the sections that help a newcomer: 1 goals, 3 context, 5 building blocks, 6 runtime, 8 concepts, 9 decisions. It is the single newcomer document; each feature that changes the structure updates it in the same PR.
+A short architecture description in the [arc42](https://arc42.org/) shape, with the sections that help a newcomer: 1 goals, 3 context, 5 building blocks, 6 runtime, 7 deployment, 8 concepts, 9 decisions. It is the single newcomer document; each feature that changes the structure updates it in the same PR.
 
 ## 1. Introduction and goals
 
@@ -43,27 +43,34 @@ app.routes.ts ─ lazy routes ─▶ features/*/pages   (containers)
 pages ─ inputs/outputs ─▶ features/*/ui, shared/ui   (presentational)
 ```
 
-| Feature | Owns |
-| --- | --- |
-| `auth` | session, sign-in/up, demo (anonymous) sign-in, password reset, account deletion, guards |
-| `workspaces` | workspaces, members, invitations, the current workspace (feature 8) |
-| `contacts` | the contacts of a workspace |
-| `tasks` | tasks, subtasks, assignees, labels, files, comments and activity; the task form and detail |
-| `board` | the Kanban view, drag and drop, search |
-| `summary` | the dashboard |
-| `notifications` | in-app notifications, the header bell (feature 21) |
-| `legal` | legal notice, privacy policy, help, accessibility statement |
+| Feature         | Owns                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `auth`          | session, sign-in/up, demo (anonymous) sign-in, password reset, account deletion, guards    |
+| `workspaces`    | workspaces, members, invitations, the current workspace (feature 8)                        |
+| `contacts`      | the contacts of a workspace                                                                |
+| `tasks`         | tasks, subtasks, assignees, labels, files, comments and activity; the task form and detail |
+| `board`         | the Kanban view, drag and drop, search                                                     |
+| `summary`       | the dashboard                                                                              |
+| `notifications` | in-app notifications, the header bell (feature 21)                                         |
+| `legal`         | legal notice, privacy policy, help, accessibility statement                                |
 
 ## 6. Runtime view
 
-Today: on startup `provideAppInitializer` restores the session; `MainLayout` loads all contacts and tasks; creating or editing a task calls one RPC (task and assignees in one transaction) and reloads that task; moving a task or toggling a subtask updates the UI first and rolls back on error.
+Today: on startup `main.ts` loads and validates `config.json` (a failure shows a static error page), then starts Angular with `APP_CONFIG`; `provideAppInitializer` restores the session; `MainLayout` loads all contacts and tasks; creating or editing a task calls one RPC (task and assignees in one transaction) and reloads that task; moving a task or toggling a subtask updates the UI first and rolls back on error.
 
 The flows of later features (anonymous demo, invitations, uploads to Storage, realtime) are added here by the feature that builds them.
+
+## 7. Deployment view
+
+- **Pull request**: the GitHub Actions job `ci` runs commitlint, `format:check`, `lint`, `lint:styles`, `typecheck`, `test` and `build`; it is a required check on `main`. No preview deployments yet (feature 3 adds them against a `dev` Supabase project)
+- **Merge to `main`**: `ci` runs again and keeps the build as an artifact; the job `deploy` (GitHub environment `production`) turns that same build into a Vercel Build Output directory with the production `config.json` (`scripts/prepare-vercel-output.mjs`), deploys it with `vercel deploy --prebuilt --prod` and checks `https://join.ievgenbilion.de` serves the new version ([ADR 0004](adr/0004-static-host-vercel.md))
+- **Hosting**: Vercel serves the static files; app routes fall back to `index.html`, a missing file is a 404, `config.json` is never cached. The data lives in the Supabase project `join` (eu-west-1)
+- **Locally**: `npm start`; the dev server serves `config/local/config.json` as `config.json`
 
 ## 8. Cross-cutting concepts
 
 - **State**: signals; feature stores (NgRx SignalStore from feature 6) keyed by user and workspace; `computed` for everything derived
-- **Configuration**: one build for every environment; `config.json` per deploy context, loaded at startup into `APP_CONFIG` (feature 2)
+- **Configuration**: one build for every environment; `config.json` per deploy context, loaded before bootstrap into `APP_CONFIG` ([ADR 0003](adr/0003-runtime-configuration.md))
 - **Data contract**: generated DB types, mapped to camelCase domain models in repositories (feature 6)
 - **Concurrency**: `version` checks, subtasks as rows, fractional ordering, activity by triggers (features 8, 10, 14, 17)
 - **UI kit**: design tokens and CDK/Aria-based components with harnesses (feature 11)

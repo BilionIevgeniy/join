@@ -35,6 +35,7 @@ export function logAndNotify(
   err: unknown,
   userMessage: string,
 ): void {
+  // eslint-disable-next-line no-console -- until the Logger of feature 13 (context/features/plan/13.data-states-errors-monitoring.md)
   console.error(`${operation} failed:`, err);
   toast.error(userMessage);
 }

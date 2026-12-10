@@ -38,21 +38,21 @@ e2e/                                      Playwright journeys
 
 ## Roles inside a feature
 
-| Role | What it holds | May use |
-| --- | --- | --- |
-| `pages/` | Routed container components: read route params, inject the store, pass data to `ui/`, handle outputs | the feature's store, `ui/`, `domain/`, other features' `index.ts`, `shared/`, `core/` |
-| `ui/` | Presentational components: `input()`/`output()`/`model()` only, no store, no repository, no router navigation | `domain/`, `shared/` |
-| `data-access/` | `*.store.ts` (NgRx SignalStore: state, computed, methods, `resource()` loads, optimistic updates) and `*.repository.ts` (the only code that calls Supabase), models | `domain/`, `core/supabase`, `shared/util` |
-| `domain/` | Pure functions and types of the feature's rules (validation, sorting, status rules), each with a test | `shared/util` only |
-| `guards/` | Functional route guards and resolvers | the feature's store |
-| `index.ts` | The feature's public API: what other features and the routes may import | — |
+| Role           | What it holds                                                                                                                                                       | May use                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `pages/`       | Routed container components: read route params, inject the store, pass data to `ui/`, handle outputs                                                                | the feature's store, `ui/`, `domain/`, other features' `index.ts`, `shared/`, `core/` |
+| `ui/`          | Presentational components: `input()`/`output()`/`model()` only, no store, no repository, no router navigation                                                       | `domain/`, `shared/`                                                                  |
+| `data-access/` | `*.store.ts` (NgRx SignalStore: state, computed, methods, `resource()` loads, optimistic updates) and `*.repository.ts` (the only code that calls Supabase), models | `domain/`, `core/supabase`, `shared/util`                                             |
+| `domain/`      | Pure functions and types of the feature's rules (validation, sorting, status rules), each with a test                                                               | `shared/util` only                                                                    |
+| `guards/`      | Functional route guards and resolvers                                                                                                                               | the feature's store                                                                   |
+| `index.ts`     | The feature's public API: what other features and the routes may import                                                                                             | —                                                                                     |
 
 ## Rules
 
 1. Only `*.repository.ts` files and `core/supabase` touch the Supabase client. Stores call repositories; components never do.
 2. A feature imports another feature only through its `index.ts`, never a deep path.
 3. Dependencies between features point one way: `board → tasks → contacts → workspaces → auth`, `summary → tasks`, `notifications → tasks`, `legal` depends on nothing. No cycles. `shell` may import features' `index.ts`; no feature imports `shell`.
-3a. Stores never call each other's reset or load methods: a store's `resource()` is keyed by the context it depends on (`currentUserId()`, `currentWorkspaceId()`), so a sign-out or a workspace switch empties it by itself.
+   3a. Stores never call each other's reset or load methods: a store's `resource()` is keyed by the context it depends on (`currentUserId()`, `currentWorkspaceId()`), so a sign-out or a workspace switch empties it by itself.
 4. `shared/` and `core/` never import from `features/` or `shell/`.
 5. Every feature's pages are lazy-loaded (`loadComponent`/`loadChildren`); a store with per-page state is provided at route level, a store with app-wide state (`auth`, the current workspace) in root.
 6. Security lives in the database (RLS, Storage policies, Edge Functions). Guards and hidden buttons are UX only.
@@ -83,4 +83,16 @@ e2e/                                      Playwright journeys
 
 ## What the lint enforces
 
-Filled by feature 2 (angular-eslint, template accessibility, size limits) and feature 5 (module boundaries: rules 1–4). Each rule the lint enforces gets a line here with the rule name.
+Filled by feature 2 (angular-eslint, template accessibility, size limits) and feature 5 (module boundaries: rules 1–4). Each rule the lint enforces gets a line here with the rule name. The config is `eslint.config.js`; `npm run lint` runs it, and so do lint-staged on commit and the `ci` check.
+
+- Recommended sets: `@eslint/js` recommended, `typescript-eslint` recommended and stylistic, `angular-eslint` `tsRecommended` (`.ts`) and `templateRecommended` + `templateAccessibility` (`.html`, inline templates through `processInlineTemplates`)
+- Selectors: `@angular-eslint/component-selector` (`app-`, kebab-case), `@angular-eslint/directive-selector` (`app`, camelCase)
+- OnPush default: `@angular-eslint/prefer-on-push-component-change-detection` (`Eager` only with a disable comment that says why)
+- No `standalone: true`: `no-restricted-syntax` (the Angular 22 default)
+- `inject()` instead of constructor injection: `@angular-eslint/prefer-inject`
+- No `any`: `@typescript-eslint/no-explicit-any`
+- No `console.*`: `no-console` (spec files exempt)
+- Size limits ("Size limits" in `coding-standards.md`): `max-lines` 250, `max-lines-per-function` 40 (both without blank lines and comments), `complexity` 10; spec files exempt
+- Every disable has a reason: `@eslint-community/eslint-comments/require-description` (`// eslint-disable-next-line <rule> -- <why, and the spec that removes it>`); a disable that suppresses nothing fails (`reportUnusedDisableDirectives: 'error'`)
+- Node scripts (`scripts/**/*.mjs`, the deploy path) and the tool configs in the repo root: `@eslint/js` recommended with Node globals (`globals`); `console` is allowed there (CLI output)
+- No rule that fights Prettier: `eslint-config-prettier`, last in the config

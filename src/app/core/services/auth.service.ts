@@ -77,7 +77,7 @@ export class AuthService {
         this.toastService.success('You signed up successfully!');
         this.router.navigate([RoutesEnum.SUMMARY]);
         return true;
-      } catch (err: any) {
+      } catch (err: unknown) {
         this.reportSignUpError(err);
         return false;
       }
@@ -164,11 +164,13 @@ export class AuthService {
   }
 
   /** Logs the signUp failure and shows a user-facing message, distinguishing duplicate emails. */
-  private reportSignUpError(err: any): void {
+  private reportSignUpError(err: unknown): void {
+    // eslint-disable-next-line no-console -- until the Logger of feature 13 (context/features/plan/13.data-states-errors-monitoring.md)
     console.error('signUp failed:', err);
-    const message = err?.message?.includes('already registered')
-      ? 'This email is already registered.'
-      : 'Registration failed.';
+    const message =
+      err instanceof Error && err.message.includes('already registered')
+        ? 'This email is already registered.'
+        : 'Registration failed.';
     this.toastService.error(message);
   }
 
@@ -176,6 +178,7 @@ export class AuthService {
   private async loadContactForUser(authUserId: string): Promise<void> {
     const contact = await this.contactService.getByAuthUserId(authUserId);
     if (!contact) {
+      // eslint-disable-next-line no-console -- until the Logger of feature 13 (context/features/plan/13.data-states-errors-monitoring.md)
       console.error('loadContactForUser: contact not found for authUserId:', authUserId);
       this.toastService.error('Failed to load user data.');
       this.currentUser.set(null);

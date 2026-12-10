@@ -28,9 +28,7 @@ const CLOSE_ANIMATION_MS = 300;
  * Example: `mode = input<'add'|'edit'>()` → ModalInputs has `mode?: 'add'|'edit'`
  */
 type ModalInputs<T> = Partial<{
-  [K in keyof T as T[K] extends InputSignal<unknown> ? K : never]: T[K] extends InputSignal<
-    infer V
-  >
+  [K in keyof T as T[K] extends InputSignal<unknown> ? K : never]: T[K] extends InputSignal<infer V>
     ? V
     : never;
 }>;
@@ -43,9 +41,7 @@ type ModalInputs<T> = Partial<{
  * Example: `syncInputs: { isLoading: this.taskService.isLoading }` — the signal itself, not its value.
  */
 type ModalSignalInputs<T> = Partial<{
-  [K in keyof T as T[K] extends InputSignal<unknown> ? K : never]: T[K] extends InputSignal<
-    infer V
-  >
+  [K in keyof T as T[K] extends InputSignal<unknown> ? K : never]: T[K] extends InputSignal<infer V>
     ? Signal<V>
     : never;
 }>;
@@ -57,11 +53,9 @@ type ModalSignalInputs<T> = Partial<{
  * Example: `save = output<CreateTaskDto>()` → ModalActions has `save?: (value: CreateTaskDto) => void`
  */
 type ModalActions<T> = Partial<{
-  [K in keyof T as T[K] extends { subscribe(cb: (...args: any[]) => void): unknown }
-    ? K
-    : never]: T[K] extends { subscribe(cb: (v: infer V) => void): unknown }
-    ? (value: V) => void
-    : never;
+  [
+    K in keyof T as T[K] extends { subscribe(cb: (...args: never[]) => void): unknown } ? K : never
+  ]: T[K] extends { subscribe(cb: (v: infer V) => void): unknown } ? (value: V) => void : never;
 }>;
 
 /**
@@ -73,7 +67,7 @@ type ModalActions<T> = Partial<{
  *   syncInputs:  { isLoading: this.taskService.isLoading },   // pass the Signal, not its value
  *   actions: {
  *     save:   (dto)  => this.saveTask(dto),
- *     cancel: ()     => this.modalService.close(),
+ *     cancelled: ()  => this.modalService.close(),
  *   },
  * });
  */
@@ -102,7 +96,7 @@ interface ModalConfig<T> {
  *   this.modalService.open(MyComponent, {
  *     inputs:     { mode: 'add' },
  *     syncInputs: { isLoading: this.service.isLoading },
- *     actions:    { save: (data) => this.save(data), cancel: () => this.modalService.close() },
+ *     actions:    { save: (data) => this.save(data), cancelled: () => this.modalService.close() },
  *   });
  *
  * Close from anywhere:

@@ -3,7 +3,6 @@
   <div class="login__divider"></div>
 
   <form class="login__form" [formGroup]="form" (ngSubmit)="onLogin()">
-
     <!-- Email -->
     <div class="login__field" [class.login__field--error]="isFieldInvalid('email')">
       <label class="visually-hidden" for="login-email">Email</label>
@@ -77,6 +76,5 @@
         (click)="onGuestLogin()"
       />
     </div>
-
   </form>
 </div>

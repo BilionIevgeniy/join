@@ -721,8 +721,8 @@ Vor Einreichung nochmal Punkt für Punkt gegen die IHK-Dateiupload-Checkliste
 geprüft. Ein konkreter Fund: `.task-file-picker__delete-all` hatte
 `font-size: 12px` fest verdrahtet — Überbleibsel aus dem alten
 `.add-task__delete-all` (add-task.scss), bei der AT-14-Extraktion
-mitkopiert, ohne die Checklisten-Vorgabe *"Kleingedrucktes nicht unter
-14px"* zu prüfen. Behoben: `font-size: var(--font-size-xs)` (Projekt-Token,
+mitkopiert, ohne die Checklisten-Vorgabe _"Kleingedrucktes nicht unter
+14px"_ zu prüfen. Behoben: `font-size: var(--font-size-xs)` (Projekt-Token,
 exakt 14px).
 
 **Bewusst nicht (erneut) geprüft, da außerhalb des vereinbarten Scopes:**

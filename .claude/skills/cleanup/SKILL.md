@@ -15,7 +15,7 @@ Review the codebase for cleanup tasks. Start with `git status` and `npm run lint
    - `context/current-feature.md`: its status and goals match the current branch and the code
    - `context/project-overview.md`: the Status section is still true
    - `context/architecture-rules.md`: the layout and the lint section match `src/app` and `eslint.config.js`
-   - `docs/architecture.md`: every folder of `src/app/features` has a section
+   - `docs/arc42-lite.md`: every folder of `src/app/features` has a row in the building block view
    - Skip the specs in `context/features/`: they keep the paths of their time on purpose
 7. **Suppressions:** `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, `// stylelint-disable` that are no longer needed
 8. **Architecture (what a search can answer; logic is for `code-reviewer`):**

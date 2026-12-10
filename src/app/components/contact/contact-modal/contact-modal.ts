@@ -8,9 +8,9 @@ import { Button } from '@shared/button/button';
 /** ContactModal — create/edit form for a contact, opened via the app-wide modal service. */
 @Component({
   selector: 'app-contact-modal',
-  standalone: true,
   imports: [ReactiveFormsModule, Avatar, Button],
   templateUrl: './contact-modal.html',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './contact-modal.scss',
 })

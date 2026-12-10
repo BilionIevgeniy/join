@@ -25,10 +25,10 @@ import { ImageViewerService } from '@core/services/image-viewer.service';
 /** TaskModal — read-only task detail view opened via the app-wide modal service. */
 @Component({
   selector: 'app-task-modal',
-  standalone: true,
   imports: [Avatar, Button, CheckboxButton, TaskFileList],
   templateUrl: './task-modal.html',
   styleUrl: './task-modal.scss',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
