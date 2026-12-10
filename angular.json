@@ -90,7 +90,13 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html", "scripts/**/*.mjs", "*.{js,mjs}"]
+            "lintFilePatterns": [
+              "src/**/*.ts",
+              "src/**/*.html",
+              "supabase/tests/**/*.ts",
+              "scripts/**/*.mjs",
+              "*.{js,mjs}"
+            ]
           }
         }
       }

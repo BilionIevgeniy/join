@@ -55,8 +55,12 @@ module.exports = defineConfig([
     },
   },
   {
+    // Generated from the database schema by `npm run db:types`; never edited by hand.
+    ignores: ['src/app/core/supabase/database.types.ts'],
+  },
+  {
     // Tests may be long and may log; the size limits and no-console do not apply.
-    files: ['**/*.spec.ts'],
+    files: ['**/*.spec.ts', 'supabase/tests/**/*.ts'],
     rules: {
       'no-console': 'off',
       'max-lines': 'off',
