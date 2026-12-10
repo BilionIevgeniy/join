@@ -1,7 +1,7 @@
 import { InjectionToken } from '@angular/core';
 
-/** Where the build runs; feature 3 adds `preview` for pull request deployments. */
-export const APP_ENVIRONMENTS = ['local', 'production'] as const;
+/** Where the build runs: a developer machine, a pull request preview (the `dev` project) or production. */
+export const APP_ENVIRONMENTS = ['local', 'preview', 'production'] as const;
 export type AppEnvironment = (typeof APP_ENVIRONMENTS)[number];
 
 /**

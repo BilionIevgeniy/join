@@ -1,67 +1,59 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { SupabaseService } from './supabase.service';
+import { User } from '@supabase/supabase-js';
+import { SUPABASE } from '@core/supabase/supabase-client';
 import { ContactService } from './contact.service';
+import { TaskService } from './task.service';
 import { ToastService } from './toast.service';
 import { Contact } from '../models/contact.model';
 import { RoutesEnum } from '../models/routes.model';
-import { generateAvatarColor, generateInitials } from '../utils/contact.utils';
 import { logAndNotify, withLoading } from '../utils/toast.utils';
 import { GREETING_INTRO_SESSION_KEY } from '@app/components/summary/summary';
 
-// Guest placeholder — lives only in memory, never stored in DB
-const GUEST_USER: Contact = {
-  id: 'guest',
-  first_name: 'Guest',
-  last_name: '',
-  email: 'guest@join.com',
-  phone: null,
-  color: '#9327FF',
-  initials: 'G',
-  auth_user_id: '',
-};
-
 /**
- * AuthService — session state and sign-up/sign-in/sign-out flows.
- * Wraps Supabase Auth and keeps {@link currentUser} in sync with the linked {@link Contact}.
+ * AuthService — session state and sign-up/sign-in/demo/sign-out flows.
+ * Wraps Supabase Auth and keeps {@link currentUser} in sync with the linked {@link Contact},
+ * which the database creates on sign-up (trigger on `auth.users`, feature 3).
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   // ─── DEPENDENCIES ───────────────────────────────────────────
-  private supabase = inject(SupabaseService);
+  private supabase = inject(SUPABASE);
   private contactService = inject(ContactService);
+  private taskService = inject(TaskService);
   private toastService = inject(ToastService);
   private router = inject(Router);
 
   // ─── STATE ────────────────────────────────────────────────
+  /** The signed-in Supabase Auth user; the single source for {@link isGuest}. */
+  private authUser = signal<User | null>(null);
   currentUser = signal<Contact | null>(null);
   isLoading = signal(false);
 
   // ─── COMPUTED ─────────────────────────────────────────────
   isLoggedIn = computed(() => !!this.currentUser());
-  isGuest = computed(() => this.currentUser()?.id === 'guest');
+  /** A demo visitor: signed in anonymously, with a private demo board. */
+  isGuest = computed(() => this.authUser()?.is_anonymous === true);
+  /** The account id of the signed-in user, to tell one's own contact from others'. */
+  authUserId = computed(() => this.authUser()?.id ?? null);
 
   // ─── SESSION ──────────────────────────────────────────────
 
-  /** Called once in app.component on startup, before any routing. */
+  /** Called once on startup, before any routing: restores a stored session, if any. */
   async loadSession(): Promise<void> {
-    if (this.restoreGuestSession()) return;
-
-    // Check for existing Supabase Auth session (reads from localStorage — no DB call)
-    const { data } = await this.supabase.db.auth.getSession();
+    // Reads the session from localStorage — no network call.
+    const { data } = await this.supabase.auth.getSession();
     if (!data.session) {
-      this.currentUser.set(null);
+      this.clearUser();
       return;
     }
-
-    // Load contact data for authenticated user (one DB call)
-    await this.loadContactForUser(data.session.user.id);
+    await this.loadContactForUser(data.session.user);
   }
 
   // ─── AUTH ─────────────────────────────────────────────────
 
   /**
-   * Creates a Supabase Auth user and its linked contact, then signs the user in.
+   * Creates the account; the database creates its contact from the names.
    * @returns Whether sign-up succeeded — errors are already reported via {@link ToastService} internally.
    */
   async signUp(
@@ -72,8 +64,14 @@ export class AuthService {
   ): Promise<boolean> {
     return withLoading(this.isLoading, async () => {
       try {
-        const contact = await this.createAuthUserAndContact(firstName, lastName, email, password);
-        this.currentUser.set(contact);
+        const { data, error } = await this.supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { first_name: firstName, last_name: lastName } },
+        });
+        if (error) throw error;
+        if (!data.session) return this.askToConfirmEmail();
+        if (!(await this.loadContactForUser(data.session.user))) return false;
         this.toastService.success('You signed up successfully!');
         this.router.navigate([RoutesEnum.SUMMARY]);
         return true;
@@ -88,12 +86,9 @@ export class AuthService {
   async signIn(email: string, password: string): Promise<boolean> {
     return withLoading(this.isLoading, async () => {
       try {
-        const { data, error } = await this.supabase.db.auth.signInWithPassword({
-          email,
-          password,
-        });
+        const { data, error } = await this.supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        await this.loadContactForUser(data.user.id);
+        if (!(await this.loadContactForUser(data.user))) return false;
         this.router.navigate([RoutesEnum.SUMMARY]);
         return true;
       } catch (err) {
@@ -103,23 +98,29 @@ export class AuthService {
     });
   }
 
-  /** Signs in with the in-memory guest placeholder — no Supabase Auth call, no persistence. */
-  signInAsGuest(): void {
-    sessionStorage.setItem('isGuest', 'true');
-    this.currentUser.set(GUEST_USER);
-    this.router.navigate([RoutesEnum.SUMMARY]);
+  /** Starts a demo: an anonymous session with a private demo board created by the database. */
+  async signInAsGuest(): Promise<boolean> {
+    return withLoading(this.isLoading, async () => {
+      try {
+        const { data, error } = await this.supabase.auth.signInAnonymously();
+        if (error) throw error;
+        if (!data.user || !(await this.loadContactForUser(data.user))) return false;
+        this.router.navigate([RoutesEnum.SUMMARY]);
+        return true;
+      } catch (err) {
+        logAndNotify(this.toastService, 'signInAsGuest', err, this.guestErrorMessage(err));
+        return false;
+      }
+    });
   }
 
-  /** Signs out (real or guest session) and returns to the login page. */
+  /** Signs out and returns to the login page. */
   async signOut(): Promise<void> {
     await withLoading(this.isLoading, async () => {
       try {
-        if (!this.isGuest()) {
-          await this.supabase.db.auth.signOut();
-        }
-        sessionStorage.removeItem('isGuest');
+        await this.supabase.auth.signOut();
         sessionStorage.removeItem(GREETING_INTRO_SESSION_KEY);
-        this.currentUser.set(null);
+        this.clearUser();
         this.toastService.success('You have been signed out.');
         this.router.navigate([RoutesEnum.LOGIN]);
       } catch (err) {
@@ -130,37 +131,31 @@ export class AuthService {
 
   // ─── PRIVATE ──────────────────────────────────────────────
 
-  /** Restores the guest session from sessionStorage, if present. Returns whether it did. */
-  private restoreGuestSession(): boolean {
-    if (sessionStorage.getItem('isGuest') !== 'true') return false;
-    this.currentUser.set(GUEST_USER);
+  /**
+   * Forgets the user and the data loaded for them. The services are root singletons until
+   * feature 6 keys their loads by user (architecture rule 3a); until then they are cleared
+   * here, or a demo session in the same tab would show the previous user's contacts.
+   */
+  private clearUser(): void {
+    this.authUser.set(null);
+    this.currentUser.set(null);
+    this.contactService.clear();
+    this.taskService.clear();
+  }
+
+  /** Email confirmation is on for the project: the account exists, but there is no session yet. */
+  private askToConfirmEmail(): boolean {
+    this.toastService.success('Almost done: please confirm your email address, then log in.');
+    this.router.navigate([RoutesEnum.LOGIN]);
     return true;
   }
 
-  /**
-   * Step 1: creates the Supabase Auth user. Step 2: upserts its linked contact.
-   * Avatar `color`/`initials` are generated here, once, at registration (see CLAUDE.md).
-   */
-  private async createAuthUserAndContact(
-    firstName: string,
-    lastName: string,
-    email: string,
-    password: string,
-  ): Promise<Contact> {
-    const { data, error } = await this.supabase.db.auth.signUp({ email, password });
-    if (error) throw error;
-    if (!data.user) throw new Error('No user returned from signUp');
-
-    const contact = await this.contactService.upsertFromAuth({
-      first_name: firstName,
-      last_name: lastName,
-      email,
-      color: generateAvatarColor(firstName),
-      initials: generateInitials(firstName, lastName),
-      auth_user_id: data.user.id,
-    });
-    if (!contact) throw new Error('Failed to create contact');
-    return contact;
+  /** Too many demo sessions from one network hit the Auth rate limit (HTTP 429). */
+  private guestErrorMessage(err: unknown): string {
+    const status = (err as { status?: number } | null)?.status;
+    return status === 429
+      ? 'Too many demo sessions from this network. Please try again later.'
+      : 'The demo could not be started. Please try again.';
   }
 
   /** Logs the signUp failure and shows a user-facing message, distinguishing duplicate emails. */
@@ -174,16 +169,37 @@ export class AuthService {
     this.toastService.error(message);
   }
 
-  /** Loads the {@link Contact} linked to a Supabase Auth user id and sets it as {@link currentUser}. */
-  private async loadContactForUser(authUserId: string): Promise<void> {
-    const contact = await this.contactService.getByAuthUserId(authUserId);
-    if (!contact) {
-      // eslint-disable-next-line no-console -- until the Logger of feature 13 (context/features/plan/13.data-states-errors-monitoring.md)
-      console.error('loadContactForUser: contact not found for authUserId:', authUserId);
-      this.toastService.error('Failed to load user data.');
+  /**
+   * Loads the {@link Contact} of an account and sets both signals. A failed request keeps
+   * the session (a demo session could never be restored). Only a confirmed missing contact
+   * (a demo user removed by the nightly cleanup, a deleted account) drops the stored session
+   * on this device, so the app does not stay half signed in.
+   * @returns Whether the contact was loaded.
+   */
+  private async loadContactForUser(user: User): Promise<boolean> {
+    this.authUser.set(user);
+    let contact: Contact | null;
+    try {
+      contact = await this.contactService.getByAuthUserId(user.id);
+    } catch (err) {
       this.currentUser.set(null);
-      return;
+      logAndNotify(
+        this.toastService,
+        'loadContactForUser',
+        err,
+        'Could not load your data. Please try again.',
+      );
+      return false;
     }
-    this.currentUser.set(contact);
+    if (contact) {
+      this.currentUser.set(contact);
+      return true;
+    }
+    // eslint-disable-next-line no-console -- until the Logger of feature 13 (context/features/plan/13.data-states-errors-monitoring.md)
+    console.error('loadContactForUser: no contact for the signed-in account');
+    await this.supabase.auth.signOut({ scope: 'local' });
+    this.clearUser();
+    this.toastService.error('Your session has ended. Please log in again.');
+    return false;
   }
 }

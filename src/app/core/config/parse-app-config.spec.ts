@@ -57,7 +57,7 @@ describe('parseAppConfig', () => {
 
   it('rejects an unknown environment', () => {
     expect(() => parseAppConfig({ ...valid, environment: 'staging' })).toThrow(
-      'environment must be one of: local, production',
+      'environment must be one of: local, preview, production',
     );
   });
 
@@ -65,6 +65,16 @@ describe('parseAppConfig', () => {
     expect(() => parseAppConfig({ ...valid, supabaseUrl: 'project.supabase.co' })).toThrow(
       'supabaseUrl must be a URL',
     );
+  });
+
+  it('accepts the preview environment of pull request deployments', () => {
+    expect(parseAppConfig({ ...valid, environment: 'preview' }).environment).toBe('preview');
+  });
+
+  it('rejects localhost in a preview', () => {
+    expect(() =>
+      parseAppConfig({ ...valid, environment: 'preview', supabaseUrl: 'http://localhost:54321' }),
+    ).toThrow('supabaseUrl must not point at localhost outside local');
   });
 
   it('rejects plain http outside a local host', () => {

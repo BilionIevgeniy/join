@@ -1,0 +1,10 @@
+/* Type-checks the integration tests of the database (npm run test:integration); no emit. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2022", "DOM"],
+    "types": []
+  },
+  "include": ["supabase/tests/**/*.ts"]
+}

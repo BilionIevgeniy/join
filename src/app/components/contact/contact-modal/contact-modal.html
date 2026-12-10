@@ -117,17 +117,19 @@
         <!-- Buttons -->
         <div class="modal__actions">
           @if (mode() === 'edit') {
-            <app-button
-              variant="outline"
-              size="medium"
-              weight="bold"
-              fontSize="medium"
-              label="Delete"
-              icon="delete-icon.svg"
-              hoverIcon="delete-blue.svg"
-              [disabled]="isLoading()"
-              (click)="onDelete()"
-            />
+            @if (canDelete()) {
+              <app-button
+                variant="outline"
+                size="medium"
+                weight="bold"
+                fontSize="medium"
+                label="Delete"
+                icon="delete-icon.svg"
+                hoverIcon="delete-blue.svg"
+                [disabled]="isLoading()"
+                (click)="onDelete()"
+              />
+            }
           } @else {
             <span class="btn-cancel">
               <app-button

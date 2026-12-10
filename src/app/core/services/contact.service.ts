@@ -8,20 +8,14 @@
  *  .insert(payload)         — INSERT a single row or array of rows
  *  .update(patch)           — UPDATE; always chain .eq() to avoid full-table update
  *  .delete()                — DELETE; always chain .eq() to avoid full-table delete
- *  .upsert(payload, opts)   — INSERT or UPDATE on conflict
  *  .eq('col', value)        — WHERE col = value
  *  .select() after mutation — returns persisted rows
  *  .single()                — unwraps [{...}] → {...}
  */
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { SupabaseService } from './supabase.service';
+import { SUPABASE } from '@core/supabase/supabase-client';
 import { ToastService } from './toast.service';
-import {
-  Contact,
-  CreateContactDto,
-  UpdateContactDto,
-  UpsertContactDto,
-} from '../models/contact.model';
+import { Contact, CreateContactDto, UpdateContactDto } from '../models/contact.model';
 import { generateAvatarColor, generateInitials } from '../utils/contact.utils';
 import { logAndNotify, withLoading } from '../utils/toast.utils';
 import { toMapById } from '../utils/collection.utils';
@@ -29,7 +23,7 @@ import { toMapById } from '../utils/collection.utils';
 @Injectable({ providedIn: 'root' })
 export class ContactService {
   // ─── DEPENDENCIES ───────────────────────────────────────────
-  private supabase = inject(SupabaseService);
+  private supabase = inject(SUPABASE);
   private toastService = inject(ToastService);
 
   // ─── STATE ────────────────────────────────────────────────
@@ -57,7 +51,7 @@ export class ContactService {
   async getAll(): Promise<void> {
     await withLoading(this.isLoading, async () => {
       try {
-        const { data, error } = await this.supabase.db.from('contacts').select('*');
+        const { data, error } = await this.supabase.from('contacts').select('*');
         if (error) throw error;
         this.contactsMap.set(toMapById(data));
       } catch (err) {
@@ -70,7 +64,7 @@ export class ContactService {
   async addContact(dto: CreateContactDto): Promise<Contact | null> {
     return withLoading(this.isLoading, async () => {
       try {
-        const query = this.supabase.db
+        const query = this.supabase
           .from('contacts')
           .insert(this.buildCreatePayload(dto))
           .select()
@@ -89,7 +83,7 @@ export class ContactService {
     if (!existing) return null;
     return withLoading(this.isLoading, async () => {
       try {
-        const query = this.supabase.db
+        const query = this.supabase
           .from('contacts')
           .update(this.buildUpdatePatch(dto))
           .eq('id', id)
@@ -104,63 +98,53 @@ export class ContactService {
   }
 
   /**
-   * Deletes a contact, also removing its linked auth user (if any) via an Edge Function.
-   * @param currentAuthUserId - the currently signed-in user's auth id, used to detect self-deletion
-   * @returns `success` — whether the delete succeeded; `shouldSignOut` — true when the
-   * deleted contact was the caller's own account, so the caller must sign out immediately.
+   * Deletes a contact that has no account. A contact with an account is never deleted here:
+   * the database refuses it, and deleting one's own account is feature 9
+   * (context/features/plan/9.auth-and-account-settings.md).
+   * @returns Whether the delete succeeded — errors are already reported via {@link ToastService}.
    */
-  async deleteContact(
-    contact: Contact,
-    currentAuthUserId?: string,
-  ): Promise<{ success: boolean; shouldSignOut: boolean }> {
+  async deleteContact(contact: Contact): Promise<boolean> {
     return withLoading(this.isLoading, async () => {
       try {
-        await this.deleteAuthUserIfLinked(contact);
-        const { error } = await this.supabase.db.from('contacts').delete().eq('id', contact.id);
+        const { data, error } = await this.supabase
+          .from('contacts')
+          .delete()
+          .eq('id', contact.id)
+          .select('id');
         if (error) throw error;
+        if (data.length === 0) throw new Error('The contact was not deleted');
 
-        this.removeOne(contact.id!);
+        this.removeOne(contact.id);
         this.toastService.success('Contact deleted successfully.');
-
-        const shouldSignOut = !!contact.auth_user_id && contact.auth_user_id === currentAuthUserId;
-        return { success: true, shouldSignOut };
+        return true;
       } catch (err) {
         logAndNotify(this.toastService, 'deleteContact', err, 'Failed to delete contact.');
-        return { success: false, shouldSignOut: false };
+        return false;
       }
     });
   }
 
   // ─── AUTH HELPERS ──────────────────────────────────────────────
 
-  /** Called during signIn — finds a contact by its linked Supabase Auth user id. */
+  /**
+   * Finds the contact of an account.
+   * @returns The contact, or `null` only when the database confirms there is none.
+   * @throws The Supabase error when the request fails (offline, server error): the caller
+   * must not mistake a failed request for a missing contact.
+   */
   async getByAuthUserId(authUserId: string): Promise<Contact | null> {
-    const { data, error } = await this.supabase.db
+    const { data, error } = await this.supabase
       .from('contacts')
       .select('*')
       .eq('auth_user_id', authUserId)
-      .single();
-    if (error || !data) return null;
+      .maybeSingle();
+    if (error) throw error;
     return data;
   }
 
-  /** Called during signUp — upserts a contact by email (updates if it exists, creates otherwise). */
-  async upsertFromAuth(dto: UpsertContactDto): Promise<Contact | null> {
-    try {
-      const { data, error } = await this.supabase.db
-        .from('contacts')
-        .upsert(dto, { onConflict: 'email' })
-        .select()
-        .single();
-      if (error) throw error;
-      this.setOne(data);
-      return data;
-    } catch (err) {
-      // No toast here — caller (AuthService.signUp) reports its own failure message.
-      // eslint-disable-next-line no-console -- until the Logger of feature 13 (context/features/plan/13.data-states-errors-monitoring.md)
-      console.error('upsertFromAuth failed:', err);
-      return null;
-    }
+  /** Forgets the loaded contacts, so the next user of this tab never sees them. */
+  clear(): void {
+    this.contactsMap.set({});
   }
 
   // ─── PRIVATE ───────────────────────────────────────────────────
@@ -179,15 +163,6 @@ export class ContactService {
     this.setOne(data);
     this.toastService.success(successMessage);
     return data;
-  }
-
-  /** Deletes the contact's linked auth.users row via Edge Function, if it has one. */
-  private async deleteAuthUserIfLinked(contact: Contact): Promise<void> {
-    if (!contact.auth_user_id) return;
-    const { error } = await this.supabase.db.functions.invoke('delete-user', {
-      body: { auth_user_id: contact.auth_user_id },
-    });
-    if (error) throw error;
   }
 
   /** Builds the insert payload for a new contact, deriving initials and avatar color. */
@@ -214,8 +189,7 @@ export class ContactService {
   }
 
   private setOne(contact: Contact): void {
-    if (!contact.id) return;
-    this.contactsMap.update((map) => ({ ...map, [contact.id!]: contact }));
+    this.contactsMap.update((map) => ({ ...map, [contact.id]: contact }));
   }
 
   private removeOne(id: string): void {

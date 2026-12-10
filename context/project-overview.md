@@ -14,18 +14,18 @@ JOIN is a collaborative Kanban board for small teams: tasks move through To do �
 
 ## Features (today)
 
-- Sign up, sign in, guest mode (today a fake in-memory user — replaced in feature 3), sign out
+- Sign up (the database creates the contact), sign in, demo via anonymous sign-in (a private demo board per visitor, deleted after 7 days), sign out
 - Summary: counts per status, urgent tasks, next deadline, greeting
 - Board: four columns, search, drag and drop (native HTML5 today, CDK in feature 14), "move to" menu on mobile, task detail modal with subtask toggles, edit, delete
 - Add / edit task: page on mobile, modal on desktop; title, description, due date, priority, category, assignees, subtasks, image attachments (compressed client-side, today Base64 in a jsonb column — Storage in feature 10)
-- Contacts: A–Z list, add, edit, delete (also deletes the linked auth user via an Edge Function — locked down in feature 3)
+- Contacts: A–Z list, add, edit, delete; a contact with an account is edited only by that account and never deleted by others (account deletion: feature 9)
 - Legal notice, privacy policy, help
 
 Avatar `color` and `initials` of a contact are generated once at registration and stored.
 
 ## Data model
 
-Today (Supabase project, schema not yet in the repo — feature 3 pulls it): `contacts` (one row per person, `auth_user_id` links a registered user), `tasks` (with `subtasks` and `files` as jsonb), `task_contacts` (assignees, cascade delete), RPCs `create_task_with_contacts` and `update_task_with_contacts`, Edge Function `delete-user`. Every signed-in user sees all rows.
+Today (schema in `supabase/migrations/`): `contacts` (one row per person, `auth_user_id` links an account, created by a trigger on sign-up), `tasks` (with `subtasks` and `files` as non-null jsonb), `task_contacts` (assignees, cascade delete); `owner_id` and `is_demo` on `contacts` and `tasks` keep demo rows apart (ADR 0005); RPCs `create_task_with_contacts` and `update_task_with_contacts` (`security invoker`); Edge Function `delete-user` (deletes only the caller); a nightly `pg_cron` job removes demo users after 7 days. RLS on every table: no access without a session, registered users share all non-demo rows until feature 8.
 
 Target (features 3, 8, 10, 14, 16, 17, 21): `profiles` (created by a trigger on `auth.users`), `workspaces`, `workspace_members` (owner | member), `workspace_invitations`, `contacts`, `tasks` (with `version` and `position`), `subtasks`, `task_contacts`, `labels`, `task_labels`, `task_files` (metadata; bytes in the private Storage bucket `task-files`), `task_comments`, `task_activity` (written only by triggers), `notifications`; all scoped by `workspace_id` and protected by RLS on membership.
 

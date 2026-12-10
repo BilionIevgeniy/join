@@ -12,8 +12,14 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "ng lint",
-    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit && tsc -p tsconfig.integration.json --noEmit",
     "lint:dup": "jscpd src --reporters console --ignore \"**/*.spec.ts\"",
+    "test:integration": "vitest run --config vitest.integration.config.mjs",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:types": "supabase gen types --lang typescript --schema public > src/app/core/supabase/database.types.ts && prettier --write --log-level warn src/app/core/supabase/database.types.ts",
+    "db:lint": "supabase db advisors --fail-on warn && supabase db lint --fail-on error",
     "prepare": "husky"
   },
   "private": true,
@@ -54,6 +60,7 @@
     "stylelint-config-recess-order": "^7.10.2",
     "stylelint-config-standard-scss": "^18.0.0",
     "stylelint-scss": "^7.5.0",
+    "supabase": "3.6.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "8.74.0",
     "vitest": "^5.1.2"

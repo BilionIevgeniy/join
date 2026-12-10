@@ -9,6 +9,9 @@ export const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/png'] as const;
 /** Max size, in bytes, of a single uploaded task file (1 MB, per the checklist). */
 export const MAX_FILE_SIZE_BYTES = 1024 * 1024;
 
+/** Max files on one task; the database refuses more (`tasks_files_valid`, feature 3). */
+export const MAX_FILES_PER_TASK = 10;
+
 /** Result of validating one file selected for upload. */
 export interface FileValidationResult {
   valid: boolean;

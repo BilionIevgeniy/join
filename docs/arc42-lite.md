@@ -56,16 +56,16 @@ pages ─ inputs/outputs ─▶ features/*/ui, shared/ui   (presentational)
 
 ## 6. Runtime view
 
-Today: on startup `main.ts` loads and validates `config.json` (a failure shows a static error page), then starts Angular with `APP_CONFIG`; `provideAppInitializer` restores the session; `MainLayout` loads all contacts and tasks; creating or editing a task calls one RPC (task and assignees in one transaction) and reloads that task; moving a task or toggling a subtask updates the UI first and rolls back on error.
+Today: on startup `main.ts` loads and validates `config.json` (a failure shows a static error page), then starts Angular with `APP_CONFIG`; `provideAppInitializer` restores the session (a session whose contact is gone is dropped on the device); "Guest log in" signs in anonymously, and a trigger on `auth.users` creates the Guest contact and a private demo board, as it creates the contact of every sign-up; `MainLayout` loads all contacts and tasks; creating or editing a task calls one RPC (task and assignees in one transaction) and reloads that task; moving a task or toggling a subtask updates the UI first and rolls back on error.
 
-The flows of later features (anonymous demo, invitations, uploads to Storage, realtime) are added here by the feature that builds them.
+The flows of later features (invitations, uploads to Storage, realtime) are added here by the feature that builds them.
 
 ## 7. Deployment view
 
-- **Pull request**: the GitHub Actions job `ci` runs commitlint, `format:check`, `lint`, `lint:styles`, `typecheck`, `test` and `build`; it is a required check on `main`. No preview deployments yet (feature 3 adds them against a `dev` Supabase project)
-- **Merge to `main`**: `ci` runs again and keeps the build as an artifact; the job `deploy` (GitHub environment `production`) turns that same build into a Vercel Build Output directory with the production `config.json` (`scripts/prepare-vercel-output.mjs`), deploys it with `vercel deploy --prebuilt --prod` and checks `https://join.ievgenbilion.de` serves the new version ([ADR 0004](adr/0004-static-host-vercel.md))
-- **Hosting**: Vercel serves the static files; app routes fall back to `index.html`, a missing file is a 404, `config.json` is never cached. The data lives in the Supabase project `join` (eu-west-1)
-- **Locally**: `npm start`; the dev server serves `config/local/config.json` as `config.json`
+- **Pull request**: the GitHub Actions job `ci` runs commitlint, `format:check`, `lint`, `lint:styles`, `typecheck`, `test` and `build`; `integration` starts a local Supabase stack in Docker, applies every migration, checks the generated types and the Supabase advisors and runs the integration tests; both are required checks on `main`. `preview` deploys the build of `ci` as a Vercel preview with the `dev` Supabase project and posts the URL on the pull request ([ADR 0006](adr/0006-environments-previews-and-migrations.md))
+- **Merge to `main`**: `ci` and `integration` run again; `migrate (dev)` then `migrate (production)` push new migrations and deploy the Edge Functions (`supabase db push`); then the job `deploy` (GitHub environment `production`) turns that same build into a Vercel Build Output directory with the production `config.json` (`scripts/prepare-vercel-output.mjs`), deploys it with `vercel deploy --prebuilt --prod` and checks `https://join.ievgenbilion.de` serves the new version ([ADR 0004](adr/0004-static-host-vercel.md))
+- **Hosting**: Vercel serves the static files; app routes fall back to `index.html`, a missing file is a 404, `config.json` is never cached. The data lives in the Supabase project `join` (eu-west-1); previews use the project `join-dev`
+- **Locally**: `npm run db:start` (Supabase in Docker) and `npm start`; the dev server serves `config/local/config.json` as `config.json`
 
 ## 8. Cross-cutting concepts
 
