@@ -21,7 +21,7 @@ export function parseAppConfig(raw: unknown): AppConfig {
 
   return Object.freeze({
     supabaseUrl: readUrl(input['supabaseUrl'], 'supabaseUrl', environment),
-    supabasePublishableKey: readText(input['supabasePublishableKey'], 'supabasePublishableKey'),
+    supabasePublishableKey: readPublishableKey(input['supabasePublishableKey']),
     sentryDsn:
       input['sentryDsn'] === null ? null : readUrl(input['sentryDsn'], 'sentryDsn', environment),
     environment,
@@ -34,6 +34,20 @@ function readText(value: unknown, field: string): string {
     throw new AppConfigError(`${field} must be a non-empty string`);
   }
   return value;
+}
+
+/**
+ * config.json is public. A secret or service-role key pasted here by mistake would give
+ * every visitor full access, so only Supabase publishable keys pass.
+ */
+function readPublishableKey(value: unknown): string {
+  const key = readText(value, 'supabasePublishableKey');
+  if (!key.startsWith('sb_publishable_')) {
+    throw new AppConfigError(
+      'supabasePublishableKey must be a publishable key (sb_publishable_...)',
+    );
+  }
+  return key;
 }
 
 function readEnvironment(value: unknown): AppEnvironment {

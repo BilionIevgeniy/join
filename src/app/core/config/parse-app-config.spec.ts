@@ -43,6 +43,12 @@ describe('parseAppConfig', () => {
     );
   });
 
+  it('rejects a key that is not a publishable key, such as a secret key', () => {
+    expect(() => parseAppConfig({ ...valid, supabasePublishableKey: 'sb_secret_abc' })).toThrow(
+      'supabasePublishableKey must be a publishable key (sb_publishable_...)',
+    );
+  });
+
   it('rejects a value of the wrong type', () => {
     expect(() => parseAppConfig({ ...valid, supabasePublishableKey: 123 })).toThrow(
       'supabasePublishableKey must be a non-empty string',

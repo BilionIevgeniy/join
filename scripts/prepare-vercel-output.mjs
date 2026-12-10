@@ -21,6 +21,11 @@ function required(name) {
   return value;
 }
 
+// The same rules as parseAppConfig (src/app/core/config/parse-app-config.ts) for a
+// deployed config, checked here so a wrong value stops the deploy instead of the app.
+// The script runs in plain Node and cannot import the TypeScript guard: keep both in sync.
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
+
 function httpsUrl(name, value) {
   let url;
   try {
@@ -29,7 +34,16 @@ function httpsUrl(name, value) {
     fail(`${name} is not a URL`);
   }
   if (url.protocol !== 'https:') fail(`${name} must use https`);
+  if (LOCAL_HOSTS.has(url.hostname)) fail(`${name} must not point at ${url.hostname}`);
   return value;
+}
+
+// config.json is public: a secret or service-role key must never be written into it.
+function publishableKey(name) {
+  const key = required(name);
+  if (!key.startsWith('sb_publishable_'))
+    fail(`${name} must be a publishable key (sb_publishable_...)`);
+  return key;
 }
 
 const buildDir = process.argv[2];
@@ -40,7 +54,7 @@ if (!buildDir || !existsSync(join(buildDir, 'index.html'))) {
 const sentryDsn = process.env.SENTRY_DSN?.trim();
 const appConfig = {
   supabaseUrl: httpsUrl('SUPABASE_URL', required('SUPABASE_URL')),
-  supabasePublishableKey: required('SUPABASE_PUBLISHABLE_KEY'),
+  supabasePublishableKey: publishableKey('SUPABASE_PUBLISHABLE_KEY'),
   sentryDsn: sentryDsn ? httpsUrl('SENTRY_DSN', sentryDsn) : null,
   environment: 'production',
   version: required('APP_VERSION'),
