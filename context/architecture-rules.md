@@ -94,4 +94,5 @@ Filled by feature 2 (angular-eslint, template accessibility, size limits) and fe
 - No `console.*`: `no-console` (spec files exempt)
 - Size limits ("Size limits" in `coding-standards.md`): `max-lines` 250, `max-lines-per-function` 40 (both without blank lines and comments), `complexity` 10; spec files exempt
 - Every disable has a reason: `@eslint-community/eslint-comments/require-description` (`// eslint-disable-next-line <rule> -- <why, and the spec that removes it>`); a disable that suppresses nothing fails (`reportUnusedDisableDirectives: 'error'`)
+- Node scripts (`scripts/**/*.mjs`, the deploy path) and the tool configs in the repo root: `@eslint/js` recommended with Node globals (`globals`); `console` is allowed there (CLI output)
 - No rule that fights Prettier: `eslint-config-prettier`, last in the config

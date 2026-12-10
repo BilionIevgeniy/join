@@ -44,6 +44,7 @@
     "angular-eslint": "22.8.0",
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
     "husky": "^9.1.7",
     "jscpd": "^5.4.3",
     "jsdom": "^31.0.1",
@@ -58,10 +59,10 @@
     "vitest": "^5.1.2"
   },
   "lint-staged": {
-    "src/**/*.{ts,html}": [
+    "{src/**/*.{ts,html},scripts/**/*.mjs,*.{js,mjs}}": [
       "eslint --fix",
       "prettier --write"
     ],
-    "*.{js,mjs,cjs,json,jsonc,md,scss,yml,yaml}": "prettier --write"
+    "*.{cjs,json,jsonc,md,scss,yml,yaml}": "prettier --write"
   }
 }

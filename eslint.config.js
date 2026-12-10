@@ -5,6 +5,7 @@ const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
 const eslintComments = require('@eslint-community/eslint-plugin-eslint-comments/configs');
 const prettier = require('eslint-config-prettier');
+const globals = require('globals');
 
 // Each rule here has its line in "What the lint enforces" in context/architecture-rules.md.
 module.exports = defineConfig([
@@ -61,6 +62,16 @@ module.exports = defineConfig([
       'max-lines': 'off',
       'max-lines-per-function': 'off',
       complexity: 'off',
+    },
+  },
+  {
+    // Node scripts (the deploy) and the tool configs in the repo root: the deploy path is
+    // linted like the app. CLI scripts report on stdout and stderr, so console is allowed.
+    files: ['scripts/**/*.mjs', '*.{js,mjs}'],
+    extends: [eslint.configs.recommended, eslintComments.recommended],
+    languageOptions: { globals: globals.node },
+    rules: {
+      '@eslint-community/eslint-comments/require-description': ['error', { ignore: [] }],
     },
   },
   {
