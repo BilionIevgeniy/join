@@ -1,7 +1,8 @@
-import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, signal, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ToastContainer } from './components/global/toast-container/toast-container';
 import { ImageViewer } from './components/global/image-viewer/image-viewer';
+import { ImageViewerService } from '@core/services/image-viewer.service';
 
 @Component({
   selector: 'app-root',
@@ -13,4 +14,5 @@ import { ImageViewer } from './components/global/image-viewer/image-viewer';
 })
 export class App {
   protected readonly title = signal('join');
+  protected readonly imageViewer = inject(ImageViewerService);
 }
