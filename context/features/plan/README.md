@@ -16,7 +16,7 @@ Rules for every spec:
 | --- | -------------------------------------------------------------------------------------- | ---------- | ------ |
 | 1   | [Angular 22 and TypeScript 6](../1.angular-22-upgrade.md)                              | MUST       | [x]    |
 | 2   | [Tooling, CI, deploy and runtime config](../2.tooling-ci-deploy.md)                    | MUST       | [x]    |
-| 3   | [Supabase as code and security lockdown](3.supabase-as-code-and-lockdown.md)           | MUST       | [ ]    |
+| 3   | [Supabase as code and security lockdown](../3.supabase-as-code-and-lockdown.md)        | MUST       | [ ]    |
 | 4   | [E2E smoke tests](4.e2e-smoke.md)                                                      | MUST       | [ ]    |
 | 5   | [Feature folders and boundary lint](5.feature-folders-and-boundaries.md)               | MUST       | [ ]    |
 | 6   | [SignalStores, repositories and data contract](6.stores-repositories-data-contract.md) | MUST       | [ ]    |

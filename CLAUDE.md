@@ -28,13 +28,20 @@ Angular, NgRx and Supabase change fast and your training data may be older than 
 - `npm run lint:styles` — Stylelint for SCSS
 - `npm run lint` — ESLint (angular-eslint, template accessibility, size limits)
 - `npm run format` / `npm run format:check` — Prettier, write / check
-- `npm run typecheck` — TypeScript of the app and the specs, no emit
+- `npm run typecheck` — TypeScript of the app, the specs and the integration tests, no emit
 - `npm run lint:dup` — duplicate-code report (jscpd), not a gate
+- `npm run db:start` / `db:stop` — local Supabase stack in Docker (migrations and `supabase/seed.sql` applied)
+- `npm run db:reset` — rebuild the local database from the migrations and the seed
+- `npm run db:types` — regenerate `src/app/core/supabase/database.types.ts` after a migration (CI fails on a diff)
+- `npm run db:lint` — Supabase advisors and plpgsql lint over the local stack
+- `npm run test:integration` — RLS, grants, triggers, RPCs and Edge Functions against the local stack; must be green when `supabase/` changed
 
-Added by the feature plan and listed here in the commit that adds them: `db:start`, `db:reset`, `db:types`, `test:integration` (feature 3), `test:e2e` (feature 4).
+Added by the feature plan and listed here in the commit that adds them: `test:e2e` (feature 4).
 
 ## Supabase
 
-- Schema changes only as migrations in `supabase/migrations/` via the Supabase CLI, never in the dashboard (from feature 3)
+- Schema changes only as migrations in `supabase/migrations/` via the Supabase CLI, never in the dashboard; a migration on `main` is never edited (prod has it applied); CI pushes them to `dev`, then `prod` (ADR 0006)
+- A new column on a table with user data needs its own `grant insert/update (column)` in its migration: `INSERT`/`UPDATE` are granted per column (ADR 0005)
 - Work against the local stack (`supabase start`) or the development project; never read from, write to or change the production project unless I explicitly ask for it
+- The Supabase MCP server in `.mcp.json` (`supabase-local`) reaches only the local stack; hosted projects are read through the account-level connector, and only `dev` unless I explicitly ask
 - The publishable key (in `config.json`: `config/local/config.json` locally, written by the deploy job in production) is public by design; the service-role key never appears in `src/` or `config.json`

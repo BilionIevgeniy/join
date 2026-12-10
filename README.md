@@ -2,31 +2,75 @@
 
 A Kanban board for small teams: tasks move through To do → In progress → Awaiting feedback → Done, are assigned to contacts, carry subtasks, a priority, a category, a due date and image attachments, and a summary page shows what needs attention.
 
-**Live demo:** <https://join.ievgenbilion.de> ("Guest Log in" needs no account)
+**Live demo:** <https://join.ievgenbilion.de> ("Guest Log in" needs no account: it opens a private demo board that is deleted after 7 days)
 
 JOIN started as a Developer Akademie course project and is being brought to production standard: security in the database, tests on every level, CI/CD, accessibility (BFSG) and GDPR awareness. The plan is in [`context/features/plan/`](context/features/plan/README.md).
 
 ## Stack
 
-| Layer     | Technology                                                                                                                         |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend  | Angular 22 (standalone, zoneless, signals), TypeScript 6.0, SCSS                                                                   |
-| Backend   | Supabase: Postgres with row-level security, Auth, Edge Functions. No own server ([ADR 0001](docs/adr/0001-supabase-as-backend.md)) |
-| Rendering | Client-only single-page app ([ADR 0002](docs/adr/0002-client-only-spa.md))                                                         |
-| Tests     | Vitest (`ng test`)                                                                                                                 |
-| Tooling   | ESLint (angular-eslint), Prettier, Stylelint, husky + lint-staged + commitlint                                                     |
-| CI/CD     | GitHub Actions: the `ci` check on every pull request; `main` deploys to Vercel ([ADR 0004](docs/adr/0004-static-host-vercel.md))   |
+| Layer     | Technology                                                                                                                                                              |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend  | Angular 22 (standalone, zoneless, signals), TypeScript 6.0, SCSS                                                                                                        |
+| Backend   | Supabase: Postgres with row-level security, Auth, Edge Functions; schema as migrations in `supabase/`. No own server ([ADR 0001](docs/adr/0001-supabase-as-backend.md)) |
+| Rendering | Client-only single-page app ([ADR 0002](docs/adr/0002-client-only-spa.md))                                                                                              |
+| Tests     | Vitest (`ng test`); integration tests of the database against a local Supabase stack                                                                                    |
+| Tooling   | ESLint (angular-eslint), Prettier, Stylelint, husky + lint-staged + commitlint                                                                                          |
+| CI/CD     | GitHub Actions: the `ci` check on every pull request; `main` deploys to Vercel ([ADR 0004](docs/adr/0004-static-host-vercel.md))                                        |
 
 ## Getting started
 
-Requirements: Node 24 (`nvm use` reads `.nvmrc`) and npm 11.
+Requirements: Node 24 (`nvm use` reads `.nvmrc`), npm 11 and Docker (Docker Desktop or a compatible runtime) for the local Supabase stack.
 
 ```bash
 npm ci
+npm run db:start   # local Supabase in Docker: applies supabase/migrations and supabase/seed.sql
 npm start
 ```
 
-`npm start` serves the app on <http://localhost:4200>. The Supabase project and other runtime settings come from `config.json`, loaded before the app starts; locally the dev server serves `config/local/config.json` under that name ([ADR 0003](docs/adr/0003-runtime-configuration.md)).
+`npm start` serves the app on <http://localhost:4200>. The Supabase project and other runtime settings come from `config.json`, loaded before the app starts; locally the dev server serves `config/local/config.json` under that name ([ADR 0003](docs/adr/0003-runtime-configuration.md)). For the local stack it holds `"supabaseUrl": "http://127.0.0.1:54321"`, the `Publishable` key that `npx supabase status` prints, and `"environment": "local"`.
+
+The seed signs in as `maria.hoffmann@example.com` or `jonas.weber@example.com`, password `Join-local-1!`; "Guest Log in" creates a demo user with its own board. Studio runs on <http://127.0.0.1:54323>, the local mail inbox on <http://127.0.0.1:54324>.
+
+### Data and access
+
+The browser talks to Postgres directly with the public publishable key, so every rule lives in the database ([ADR 0005](docs/adr/0005-demo-users-isolated-by-ownership.md)):
+
+- Without a session nothing is readable or writable
+- **Registered users share all contacts and tasks** until workspaces arrive (feature 8)
+- A demo user (anonymous sign-in) sees only its own demo board, never real data
+- A contact with an account can only be edited by that account and is never deleted by others; `delete-user` deletes only the caller's own account
+
+### Environments
+
+| Environment | Supabase                          | App                                             | Schema from                                     |
+| ----------- | --------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
+| local       | Docker (`npm run db:start`)       | `npm start`                                     | `supabase/migrations` on every `db:reset`       |
+| preview     | hosted project `join-dev`         | Vercel preview per pull request (job `preview`) | the `migrate (dev)` job, after merge to main    |
+| production  | hosted project `join` (eu-west-1) | <https://join.ievgenbilion.de> (job `deploy`)   | the `migrate (production)` job, before `deploy` |
+
+The GitHub environments hold the secrets, never the repository ([ADR 0006](docs/adr/0006-environments-previews-and-migrations.md)):
+
+| GitHub environment | Secrets                                                                                               | Variables                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `production`       | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SENTRY_DSN`, `SUPABASE_PROJECT_REF` |
+| `dev`              | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`                                                       | `SUPABASE_PROJECT_REF`                                                           |
+| `preview`          | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                                  | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (of `join-dev`), `SENTRY_DSN`         |
+
+Hosted auth settings are not pushed from `supabase/config.jsonc` (its URLs are local). Set them once in the dashboard of each project (Authentication → Sign In / Providers, Rate Limits, URL Configuration):
+
+- Anonymous sign-ins: on; manual linking: off (feature 9 turns it on; until then the database refuses to convert a demo user)
+- Password: at least 8 characters (the sign-up form asks for more)
+- Rate limit for anonymous users: 30 per hour per IP (no CAPTCHA yet: `context/todo-before-live.md`)
+- Site URL and redirect URLs: `https://join.ievgenbilion.de` for `join`; the Vercel preview domain pattern (`https://*-<team>.vercel.app`) for `join-dev`
+- Email confirmation: unchanged until feature 9 builds the confirmation flow; the app handles both (without a session after sign-up it asks to confirm the email)
+
+Before the first migration of the production project (`join` was built in the dashboard before the schema moved into the repo), once and with the owner's go:
+
+1. `npx supabase db diff --remote=<prod ref>` shows no difference to `20261210000000_baseline.sql`
+2. `npx supabase migration repair --status applied 20261210000000 --remote=<prod ref>` marks the baseline as applied, so `db push` starts with the next migration
+3. The existing data fits the new checks (names, task values, file data URLs; the queries are in the PR of feature 3)
+
+A new project (like `join-dev`) needs none of this: `db push` runs every migration from the baseline on.
 
 ## Scripts
 
@@ -40,8 +84,13 @@ npm start
 | `npm run format` / `format:check` | Prettier: write / check formatting                                           |
 | `npm run typecheck`               | TypeScript of the app and the specs, without emitting                        |
 | `npm run lint:dup`                | Duplicate-code report (jscpd), not a gate                                    |
+| `npm run db:start` / `db:stop`    | Start / stop the local Supabase stack (Docker)                               |
+| `npm run db:reset`                | Rebuild the local database from the migrations and the seed                  |
+| `npm run db:types`                | Regenerate `src/app/core/supabase/database.types.ts` from the local schema   |
+| `npm run db:lint`                 | Supabase advisors (security, performance) and plpgsql lint, local stack      |
+| `npm run test:integration`        | Database and Edge Function tests against the local stack                     |
 
-Every pull request runs `format:check`, `lint`, `lint:styles`, `typecheck`, `test` and `build` as the required check `ci`. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
+Every pull request runs `format:check`, `lint`, `lint:styles`, `typecheck`, `test` and `build` as the required check `ci`, and the database checks (migrations from scratch, types in sync, `db:lint`, `test:integration`) as `integration`. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## Documentation
 
