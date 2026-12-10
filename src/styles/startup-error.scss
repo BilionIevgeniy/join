@@ -34,7 +34,7 @@
   border-radius: 8px;
 
   &:focus-visible {
-    outline: 3px solid var(--inverted-primary-color);
+    outline: 3px solid var(--text-color);
     outline-offset: 2px;
   }
 }
