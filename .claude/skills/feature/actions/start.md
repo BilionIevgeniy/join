@@ -7,7 +7,7 @@
 5. Handle the open Dependabot PRs first, as "Dependency updates (Dependabot)" in `context/ai-interaction.md` says. Then `git switch main`, `git pull --ff-only`, and create and checkout the feature branch (derive name from H1 heading: `feature/<kebab-name>`)
 6. Check every Angular, CDK and Supabase API the plan will use against the installed version, never memory: the Angular CLI MCP server (`get_best_practices`, `search_documentation`), angular.dev, the package's `.d.ts` in `node_modules`, or Context7
 7. Decide where the code goes, before planning any file:
-   - Read `context/architecture-rules.md` ("Layout", "Where does this go") and `docs/architecture.md`
+   - Read `context/architecture-rules.md` ("Layout", "Where does this go") and `docs/arc42-lite.md`
    - Say in the plan which feature folder and which role (`data-access`, `ui`, `pages`, `domain`) each new file goes in and which rule decides it
    - A new feature folder or a new rule in the lint is a structural change: it gets an ADR in `docs/adr/` in the same PR
    - If what you found moves the spec to another row of "Choosing the model" in `context/ai-interaction.md`, update `## Model` and say so
