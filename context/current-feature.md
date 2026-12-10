@@ -88,6 +88,21 @@ Quality scenarios:
 - **Repo is public**; ruleset `main: PR only` exists; `.github/dependabot.yml` exists, no workflow yet
 - **Spec's own model line** says implementation Sonnet; the project table ("a change to a lint rule") says Opus — the table wins (below)
 
+### Plan (agreed, architecture-reviewer: OK with changes, all 11 findings taken)
+
+- Owner decisions: host Vercel (the existing project and `join.ievgenbilion.de`), deployed from GitHub Actions with the Git integration disconnected; no PR previews until feature 3 (only one Supabase project, the live one); FTP dropped; Supabase Auth Site URL and redirect URLs set by the owner to `https://join.ievgenbilion.de` (+ `http://localhost:4200/**`)
+- Runtime config, option A: `main.ts` loads `config.json` with `fetch` before `bootstrapApplication` and provides `APP_CONFIG` as a value (app initializers run in parallel, so a separate initializer could not precede the Supabase client). Option B (one chained initializer with `HttpClient`) rejected for its ordering rule. ADR 0003
+- Production builds contain no `config.json`; development builds map `config/local/config.json`; the deploy writes it last and fails if one exists; `parseAppConfig` rejects localhost outside `local`; 10 s timeout
+- Vercel Build Output API: `no-cache` header route before the filesystem phase; SPA fallback only for paths without an extension (old chunks get a 404); secrets in the GitHub environment `production`; post-deploy check on the live domain. ADR 0004
+- Prettier sweep before ESLint (line counts); `reportUnusedDisableDirectives`; every disable names the spec that removes it (6 `Eager`, 11 dropdowns/backdrops, 13 `console`, 14 task card, 15 `add-task.ts` size), with a Scope line in those specs
+- commitlint also in `ci` over the PR's commits
+
+### Found work (own commits)
+
+- `standalone: true` in 35 files removed, banned by `no-restricted-syntax`
+- Build budget warnings: the image viewer is deferred (`@defer`, −43 kB initial); the initial budget is 550 kB (Angular + Supabase client leave no room under 500 kB); the `add-task.scss` component budget warning (11.2 / 8 kB) stays until the form split of feature 15 (Scope line there)
+- `docs/architecture.md` in the start and cleanup skills → `docs/arc42-lite.md`
+
 ## Model
 
 - Plan: opus — row 1, "a change to a lint rule" (new ESLint config, runtime config in `core/`, a deploy pipeline)
