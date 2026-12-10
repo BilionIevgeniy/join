@@ -27,7 +27,7 @@ Do NOT commit until the checks are green. Run them again right before the commit
 
 ### Required checks
 
-Required on `main` today: `ci` (feature 2: commitlint over the PR's commits, format, lint, stylelint, typecheck, unit tests, build), from the GitHub Actions app only. The `deploy` job runs after it on `main` and is not a PR check. Feature 3 adds `integration` (tests against the local Supabase in CI). Feature 4 adds `e2e` (Playwright against the local Supabase). Each becomes a required check on `main` once it has run green on its PR, and this list changes in the same commit.
+Required on `main` today, from the GitHub Actions app only: `ci` (feature 2: commitlint over the PR's commits, format, lint, stylelint, typecheck, unit tests, build) and `integration` (feature 3: migrations on a local Supabase stack, generated types in sync, Supabase advisors and plpgsql lint, integration tests). `preview` runs on every pull request and is not required (Dependabot and forks get no preview); `migrate (dev)`, `migrate (production)` and `deploy` run after them on `main` and are not PR checks. Feature 4 adds `e2e` (Playwright against the local Supabase). Each becomes a required check on `main` once it has run green on its PR, and this list changes in the same commit.
 
 ### Working with review agents
 
