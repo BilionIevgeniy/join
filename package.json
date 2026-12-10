@@ -9,8 +9,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint:styles": "stylelint \"src/**/*.scss\"",
-    "lint:styles:fix": "stylelint \"src/**/*.scss\" --fix",
-    "docs": "typedoc"
+    "lint:styles:fix": "stylelint \"src/**/*.scss\" --fix"
   },
   "private": true,
   "packageManager": "npm@11.14.1",
@@ -39,7 +38,6 @@
     "stylelint-config-recess-order": "^7.10.2",
     "stylelint-config-standard-scss": "^18.0.0",
     "stylelint-scss": "^7.5.0",
-    "typedoc": "^0.28.20",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   }

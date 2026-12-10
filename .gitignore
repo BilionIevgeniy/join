@@ -38,3 +38,6 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# TypeDoc output (removed)
+/out
