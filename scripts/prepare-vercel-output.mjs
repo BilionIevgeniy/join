@@ -1,0 +1,74 @@
+// Turns the build that CI tested into a Vercel Build Output API v3 directory and writes
+// the deployment's config.json into it (ADR 0003, ADR 0004). Vercel never builds JOIN.
+//
+// Usage: node scripts/prepare-vercel-output.mjs <build-dir>
+// Environment: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, APP_VERSION (required),
+//              SENTRY_DSN (optional, empty means none)
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const OUTPUT_DIR = '.vercel/output';
+const STATIC_DIR = join(OUTPUT_DIR, 'static');
+
+function fail(message) {
+  console.error(`prepare-vercel-output: ${message}`);
+  process.exit(1);
+}
+
+function required(name) {
+  const value = process.env[name]?.trim();
+  if (!value) fail(`${name} is not set`);
+  return value;
+}
+
+function httpsUrl(name, value) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    fail(`${name} is not a URL`);
+  }
+  if (url.protocol !== 'https:') fail(`${name} must use https`);
+  return value;
+}
+
+const buildDir = process.argv[2];
+if (!buildDir || !existsSync(join(buildDir, 'index.html'))) {
+  fail(`no index.html in "${buildDir ?? ''}"; pass the browser build directory`);
+}
+
+const sentryDsn = process.env.SENTRY_DSN?.trim();
+const appConfig = {
+  supabaseUrl: httpsUrl('SUPABASE_URL', required('SUPABASE_URL')),
+  supabasePublishableKey: required('SUPABASE_PUBLISHABLE_KEY'),
+  sentryDsn: sentryDsn ? httpsUrl('SENTRY_DSN', sentryDsn) : null,
+  environment: 'production',
+  version: required('APP_VERSION'),
+};
+
+// Copy the build first, write config.json last: a config.json inside the build
+// (a local one that slipped in) must stop the deploy, never overwrite this one.
+rmSync(OUTPUT_DIR, { recursive: true, force: true });
+mkdirSync(OUTPUT_DIR, { recursive: true });
+cpSync(buildDir, STATIC_DIR, { recursive: true });
+if (existsSync(join(STATIC_DIR, 'config.json'))) {
+  fail('the build already contains a config.json; only the deploy may write it');
+}
+writeFileSync(join(STATIC_DIR, 'config.json'), `${JSON.stringify(appConfig, null, 2)}\n`);
+
+// Routes run in order. The header route must come before the filesystem phase,
+// or a file served from disk never reaches it.
+const routes = [
+  // config.json has no content hash and changes with every deployment.
+  { src: '^/config\\.json$', headers: { 'Cache-Control': 'no-cache' }, continue: true },
+  { handle: 'filesystem' },
+  // SPA fallback for app routes only. A path with a file extension that is not on
+  // disk (an old chunk after a deploy) gets a 404, not index.html with status 200.
+  { src: '^/(?!.*\\.[a-zA-Z0-9]+$).*$', dest: '/index.html' },
+];
+writeFileSync(
+  join(OUTPUT_DIR, 'config.json'),
+  `${JSON.stringify({ version: 3, routes }, null, 2)}\n`,
+);
+
+console.log(`prepare-vercel-output: ${STATIC_DIR} ready, version ${appConfig.version}`);

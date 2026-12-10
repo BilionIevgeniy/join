@@ -43,3 +43,10 @@ Thumbs.db
 
 # TypeDoc output (removed)
 /out
+
+# Vercel CLI output (built in CI by scripts/prepare-vercel-output.mjs)
+/.vercel
+
+# Local env files with secrets; only the documented template is tracked
+.env*
+!.env.example
