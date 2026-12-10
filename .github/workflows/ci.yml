@@ -24,6 +24,8 @@ jobs:
         with:
           # The full history, so commitlint can read every commit of the pull request.
           fetch-depth: 0
+          # No token left in .git/config while install scripts of dependencies run.
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -71,12 +73,11 @@ jobs:
       group: deploy-production
       cancel-in-progress: false
     env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
       PRODUCTION_URL: https://join.ievgenbilion.de
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -98,6 +99,11 @@ jobs:
       # Pinned CLI version: a deploy tool is part of the supply chain.
       - name: Deploy to production
         run: npx --yes vercel@68.9.0 deploy --prebuilt --prod
+        # The credentials only in this step: no other step can read the token.
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
       - name: Check the live site serves this version
         run: |
