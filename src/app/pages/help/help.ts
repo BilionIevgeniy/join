@@ -1,4 +1,5 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import { APP_CONFIG } from '@core/config/app-config';
 import { BackButton } from '@shared/back-button/back-button';
 
 /** Static help/documentation page. */
@@ -10,4 +11,7 @@ import { BackButton } from '@shared/back-button/back-button';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './help.scss',
 })
-export class Help {}
+export class Help {
+  /** The deployed commit (or `local`), so a bug report can name the version it saw. */
+  protected readonly version = inject(APP_CONFIG).version;
+}

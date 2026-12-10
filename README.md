@@ -26,7 +26,7 @@ npm ci
 npm start
 ```
 
-`npm start` serves the app on <http://localhost:4200>. The Supabase project and other runtime settings come from `config.json`, loaded before the app starts; locally the dev server serves `config/config.local.json` under that name ([ADR 0003](docs/adr/0003-runtime-configuration.md)).
+`npm start` serves the app on <http://localhost:4200>. The Supabase project and other runtime settings come from `config.json`, loaded before the app starts; locally the dev server serves `config/local/config.json` under that name ([ADR 0003](docs/adr/0003-runtime-configuration.md)).
 
 ## Scripts
 

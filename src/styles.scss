@@ -4,6 +4,7 @@
 @use './styles/variables/contacts.scss';
 @use './styles/themes/normal.scss' as *;
 @use './styles/themes/dark.scss' as *;
+@use './styles/startup-error';
 
 .app-init-loader {
   position: fixed;

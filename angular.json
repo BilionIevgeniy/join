@@ -56,7 +56,18 @@
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true
+              "sourceMap": true,
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public"
+                },
+                {
+                  "glob": "config.json",
+                  "input": "config/local",
+                  "output": "/"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"

@@ -1,0 +1,40 @@
+// Shown by main.ts when config.json cannot be loaded and Angular does not start
+// (src/app/core/config/show-startup-error.ts). Rendered inside <app-root class="app dark">,
+// so the theme variables apply.
+.startup-error {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+  font-family: var(--font-family-main);
+  color: var(--text-color);
+  text-align: center;
+  background: var(--bg-color);
+}
+
+.startup-error__title {
+  font-size: var(--font-size-m);
+}
+
+.startup-error__text {
+  max-width: 40ch;
+  font-size: var(--font-size-s);
+}
+
+.startup-error__button {
+  padding: 12px 24px;
+  font-size: var(--font-size-s);
+  color: var(--inverted-text-color);
+  cursor: pointer;
+  background: var(--inverted-bg-color);
+  border: none;
+  border-radius: 8px;
+
+  &:focus-visible {
+    outline: 3px solid var(--inverted-primary-color);
+    outline-offset: 2px;
+  }
+}
