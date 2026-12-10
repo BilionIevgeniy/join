@@ -1,4 +1,4 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ContactService } from '@core/services/contact.service';
 import { Contact, ContactMode, CreateContactDto } from '@core/models/contact.model';
@@ -7,6 +7,7 @@ import { Avatar } from '@shared/avatar/avatar';
 import { Button } from '@shared/button/button';
 import { ContactModal } from '@app/components/contact/contact-modal/contact-modal';
 import { AuthService } from '@core/services/auth.service';
+import { canDeleteContact, canEditContact } from '@core/utils/contact.utils';
 
 /** Contacts — page listing all contacts grouped alphabetically, with add/edit/delete via modal. */
 @Component({
@@ -30,6 +31,18 @@ export class Contacts {
   contacts = this.contactService.contacts;
   groupedContacts = this.contactService.groupedContacts;
   isLoading = this.contactService.isLoading;
+  /** Edit and Delete only where the database allows them (RLS stays the guard). */
+  canEditSelected = computed(() => {
+    const contact = this.selectedContact();
+    return (
+      !!contact &&
+      canEditContact(contact, this.authService.authUserId(), this.authService.isGuest())
+    );
+  });
+  canDeleteSelected = computed(() => {
+    const contact = this.selectedContact();
+    return !!contact && canDeleteContact(contact);
+  });
 
   // ─── PUBLIC API ───────────────────────────────────────────
 
@@ -49,17 +62,18 @@ export class Contacts {
     this.openModal('add', null);
   }
 
-  /** Deletes a contact and signs out if the deleted contact was the current user. */
+  /** Deletes a contact without an account; the detail closes only when it worked. */
   async deleteContact(contact: Contact): Promise<void> {
-    this.selectedContact.set(null);
-    const result = await this.contactService.deleteContact(
-      contact,
-      this.authService.currentUser()?.auth_user_id || '',
-    );
-    if (result.shouldSignOut) {
-      this.authService.signOut();
-    }
+    const isDeleted = await this.contactService.deleteContact(contact);
+    if (isDeleted) this.selectedContact.set(null);
     this.modalService.close();
+  }
+
+  /** The mobile FAB edits the selected contact when that is allowed, else adds a new one. */
+  onFabClick(): void {
+    const contact = this.selectedContact();
+    if (contact && this.canEditSelected()) this.openEditModal(contact);
+    else this.openAddModal();
   }
 
   /** Alphabet section headers present in the currently grouped contacts. */
@@ -75,7 +89,7 @@ export class Contacts {
 
   private openModal(mode: ContactMode, contact: Contact | null): void {
     this.modalService.open(ContactModal, {
-      inputs: { mode, contact },
+      inputs: { mode, contact, canDelete: !!contact && canDeleteContact(contact) },
       syncInputs: { isLoading: this.isLoading },
       actions: {
         save: (data: CreateContactDto) => this.saveContact(mode, contact, data),

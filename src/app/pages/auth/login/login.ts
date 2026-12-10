@@ -59,6 +59,6 @@ export class Login {
   }
 
   onGuestLogin(): void {
-    this.authService.signInAsGuest();
+    void this.authService.signInAsGuest();
   }
 }

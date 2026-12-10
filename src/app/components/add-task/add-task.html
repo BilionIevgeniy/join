@@ -26,6 +26,7 @@
             class="add-task__input"
             [class.add-task__input--error]="isFieldInvalid('title')"
             formControlName="title"
+            maxlength="200"
             type="text"
             placeholder="Enter a title"
           />
@@ -41,6 +42,7 @@
             id="description"
             class="add-task__textarea"
             formControlName="description"
+            maxlength="2000"
             placeholder="Enter a Description"
             rows="4"
           ></textarea>
@@ -232,6 +234,7 @@
             <input
               id="subtask"
               class="add-task__input"
+              maxlength="200"
               type="text"
               placeholder="Add new subtask"
               [value]="subtaskInput()"

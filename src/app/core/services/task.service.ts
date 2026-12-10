@@ -8,7 +8,7 @@
  * Move:   .update() — only status field, no contacts change needed
  */
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { SupabaseService } from './supabase.service';
+import { SUPABASE } from '@core/supabase/supabase-client';
 import { ToastService } from './toast.service';
 import {
   Task,
@@ -17,6 +17,7 @@ import {
   UpdateTaskDto,
   Subtask,
   normalizeTask,
+  toJson,
 } from '@core/models/task.model';
 import { logAndNotify, withLoading } from '../utils/toast.utils';
 import { toMapById } from '../utils/collection.utils';
@@ -32,7 +33,7 @@ const TASK_WITH_CONTACTS_SELECT = `
 @Injectable({ providedIn: 'root' })
 export class TaskService {
   // ─── DEPENDENCIES ───────────────────────────────────────────
-  private supabase = inject(SupabaseService);
+  private supabase = inject(SUPABASE);
   private toast = inject(ToastService);
 
   // ─── STATE ────────────────────────────────────────────────
@@ -73,9 +74,7 @@ export class TaskService {
   async getAll(): Promise<void> {
     await withLoading(this.isLoading, async () => {
       try {
-        const { data, error } = await this.supabase.db
-          .from('tasks')
-          .select(TASK_WITH_CONTACTS_SELECT);
+        const { data, error } = await this.supabase.from('tasks').select(TASK_WITH_CONTACTS_SELECT);
         if (error) throw error;
         this.tasksMap.set(toMapById(data.map(normalizeTask)));
       } catch (err) {
@@ -90,8 +89,11 @@ export class TaskService {
       try {
         const { contact_ids, ...taskData } = dto;
         return await this.saveTaskViaRpc(
-          'create_task_with_contacts',
-          { task_data: taskData, contact_ids: contact_ids ?? [] },
+          () =>
+            this.supabase.rpc('create_task_with_contacts', {
+              task_data: toJson(taskData),
+              contact_ids: contact_ids ?? [],
+            }),
           'Task created successfully.',
         );
       } catch (err) {
@@ -109,8 +111,12 @@ export class TaskService {
       try {
         const { contact_ids, ...taskData } = dto;
         return await this.saveTaskViaRpc(
-          'update_task_with_contacts',
-          { p_task_id: id, task_data: taskData, contact_ids: contact_ids ?? [] },
+          () =>
+            this.supabase.rpc('update_task_with_contacts', {
+              p_task_id: id,
+              task_data: toJson(taskData),
+              contact_ids: contact_ids ?? [],
+            }),
           'Task updated successfully.',
         );
       } catch (err) {
@@ -125,7 +131,7 @@ export class TaskService {
     await this.applyOptimisticUpdate(
       id,
       (task) => ({ ...task, status: newStatus }),
-      () => this.supabase.db.from('tasks').update({ status: newStatus }).eq('id', id),
+      () => this.supabase.from('tasks').update({ status: newStatus }).eq('id', id),
       'moveTask',
       'Failed to move task.',
     );
@@ -136,7 +142,11 @@ export class TaskService {
     await this.applyOptimisticUpdate(
       id,
       (task) => ({ ...task, subtasks }),
-      () => this.supabase.db.from('tasks').update({ subtasks }).eq('id', id),
+      () =>
+        this.supabase
+          .from('tasks')
+          .update({ subtasks: toJson(subtasks) })
+          .eq('id', id),
       'updateSubtasks',
       'Failed to update subtasks.',
     );
@@ -146,7 +156,7 @@ export class TaskService {
   async deleteTask(id: string): Promise<boolean> {
     return withLoading(this.isLoading, async () => {
       try {
-        const { error } = await this.supabase.db.from('tasks').delete().eq('id', id);
+        const { error } = await this.supabase.from('tasks').delete().eq('id', id);
         if (error) throw error;
         this.removeOne(id);
         this.toast.success('Task deleted successfully.');
@@ -156,6 +166,11 @@ export class TaskService {
         return false;
       }
     });
+  }
+
+  /** Forgets the loaded tasks, so the next user of this tab never sees them. */
+  clear(): void {
+    this.tasksMap.set({});
   }
 
   // ─── SEARCH ───────────────────────────────────────────────────
@@ -218,16 +233,14 @@ export class TaskService {
 
   /**
    * Calls a create/update RPC, then reloads the affected task with joined contacts.
-   * Shared by {@link addTask} and {@link updateTask}, which only differ in the RPC
-   * name and its parameters.
+   * Shared by {@link addTask} and {@link updateTask}, which only differ in the RPC call.
    */
   private async saveTaskViaRpc(
-    rpcName: 'create_task_with_contacts' | 'update_task_with_contacts',
-    rpcParams: Record<string, unknown>,
+    call: () => PromiseLike<{ data: { id: string } | null; error: unknown }>,
     successMessage: string,
   ): Promise<Task | null> {
-    const { data, error } = await this.supabase.db.rpc(rpcName, rpcParams);
-    if (error) throw error;
+    const { data, error } = await call();
+    if (error || !data) throw error ?? new Error('The RPC returned no task');
     await this.reloadOne(data.id);
     this.toast.success(successMessage);
     return this.tasksMap()[data.id] ?? null;
@@ -235,7 +248,7 @@ export class TaskService {
 
   /** Reloads a single task with joined contacts after create/update. */
   private async reloadOne(id: string): Promise<void> {
-    const { data, error } = await this.supabase.db
+    const { data, error } = await this.supabase
       .from('tasks')
       .select(TASK_WITH_CONTACTS_SELECT)
       .eq('id', id)
