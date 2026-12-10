@@ -3,4 +3,6 @@
 <!-- Viewer.js is heavy and opened rarely: load it on idle, render it on the first open. -->
 @defer (when imageViewer.isOpen(); prefetch on idle) {
   <app-image-viewer />
+} @error {
+  <app-image-viewer-load-error />
 }
