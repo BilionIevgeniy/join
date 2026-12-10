@@ -46,9 +46,8 @@ jobs:
       - run: npm test -- --watch=false
       - run: npm run build
 
-      # The deploy job ships exactly this build (ADR 0003: build once, deploy many).
+      # The deploy and preview jobs ship exactly this build (ADR 0003: build once, deploy many).
       - name: Keep the build for the deploy
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-build
@@ -56,12 +55,126 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  # The database: migrations from scratch, generated types in sync, Supabase advisors and
+  # plpgsql lint, and the integration tests of RLS, triggers, RPCs and delete-user, all
+  # against a local stack in Docker. No secrets: the local stack has fixed demo keys.
+  integration:
+    name: integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Start the local Supabase stack (applies every migration and the seed)
+        run: npx supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,realtime,storage-api
+
+      - name: Generated types match the schema
+        run: |
+          npm run db:types
+          git diff --exit-code -- src/app/core/supabase/database.types.ts
+
+      - run: npm run db:lint
+      - run: npm run test:integration
+
+  # Each pull request gets its own Vercel preview of the ci build, talking to the hosted
+  # `dev` Supabase project (never production). Its secrets live in the GitHub environment
+  # `preview`; Dependabot and forks get no secrets, so they get no preview (ADR 0004).
+  preview:
+    name: preview
+    needs: ci
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: preview
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: browser-build
+          path: build
+
+      - name: Prepare the Vercel output with the preview config.json
+        run: node scripts/prepare-vercel-output.mjs build
+        env:
+          APP_ENVIRONMENT: preview
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          APP_VERSION: ${{ github.event.pull_request.head.sha }}
+
+      # No --prod: a preview never replaces the production deployment.
+      - name: Deploy the preview
+        id: deploy
+        run: |
+          set -euo pipefail
+          url=$(npx --yes vercel@68.9.0 deploy --prebuilt)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+      - name: Post the preview URL on the pull request
+        run: |
+          set -euo pipefail
+          body="Preview of ${HEAD_SHA}: ${PREVIEW_URL} (Supabase project: dev)"
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body "$body"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+
+  # Applies new migrations and deploys the Edge Functions on main: first to `dev`, then to
+  # production, and only after both checks passed. The app deploy waits for production, so
+  # a new app never meets an old schema. Each project's credentials live in its own GitHub
+  # environment (`dev`, `production`); only main may use them.
+  migrate-dev:
+    name: migrate (dev)
+    needs: [ci, integration]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/migrate.yml
+    with:
+      environment: dev
+    secrets: inherit
+
+  migrate-production:
+    name: migrate (production)
+    needs: migrate-dev
+    uses: ./.github/workflows/migrate.yml
+    with:
+      environment: production
+    secrets: inherit
+
   # Ships the build of the ci job to Vercel production (ADR 0004). Runs only on main;
   # its secrets and variables live in the GitHub environment `production`, which only
   # main may use, so pull request runs never see them.
   deploy:
     name: deploy
-    needs: ci
+    needs: [ci, migrate-production]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10

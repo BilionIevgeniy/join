@@ -1,0 +1,48 @@
+name: Migrate
+
+# Pushes new migrations to one hosted Supabase project and deploys its Edge Functions
+# (ADR 0006). Called by ci.yml on main, once per GitHub environment (`dev`, then
+# `production`); each environment holds its own project ref, database password and token.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: The GitHub environment of the Supabase project (dev or production)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    name: migrate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: ${{ inputs.environment }}
+    # One push per project at a time; a newer one waits instead of cancelling.
+    concurrency:
+      group: migrate-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Push migrations and deploy the Edge Functions
+        run: |
+          set -euo pipefail
+          npx supabase db push --remote="$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --yes
+          npx supabase functions deploy delete-user --remote="$SUPABASE_PROJECT_REF" --use-api --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
