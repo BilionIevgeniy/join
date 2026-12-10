@@ -38,21 +38,21 @@ e2e/                                      Playwright journeys
 
 ## Roles inside a feature
 
-| Role | What it holds | May use |
-| --- | --- | --- |
-| `pages/` | Routed container components: read route params, inject the store, pass data to `ui/`, handle outputs | the feature's store, `ui/`, `domain/`, other features' `index.ts`, `shared/`, `core/` |
-| `ui/` | Presentational components: `input()`/`output()`/`model()` only, no store, no repository, no router navigation | `domain/`, `shared/` |
-| `data-access/` | `*.store.ts` (NgRx SignalStore: state, computed, methods, `resource()` loads, optimistic updates) and `*.repository.ts` (the only code that calls Supabase), models | `domain/`, `core/supabase`, `shared/util` |
-| `domain/` | Pure functions and types of the feature's rules (validation, sorting, status rules), each with a test | `shared/util` only |
-| `guards/` | Functional route guards and resolvers | the feature's store |
-| `index.ts` | The feature's public API: what other features and the routes may import | — |
+| Role           | What it holds                                                                                                                                                       | May use                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `pages/`       | Routed container components: read route params, inject the store, pass data to `ui/`, handle outputs                                                                | the feature's store, `ui/`, `domain/`, other features' `index.ts`, `shared/`, `core/` |
+| `ui/`          | Presentational components: `input()`/`output()`/`model()` only, no store, no repository, no router navigation                                                       | `domain/`, `shared/`                                                                  |
+| `data-access/` | `*.store.ts` (NgRx SignalStore: state, computed, methods, `resource()` loads, optimistic updates) and `*.repository.ts` (the only code that calls Supabase), models | `domain/`, `core/supabase`, `shared/util`                                             |
+| `domain/`      | Pure functions and types of the feature's rules (validation, sorting, status rules), each with a test                                                               | `shared/util` only                                                                    |
+| `guards/`      | Functional route guards and resolvers                                                                                                                               | the feature's store                                                                   |
+| `index.ts`     | The feature's public API: what other features and the routes may import                                                                                             | —                                                                                     |
 
 ## Rules
 
 1. Only `*.repository.ts` files and `core/supabase` touch the Supabase client. Stores call repositories; components never do.
 2. A feature imports another feature only through its `index.ts`, never a deep path.
 3. Dependencies between features point one way: `board → tasks → contacts → workspaces → auth`, `summary → tasks`, `notifications → tasks`, `legal` depends on nothing. No cycles. `shell` may import features' `index.ts`; no feature imports `shell`.
-3a. Stores never call each other's reset or load methods: a store's `resource()` is keyed by the context it depends on (`currentUserId()`, `currentWorkspaceId()`), so a sign-out or a workspace switch empties it by itself.
+   3a. Stores never call each other's reset or load methods: a store's `resource()` is keyed by the context it depends on (`currentUserId()`, `currentWorkspaceId()`), so a sign-out or a workspace switch empties it by itself.
 4. `shared/` and `core/` never import from `features/` or `shell/`.
 5. Every feature's pages are lazy-loaded (`loadComponent`/`loadChildren`); a store with per-page state is provided at route level, a store with app-wide state (`auth`, the current workspace) in root.
 6. Security lives in the database (RLS, Storage policies, Edge Functions). Guards and hidden buttons are UX only.

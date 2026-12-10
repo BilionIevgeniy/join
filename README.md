@@ -8,14 +8,14 @@ JOIN started as a Developer Akademie course project and is being brought to prod
 
 ## Stack
 
-| Layer | Technology |
-| --- | --- |
-| Frontend | Angular 22 (standalone, zoneless, signals), TypeScript 6.0, SCSS |
-| Backend | Supabase: Postgres with row-level security, Auth, Edge Functions. No own server ([ADR 0001](docs/adr/0001-supabase-as-backend.md)) |
-| Rendering | Client-only single-page app ([ADR 0002](docs/adr/0002-client-only-spa.md)) |
-| Tests | Vitest (`ng test`) |
-| Tooling | ESLint (angular-eslint), Prettier, Stylelint, husky + lint-staged + commitlint |
-| CI/CD | GitHub Actions: the `ci` check on every pull request; `main` deploys to Vercel ([ADR 0004](docs/adr/0004-static-host-vercel.md)) |
+| Layer     | Technology                                                                                                                         |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend  | Angular 22 (standalone, zoneless, signals), TypeScript 6.0, SCSS                                                                   |
+| Backend   | Supabase: Postgres with row-level security, Auth, Edge Functions. No own server ([ADR 0001](docs/adr/0001-supabase-as-backend.md)) |
+| Rendering | Client-only single-page app ([ADR 0002](docs/adr/0002-client-only-spa.md))                                                         |
+| Tests     | Vitest (`ng test`)                                                                                                                 |
+| Tooling   | ESLint (angular-eslint), Prettier, Stylelint, husky + lint-staged + commitlint                                                     |
+| CI/CD     | GitHub Actions: the `ci` check on every pull request; `main` deploys to Vercel ([ADR 0004](docs/adr/0004-static-host-vercel.md))   |
 
 ## Getting started
 
@@ -30,16 +30,16 @@ npm start
 
 ## Scripts
 
-| Script | What it does |
-| --- | --- |
-| `npm start` | Dev server on <http://localhost:4200> |
-| `npm run build` | Production build into `dist/join/browser` (budgets must not warn) |
-| `npm test` | Unit and component tests (Vitest) |
-| `npm run lint` | ESLint over TypeScript and templates, including accessibility and size rules |
-| `npm run lint:styles` | Stylelint over SCSS |
-| `npm run format` / `format:check` | Prettier: write / check formatting |
-| `npm run typecheck` | TypeScript of the app and the specs, without emitting |
-| `npm run lint:dup` | Duplicate-code report (jscpd), not a gate |
+| Script                            | What it does                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------- |
+| `npm start`                       | Dev server on <http://localhost:4200>                                        |
+| `npm run build`                   | Production build into `dist/join/browser` (budgets must not warn)            |
+| `npm test`                        | Unit and component tests (Vitest)                                            |
+| `npm run lint`                    | ESLint over TypeScript and templates, including accessibility and size rules |
+| `npm run lint:styles`             | Stylelint over SCSS                                                          |
+| `npm run format` / `format:check` | Prettier: write / check formatting                                           |
+| `npm run typecheck`               | TypeScript of the app and the specs, without emitting                        |
+| `npm run lint:dup`                | Duplicate-code report (jscpd), not a gate                                    |
 
 Every pull request runs `format:check`, `lint`, `lint:styles`, `typecheck`, `test` and `build` as the required check `ci`. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
 

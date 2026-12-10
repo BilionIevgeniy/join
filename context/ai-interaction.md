@@ -47,20 +47,20 @@ An agent's findings are not handed to me to decide. For each one, take it, or an
 
 Only Opus and Sonnet are used, for the session and for every agent. Fable, and any model that costs extra usage or eats the plan's limit faster, is never chosen, recommended or passed as an agent's `model`.
 
-| What the spec builds | Plan (`/feature start`) | Implementation | `architecture-reviewer` |
-| --- | --- | --- | --- |
-| A new feature folder or store, a migration, an RLS or Storage policy, auth, a different data flow, a change to a lint rule, a framework upgrade | Opus | Opus | Opus |
-| A new route, component or repository method inside an existing feature, a new dependency | Opus | Sonnet | Opus |
-| Cosmetic work, a text, a color, a known API with no new decision | Sonnet | Sonnet | Opus |
+| What the spec builds                                                                                                                            | Plan (`/feature start`) | Implementation | `architecture-reviewer` |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | -------------- | ----------------------- |
+| A new feature folder or store, a migration, an RLS or Storage policy, auth, a different data flow, a change to a lint rule, a framework upgrade | Opus                    | Opus           | Opus                    |
+| A new route, component or repository method inside an existing feature, a new dependency                                                        | Opus                    | Sonnet         | Opus                    |
+| Cosmetic work, a text, a color, a known API with no new decision                                                                                | Sonnet                  | Sonnet         | Opus                    |
 
 ### Agents
 
-| Agent | Model | When | Input |
-| --- | --- | --- | --- |
-| `architecture-reviewer` | Opus | Before code: the feature plan, and every later step that changes structure | The plan and the file paths |
-| `code-reviewer` | Opus | After code, in `/feature review`; on request over all of `src/` every few features | The diff, or nothing for a full scan |
-| `security-auditor` | Opus | In `/feature review` when `supabase/` or auth code changed (report in chat); on request as a full audit (writes `docs/audit-results/SECURITY_REVIEW.md`) | The diff, or "full audit" |
-| `ui-reviewer` | Sonnet | Only when I ask, with the dev server and the local Supabase running | The pages or the change |
+| Agent                   | Model  | When                                                                                                                                                     | Input                                |
+| ----------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `architecture-reviewer` | Opus   | Before code: the feature plan, and every later step that changes structure                                                                               | The plan and the file paths          |
+| `code-reviewer`         | Opus   | After code, in `/feature review`; on request over all of `src/` every few features                                                                       | The diff, or nothing for a full scan |
+| `security-auditor`      | Opus   | In `/feature review` when `supabase/` or auth code changed (report in chat); on request as a full audit (writes `docs/audit-results/SECURITY_REVIEW.md`) | The diff, or "full audit"            |
+| `ui-reviewer`           | Sonnet | Only when I ask, with the dev server and the local Supabase running                                                                                      | The pages or the change              |
 
 The built-in `/simplify`, `/code-review` and `/security-review` are quick checks that do not know the project rules; they do not replace the agents.
 

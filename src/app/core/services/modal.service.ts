@@ -28,9 +28,7 @@ const CLOSE_ANIMATION_MS = 300;
  * Example: `mode = input<'add'|'edit'>()` → ModalInputs has `mode?: 'add'|'edit'`
  */
 type ModalInputs<T> = Partial<{
-  [K in keyof T as T[K] extends InputSignal<unknown> ? K : never]: T[K] extends InputSignal<
-    infer V
-  >
+  [K in keyof T as T[K] extends InputSignal<unknown> ? K : never]: T[K] extends InputSignal<infer V>
     ? V
     : never;
 }>;
@@ -43,9 +41,7 @@ type ModalInputs<T> = Partial<{
  * Example: `syncInputs: { isLoading: this.taskService.isLoading }` — the signal itself, not its value.
  */
 type ModalSignalInputs<T> = Partial<{
-  [K in keyof T as T[K] extends InputSignal<unknown> ? K : never]: T[K] extends InputSignal<
-    infer V
-  >
+  [K in keyof T as T[K] extends InputSignal<unknown> ? K : never]: T[K] extends InputSignal<infer V>
     ? Signal<V>
     : never;
 }>;
@@ -57,11 +53,9 @@ type ModalSignalInputs<T> = Partial<{
  * Example: `save = output<CreateTaskDto>()` → ModalActions has `save?: (value: CreateTaskDto) => void`
  */
 type ModalActions<T> = Partial<{
-  [K in keyof T as T[K] extends { subscribe(cb: (...args: any[]) => void): unknown }
-    ? K
-    : never]: T[K] extends { subscribe(cb: (v: infer V) => void): unknown }
-    ? (value: V) => void
-    : never;
+  [
+    K in keyof T as T[K] extends { subscribe(cb: (...args: any[]) => void): unknown } ? K : never
+  ]: T[K] extends { subscribe(cb: (v: infer V) => void): unknown } ? (value: V) => void : never;
 }>;
 
 /**

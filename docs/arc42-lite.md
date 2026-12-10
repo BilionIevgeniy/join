@@ -43,16 +43,16 @@ app.routes.ts ─ lazy routes ─▶ features/*/pages   (containers)
 pages ─ inputs/outputs ─▶ features/*/ui, shared/ui   (presentational)
 ```
 
-| Feature | Owns |
-| --- | --- |
-| `auth` | session, sign-in/up, demo (anonymous) sign-in, password reset, account deletion, guards |
-| `workspaces` | workspaces, members, invitations, the current workspace (feature 8) |
-| `contacts` | the contacts of a workspace |
-| `tasks` | tasks, subtasks, assignees, labels, files, comments and activity; the task form and detail |
-| `board` | the Kanban view, drag and drop, search |
-| `summary` | the dashboard |
-| `notifications` | in-app notifications, the header bell (feature 21) |
-| `legal` | legal notice, privacy policy, help, accessibility statement |
+| Feature         | Owns                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `auth`          | session, sign-in/up, demo (anonymous) sign-in, password reset, account deletion, guards    |
+| `workspaces`    | workspaces, members, invitations, the current workspace (feature 8)                        |
+| `contacts`      | the contacts of a workspace                                                                |
+| `tasks`         | tasks, subtasks, assignees, labels, files, comments and activity; the task form and detail |
+| `board`         | the Kanban view, drag and drop, search                                                     |
+| `summary`       | the dashboard                                                                              |
+| `notifications` | in-app notifications, the header bell (feature 21)                                         |
+| `legal`         | legal notice, privacy policy, help, accessibility statement                                |
 
 ## 6. Runtime view
 

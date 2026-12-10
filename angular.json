@@ -31,10 +31,7 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "src/styles.scss",
-              "node_modules/viewerjs/dist/viewer.css"
-            ],
+            "styles": ["src/styles.scss", "node_modules/viewerjs/dist/viewer.css"],
             "stylePreprocessorOptions": {
               "includePaths": ["src"]
             }

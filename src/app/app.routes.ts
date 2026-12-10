@@ -60,8 +60,7 @@ export const routes: Routes = [
       },
       {
         path: RoutesEnum.LEGAL_NOTICE,
-        loadComponent: () =>
-          import('./pages/legal-notice/legal-notice').then((m) => m.LegalNotice),
+        loadComponent: () => import('./pages/legal-notice/legal-notice').then((m) => m.LegalNotice),
       },
       {
         path: RoutesEnum.HELP,

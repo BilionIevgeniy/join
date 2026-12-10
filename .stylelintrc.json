@@ -1,8 +1,5 @@
 {
-  "extends": [
-    "stylelint-config-standard-scss",
-    "stylelint-config-recess-order"
-  ],
+  "extends": ["stylelint-config-standard-scss", "stylelint-config-recess-order"],
   "plugins": ["stylelint-scss"],
   "rules": {
     "at-rule-no-unknown": null,
@@ -26,10 +23,22 @@
     "color-function-alias-notation": null,
 
     "font-family-name-quotes": null,
-    "value-keyword-case": ["lower", {
-      "camelCaseSvgKeywords": true,
-      "ignoreKeywords": ["Inter", "Bold", "Regular", "Light", "Medium", "SemiBold", "ExtraBold", "Black"]
-    }],
+    "value-keyword-case": [
+      "lower",
+      {
+        "camelCaseSvgKeywords": true,
+        "ignoreKeywords": [
+          "Inter",
+          "Bold",
+          "Regular",
+          "Light",
+          "Medium",
+          "SemiBold",
+          "ExtraBold",
+          "Black"
+        ]
+      }
+    ],
 
     "custom-property-empty-line-before": null,
     "comment-empty-line-before": null,
@@ -44,10 +53,7 @@
       true,
       { "ignorePseudoClasses": ["global", "local", "host"] }
     ],
-    "selector-pseudo-element-no-unknown": [
-      true,
-      { "ignorePseudoElements": ["ng-deep"] }
-    ],
+    "selector-pseudo-element-no-unknown": [true, { "ignorePseudoElements": ["ng-deep"] }],
 
     "unit-no-unknown": true,
 

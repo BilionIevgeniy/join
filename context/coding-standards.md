@@ -80,12 +80,12 @@ Target WCAG 2.1 AA (BFSG). Checked by the template lint rules (feature 2), axe i
 
 Enforced by ESLint from feature 2 (`max-lines`, `max-lines-per-function`, `complexity`); tests and generated files are exempt.
 
-| What | Limit |
-| --- | --- |
-| File (TS) | 250 lines |
-| Function / method | 40 lines |
-| Cyclomatic complexity | 10 |
-| Template | about 150 lines; split into child components above that |
+| What                  | Limit                                                   |
+| --------------------- | ------------------------------------------------------- |
+| File (TS)             | 250 lines                                               |
+| Function / method     | 40 lines                                                |
+| Cyclomatic complexity | 10                                                      |
+| Template              | about 150 lines; split into child components above that |
 
 ## Testing
 
