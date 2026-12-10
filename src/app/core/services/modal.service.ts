@@ -54,7 +54,7 @@ type ModalSignalInputs<T> = Partial<{
  */
 type ModalActions<T> = Partial<{
   [
-    K in keyof T as T[K] extends { subscribe(cb: (...args: any[]) => void): unknown } ? K : never
+    K in keyof T as T[K] extends { subscribe(cb: (...args: never[]) => void): unknown } ? K : never
   ]: T[K] extends { subscribe(cb: (v: infer V) => void): unknown } ? (value: V) => void : never;
 }>;
 
@@ -67,7 +67,7 @@ type ModalActions<T> = Partial<{
  *   syncInputs:  { isLoading: this.taskService.isLoading },   // pass the Signal, not its value
  *   actions: {
  *     save:   (dto)  => this.saveTask(dto),
- *     cancel: ()     => this.modalService.close(),
+ *     cancelled: ()  => this.modalService.close(),
  *   },
  * });
  */
@@ -96,7 +96,7 @@ interface ModalConfig<T> {
  *   this.modalService.open(MyComponent, {
  *     inputs:     { mode: 'add' },
  *     syncInputs: { isLoading: this.service.isLoading },
- *     actions:    { save: (data) => this.save(data), cancel: () => this.modalService.close() },
+ *     actions:    { save: (data) => this.save(data), cancelled: () => this.modalService.close() },
  *   });
  *
  * Close from anywhere:

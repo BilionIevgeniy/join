@@ -1,9 +1,11 @@
 @if (isOpen()) {
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- backdrop click is a mouse shortcut, Esc closes the dialog. The kit dialog replaces this in feature 11 (context/features/plan/11.design-tokens-and-ui-kit.md) -->
   <div
     class="modal-overlay"
     [class.modal-overlay--closing]="isClosing()"
     (click)="onBackdropClick()"
   >
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -- backdrop click is a mouse shortcut, Esc closes the dialog. The kit dialog replaces this in feature 11 (context/features/plan/11.design-tokens-and-ui-kit.md) -->
     <div
       #host
       class="modal-overlay__panel"

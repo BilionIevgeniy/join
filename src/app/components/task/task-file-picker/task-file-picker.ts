@@ -20,6 +20,7 @@ import { ImageViewerService } from '@core/services/image-viewer.service';
   selector: 'app-task-file-picker',
   imports: [TaskFileList],
   templateUrl: './task-file-picker.html',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './task-file-picker.scss',
 })

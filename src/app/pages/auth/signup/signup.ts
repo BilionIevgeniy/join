@@ -35,6 +35,7 @@ function passwordsMatchValidator(control: AbstractControl): ValidationErrors | n
   selector: 'app-signup',
   imports: [ReactiveFormsModule, RouterLink, Button, CheckboxButton, BackButton],
   templateUrl: './signup.html',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './signup.scss',
 })

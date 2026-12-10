@@ -10,6 +10,7 @@ import { Button } from '@shared/button/button';
   selector: 'app-contact-modal',
   imports: [ReactiveFormsModule, Avatar, Button],
   templateUrl: './contact-modal.html',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './contact-modal.scss',
 })

@@ -83,4 +83,15 @@ e2e/                                      Playwright journeys
 
 ## What the lint enforces
 
-Filled by feature 2 (angular-eslint, template accessibility, size limits) and feature 5 (module boundaries: rules 1–4). Each rule the lint enforces gets a line here with the rule name.
+Filled by feature 2 (angular-eslint, template accessibility, size limits) and feature 5 (module boundaries: rules 1–4). Each rule the lint enforces gets a line here with the rule name. The config is `eslint.config.js`; `npm run lint` runs it, and so do lint-staged on commit and the `ci` check.
+
+- Recommended sets: `@eslint/js` recommended, `typescript-eslint` recommended and stylistic, `angular-eslint` `tsRecommended` (`.ts`) and `templateRecommended` + `templateAccessibility` (`.html`, inline templates through `processInlineTemplates`)
+- Selectors: `@angular-eslint/component-selector` (`app-`, kebab-case), `@angular-eslint/directive-selector` (`app`, camelCase)
+- OnPush default: `@angular-eslint/prefer-on-push-component-change-detection` (`Eager` only with a disable comment that says why)
+- No `standalone: true`: `no-restricted-syntax` (the Angular 22 default)
+- `inject()` instead of constructor injection: `@angular-eslint/prefer-inject`
+- No `any`: `@typescript-eslint/no-explicit-any`
+- No `console.*`: `no-console` (spec files exempt)
+- Size limits ("Size limits" in `coding-standards.md`): `max-lines` 250, `max-lines-per-function` 40 (both without blank lines and comments), `complexity` 10; spec files exempt
+- Every disable has a reason: `@eslint-community/eslint-comments/require-description` (`// eslint-disable-next-line <rule> -- <why, and the spec that removes it>`); a disable that suppresses nothing fails (`reportUnusedDisableDirectives: 'error'`)
+- No rule that fights Prettier: `eslint-config-prettier`, last in the config

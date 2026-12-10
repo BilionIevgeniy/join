@@ -157,6 +157,7 @@ export class ContactService {
       return data;
     } catch (err) {
       // No toast here — caller (AuthService.signUp) reports its own failure message.
+      // eslint-disable-next-line no-console -- until the Logger of feature 13 (context/features/plan/13.data-states-errors-monitoring.md)
       console.error('upsertFromAuth failed:', err);
       return null;
     }

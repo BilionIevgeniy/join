@@ -14,12 +14,13 @@ const AUTO_CLOSE_DELAY = 3000;
 @Component({
   selector: 'app-toast',
   templateUrl: './toast.html',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './toast.scss',
 })
 export class Toast implements OnInit, OnDestroy {
   toast = input.required<ToastModel>();
-  close = output<string>();
+  closed = output<string>();
 
   private timerId?: ReturnType<typeof setTimeout>;
 
@@ -34,6 +35,6 @@ export class Toast implements OnInit, OnDestroy {
   }
 
   handleClose(): void {
-    this.close.emit(this.toast().id);
+    this.closed.emit(this.toast().id);
   }
 }

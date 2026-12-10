@@ -7,6 +7,7 @@ import { ImageViewer } from './components/global/image-viewer/image-viewer';
   selector: 'app-root',
   imports: [RouterOutlet, ToastContainer, ImageViewer],
   templateUrl: './app.html',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './app.scss',
 })

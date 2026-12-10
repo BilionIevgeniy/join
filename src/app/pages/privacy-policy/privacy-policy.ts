@@ -8,6 +8,7 @@ import { BackButton } from '@shared/back-button/back-button';
   selector: 'app-privacy-policy',
   imports: [BackButton],
   templateUrl: './privacy-policy.html',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './privacy-policy.scss',
 })

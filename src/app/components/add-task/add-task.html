@@ -77,6 +77,7 @@
             Category <span class="add-task__required">*</span>
           </label>
           <div class="add-task__dropdown-wrapper">
+            <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- mouse shortcut; the input or checkbox inside and Esc cover the keyboard. The kit combobox replaces this dropdown in feature 11 (context/features/plan/11.design-tokens-and-ui-kit.md) -->
             <div
               class="add-task__dropdown-trigger"
               [class.add-task__dropdown-trigger--open]="isCategoryDropdownOpen()"
@@ -99,6 +100,7 @@
             </div>
 
             @if (isCategoryDropdownOpen()) {
+              <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- mouse shortcut; the input or checkbox inside and Esc cover the keyboard. The kit combobox replaces this dropdown in feature 11 (context/features/plan/11.design-tokens-and-ui-kit.md) -->
               <div class="add-task__dropdown-backdrop" (click)="closeCategoryDropdown()"></div>
               <div class="add-task__dropdown">
                 @for (cat of categories; track cat) {
@@ -136,7 +138,7 @@
 
         <!-- Priority -->
         <fieldset class="add-task__field add-task__field--fieldset">
-          <label class="add-task__label">Priority</label>
+          <legend class="add-task__label">Priority</legend>
           <div class="add-task__priority">
             @for (p of priorities; track p) {
               <app-priority-button
@@ -152,6 +154,7 @@
         <div class="add-task__field">
           <label class="add-task__label" for="assigned">Assigned to</label>
           <div class="add-task__dropdown-wrapper">
+            <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- mouse shortcut; the input or checkbox inside and Esc cover the keyboard. The kit combobox replaces this dropdown in feature 11 (context/features/plan/11.design-tokens-and-ui-kit.md) -->
             <div
               class="add-task__dropdown-trigger"
               [class.add-task__dropdown-trigger--open]="isDropdownOpen()"
@@ -176,9 +179,11 @@
             </div>
 
             @if (isDropdownOpen()) {
+              <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- mouse shortcut; the input or checkbox inside and Esc cover the keyboard. The kit combobox replaces this dropdown in feature 11 (context/features/plan/11.design-tokens-and-ui-kit.md) -->
               <div class="add-task__dropdown-backdrop" (click)="closeDropdown()"></div>
               <div class="add-task__dropdown">
                 @for (contact of filteredContacts(); track contact.id) {
+                  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- mouse shortcut; the input or checkbox inside and Esc cover the keyboard. The kit combobox replaces this dropdown in feature 11 (context/features/plan/11.design-tokens-and-ui-kit.md) -->
                   <div
                     class="add-task__dropdown-item"
                     [class.add-task__dropdown-item--selected]="isContactSelected(contact.id!)"

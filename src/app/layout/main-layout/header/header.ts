@@ -16,6 +16,7 @@ import { AuthService } from '@core/services/auth.service';
   selector: 'app-header',
   imports: [Avatar, RouterLink],
   templateUrl: './header.html',
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './header.scss',
 })
@@ -32,7 +33,7 @@ export class Header {
   userInitials = computed(() => this.authService.currentUser()?.initials ?? '');
   userColor = computed(() => this.authService.currentUser()?.color ?? '');
 
-  constructor(private elementRef: ElementRef<HTMLElement>) {}
+  private elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   // ─── DROPDOWN ─────────────────────────────────────────────
 
