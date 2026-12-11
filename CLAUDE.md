@@ -12,7 +12,7 @@ Read the following to get the full context of the project:
 - @context/ai-interaction.md
 - @context/current-feature.md
 
-The newcomer description of the architecture is `docs/arc42-lite.md`, the decisions are in `docs/adr/` (not auto-loaded: read them when a plan touches structure, data or security).
+The newcomer description of the architecture is `docs/arc42-lite.md`, the decisions are in `docs/adr/` (not auto-loaded: read them when a plan touches structure, data or security). Interview questions about the project, with answers that match the current code, are in `docs/interview-qa.md` (not auto-loaded; `/feature complete` keeps it up to date).
 
 Planned work is in `context/features/plan/` (its README gives the order and the dependencies). What only a real launch needs is in `context/todo-before-live.md`. Nothing new is deferred: "Found work" in `context/ai-interaction.md`.
 
