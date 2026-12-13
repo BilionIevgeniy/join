@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { isAuthApiError, User } from '@supabase/supabase-js';
+import { isAuthApiError, isAuthRetryableFetchError, User } from '@supabase/supabase-js';
 import { SUPABASE } from '@core/supabase/supabase-client';
 import { ContactService } from './contact.service';
 import { TaskService } from './task.service';
@@ -155,17 +155,19 @@ export class AuthService {
    * (offline, a broken config) must not send the user hunting for a typo.
    */
   private signInErrorMessage(err: unknown): string {
-    if (!isAuthApiError(err)) return 'Could not reach the server. Please try again.';
-    if (err.code === 'invalid_credentials') return 'Email or password is incorrect.';
-    if (err.code === 'email_not_confirmed') return 'Please confirm your email address first.';
-    if (err.status === 429) return 'Too many attempts. Please try again later.';
+    // auth-js reports a failed request (offline, HTTP 5xx) as a retryable fetch error.
+    if (isAuthRetryableFetchError(err)) return 'Could not reach the server. Please try again.';
+    if (isAuthApiError(err)) {
+      if (err.code === 'invalid_credentials') return 'Email or password is incorrect.';
+      if (err.code === 'email_not_confirmed') return 'Please confirm your email address first.';
+      if (err.status === 429) return 'Too many attempts. Please try again later.';
+    }
     return 'Sign-in failed. Please try again.';
   }
 
   /** Too many demo sessions from one network hit the Auth rate limit (HTTP 429). */
   private guestErrorMessage(err: unknown): string {
-    const status = (err as { status?: number } | null)?.status;
-    return status === 429
+    return isAuthApiError(err) && err.status === 429
       ? 'Too many demo sessions from this network. Please try again later.'
       : 'The demo could not be started. Please try again.';
   }

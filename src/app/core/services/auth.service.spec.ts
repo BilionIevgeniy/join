@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthApiError } from '@supabase/supabase-js';
+import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
 import { SUPABASE } from '@core/supabase/supabase-client';
 import { Contact } from '@core/models/contact.model';
 import { AuthService } from './auth.service';
@@ -74,7 +74,7 @@ describe('AuthService', () => {
     it('says in plain words when the demo rate limit is reached', async () => {
       supabase.auth.signInAnonymously.mockResolvedValue({
         data: { user: null },
-        error: Object.assign(new Error('Request rate limit reached'), { status: 429 }),
+        error: new AuthApiError('Request rate limit reached', 429, 'over_request_rate_limit'),
       });
 
       expect(await service.signInAsGuest()).toBe(false);
@@ -108,12 +108,32 @@ describe('AuthService', () => {
       expect(toast.error).toHaveBeenCalledWith('Email or password is incorrect.');
     });
 
-    it('reports a request that never reached the server as a connection problem', async () => {
-      supabase.auth.signInWithPassword.mockRejectedValue(new TypeError('Failed to fetch'));
+    it.each([
+      [
+        'a request that never reached the server',
+        new AuthRetryableFetchError('Failed to fetch', 0),
+        'Could not reach the server. Please try again.',
+      ],
+      [
+        'an unconfirmed email',
+        new AuthApiError('Email not confirmed', 400, 'email_not_confirmed'),
+        'Please confirm your email address first.',
+      ],
+      [
+        'the rate limit',
+        new AuthApiError('Too many requests', 429, 'over_request_rate_limit'),
+        'Too many attempts. Please try again later.',
+      ],
+      ['an unexpected answer', new Error('Unexpected'), 'Sign-in failed. Please try again.'],
+    ])('names %s in plain words', async (_case, error, message) => {
+      supabase.auth.signInWithPassword.mockResolvedValue({
+        data: { user: null, session: null },
+        error,
+      });
 
       await service.signIn('anna@example.com', 'Secret-1!');
 
-      expect(toast.error).toHaveBeenCalledWith('Could not reach the server. Please try again.');
+      expect(toast.error).toHaveBeenCalledWith(message);
     });
   });
 
