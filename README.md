@@ -50,11 +50,11 @@ The browser talks to Postgres directly with the public publishable key, so every
 
 The GitHub environments hold the secrets, never the repository ([ADR 0006](docs/adr/0006-environments-previews-and-migrations.md)):
 
-| GitHub environment | Secrets                                                                                               | Variables                                                                        |
-| ------------------ | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `production`       | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SENTRY_DSN`, `SUPABASE_PROJECT_REF` |
-| `dev`              | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`                                                       | `SUPABASE_PROJECT_REF`                                                           |
-| `preview`          | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                                  | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (of `join-dev`), `SENTRY_DSN`         |
+| GitHub environment | Secrets                                                                       | Variables                                                                        |
+| ------------------ | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `production`       | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `SUPABASE_ACCESS_TOKEN` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SENTRY_DSN`, `SUPABASE_PROJECT_REF` |
+| `dev`              | `SUPABASE_ACCESS_TOKEN`                                                       | `SUPABASE_PROJECT_REF`                                                           |
+| `preview`          | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                          | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (of `join-dev`), `SENTRY_DSN`         |
 
 Hosted auth settings are not pushed from `supabase/config.jsonc` (its URLs are local). Set them once in the dashboard of each project (Authentication → Sign In / Providers, Rate Limits, URL Configuration):
 
