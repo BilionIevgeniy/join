@@ -74,15 +74,20 @@ jobs:
 
       - run: npm ci
 
-      # The CLI starts the database twice during start-up; on a runner the second start can
-      # race the port the first one held ("address already in use"), so one clean retry.
+      # On a runner the database container sometimes fails with "address already in use"
+      # on its port while Docker still releases it; up to three attempts with a pause, and
+      # the holder of the ports is logged when an attempt fails.
       - name: Start the local Supabase stack (applies every migration and the seed)
         run: |
           services=studio,imgproxy,mailpit,logflare,vector,supavisor,realtime,storage-api
-          npx supabase start -x "$services" || {
-            npx supabase stop --no-backup
-            npx supabase start -x "$services"
-          }
+          for attempt in 1 2 3; do
+            npx supabase start -x "$services" && exit 0
+            echo "::warning::supabase start failed (attempt $attempt)"
+            sudo ss -ltnp | grep -E ':5432[0-9]' || true
+            npx supabase stop --no-backup || true
+            sleep 15
+          done
+          exit 1
 
       - name: Generated types match the schema
         run: |
