@@ -38,11 +38,15 @@ jobs:
 
       - run: npm ci
 
+      # GitHub runners have no IPv6, and a project's direct database host is IPv6-only.
+      # `link` saves the project's pooler URL (IPv4), which `db push --remote` then uses,
+      # still with a temporary login role and no database password.
       - name: Push migrations and deploy the Edge Functions
         run: |
           set -euo pipefail
-          npx supabase db push --remote="$SUPABASE_PROJECT_REF" --yes
-          npx supabase functions deploy delete-user --remote="$SUPABASE_PROJECT_REF" --use-api --yes
+          npx supabase link "$SUPABASE_PROJECT_REF" --yes
+          npx supabase db push --remote --yes
+          npx supabase functions deploy delete-user --use-api --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
