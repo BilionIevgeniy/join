@@ -3,6 +3,7 @@
 //
 // Usage: node scripts/prepare-vercel-output.mjs <build-dir>
 // Environment: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, APP_VERSION (required),
+//              APP_ENVIRONMENT (production | preview, default production),
 //              SENTRY_DSN (optional, empty means none)
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -46,6 +47,15 @@ function publishableKey(name) {
   return key;
 }
 
+// The deployed values of APP_ENVIRONMENTS (src/app/core/config/app-config.ts); `local` is never deployed.
+function deployEnvironment() {
+  const value = process.env.APP_ENVIRONMENT?.trim() || 'production';
+  if (!['production', 'preview'].includes(value)) {
+    fail(`APP_ENVIRONMENT must be production or preview, not "${value}"`);
+  }
+  return value;
+}
+
 const buildDir = process.argv[2];
 if (!buildDir || !existsSync(join(buildDir, 'index.html'))) {
   fail(`no index.html in "${buildDir ?? ''}"; pass the browser build directory`);
@@ -56,7 +66,7 @@ const appConfig = {
   supabaseUrl: httpsUrl('SUPABASE_URL', required('SUPABASE_URL')),
   supabasePublishableKey: publishableKey('SUPABASE_PUBLISHABLE_KEY'),
   sentryDsn: sentryDsn ? httpsUrl('SENTRY_DSN', sentryDsn) : null,
-  environment: 'production',
+  environment: deployEnvironment(),
   version: required('APP_VERSION'),
 };
 
@@ -85,4 +95,6 @@ writeFileSync(
   `${JSON.stringify({ version: 3, routes }, null, 2)}\n`,
 );
 
-console.log(`prepare-vercel-output: ${STATIC_DIR} ready, version ${appConfig.version}`);
+console.log(
+  `prepare-vercel-output: ${STATIC_DIR} ready, ${appConfig.environment}, version ${appConfig.version}`,
+);

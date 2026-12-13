@@ -73,7 +73,11 @@ e2e/                                      Playwright journeys
 
 ## Data and security
 
-- Every table has RLS enabled; policies per command; access is by workspace membership (feature 8); `anon` gets nothing on user data
+- Every table has RLS enabled; policies per command; access is by workspace membership (feature 8); `anon` gets nothing on user data (no grant at all in `public`, also by default privileges)
+- Until feature 8 registered users share all non-demo rows; demo (anonymous) users see only the rows they own, through a restrictive `is_demo = is_anonymous` policy per table (ADR 0005)
+- `INSERT`/`UPDATE` are granted per column; columns the database sets (`owner_id`, `is_demo`, `auth_user_id`, later `workspace_id`) have no client grant, and every new column gets its grant in its migration
+- Every column a client can write has a `check` constraint (length, allowed values, jsonb shape): the forms mirror the limits, the database decides; a demo board has a row quota
+- Rows tied to an account are created by triggers on `auth.users` (the contact on sign-up, the demo board), never by the client; trigger functions live in the unexposed schema `private`
 - Server-side operations: only account deletion needs the service role (Edge Function `delete-user`, called with `supabase.functions.invoke`); everything else, including the data export (`export_my_data()` RPC), runs under RLS
 - Writes that must be atomic (a task with its assignees) go through one RPC, `security invoker` unless the ADR says otherwise
 - `security definer` functions have `set search_path = ''`, check the caller and are not executable by `anon`

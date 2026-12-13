@@ -19,6 +19,8 @@ export class ContactModal implements OnInit {
   mode = input<ContactMode>('add');
   contact = input<Contact | null>(null);
   isLoading = input<boolean>(false);
+  /** False for a contact that has an account: the database refuses to delete it. */
+  canDelete = input<boolean>(false);
 
   // ─── OUTPUTS ──────────────────────────────────────────────
   save = output<CreateContactDto>();
@@ -41,7 +43,7 @@ export class ContactModal implements OnInit {
       this.form.setValue({
         first_name: contact.first_name,
         last_name: contact.last_name ?? '',
-        email: contact.email,
+        email: contact.email ?? '',
         phone: contact.phone ?? '',
       });
     }

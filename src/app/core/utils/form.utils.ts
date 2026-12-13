@@ -22,9 +22,13 @@ export const PASSWORD_VALIDATORS: ValidatorFn[] = [
   Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[^a-zA-Z0-9]).+$/),
 ];
 
-/** Shared validators for a person's name field — required, 2+ chars, letters/space/hyphen only. */
+/**
+ * Shared validators for a person's name field — required, 2–50 chars, letters/space/hyphen only.
+ * The database checks the same limits (`contacts_first_name_valid`), so no name it refuses gets past the form.
+ */
 export const NAME_VALIDATORS: ValidatorFn[] = [
   Validators.required,
   Validators.minLength(2),
+  Validators.maxLength(50),
   Validators.pattern(/^[a-zA-ZÄÖÜäöüß\s-]+$/),
 ];

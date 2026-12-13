@@ -40,7 +40,9 @@
                 ></app-avatar>
                 <div class="contacts-page__info">
                   <span class="contacts-page__name">{{ getFullName(contact) }}</span>
-                  <span class="contacts-page__email">{{ contact.email }}</span>
+                  @if (contact.email) {
+                    <span class="contacts-page__email">{{ contact.email }}</span>
+                  }
                 </div>
               </button>
             }
@@ -83,26 +85,30 @@
           <div class="contacts-page__detail-meta">
             <h2 class="contacts-page__detail-name">{{ getFullName(contact) }}</h2>
             <div class="contacts-page__detail-actions">
-              <app-button
-                variant="text"
-                size="xsmall"
-                weight="regular"
-                fontSize="medium"
-                label="Edit"
-                icon="edit-icon.svg"
-                hoverIcon="edit-blue.svg"
-                (click)="openEditModal(contact)"
-              />
-              <app-button
-                variant="text"
-                size="xsmall"
-                weight="regular"
-                fontSize="medium"
-                label="Delete"
-                icon="delete-icon.svg"
-                hoverIcon="delete-blue.svg"
-                (click)="deleteContact(contact)"
-              />
+              @if (canEditSelected()) {
+                <app-button
+                  variant="text"
+                  size="xsmall"
+                  weight="regular"
+                  fontSize="medium"
+                  label="Edit"
+                  icon="edit-icon.svg"
+                  hoverIcon="edit-blue.svg"
+                  (click)="openEditModal(contact)"
+                />
+              }
+              @if (canDeleteSelected()) {
+                <app-button
+                  variant="text"
+                  size="xsmall"
+                  weight="regular"
+                  fontSize="medium"
+                  label="Delete"
+                  icon="delete-icon.svg"
+                  hoverIcon="delete-blue.svg"
+                  (click)="deleteContact(contact)"
+                />
+              }
             </div>
           </div>
         </div>
@@ -110,12 +116,14 @@
         <span class="contacts-page__detail-label">Contact Information</span>
 
         <div class="contacts-page__detail-info">
-          <div class="contacts-page__detail-field">
-            <span class="contacts-page__field-label">Email</span>
-            <a class="contacts-page__field-email" [href]="'mailto:' + contact.email">{{
-              contact.email
-            }}</a>
-          </div>
+          @if (contact.email) {
+            <div class="contacts-page__detail-field">
+              <span class="contacts-page__field-label">Email</span>
+              <a class="contacts-page__field-email" [href]="'mailto:' + contact.email">{{
+                contact.email
+              }}</a>
+            </div>
+          }
           <div class="contacts-page__detail-field">
             <span class="contacts-page__field-label">Phone</span>
             <span class="contacts-page__field-value">{{ contact.phone }}</span>
@@ -128,10 +136,10 @@
   <!-- FAB — mobile only, always visible -->
   <button
     class="contacts-page__fab"
-    (click)="selectedContact() ? openEditModal(selectedContact()!) : openAddModal()"
-    aria-label="Add new contact"
+    (click)="onFabClick()"
+    [attr.aria-label]="canEditSelected() ? 'Edit contact' : 'Add new contact'"
   >
-    @if (selectedContact()) {
+    @if (canEditSelected()) {
       <svg
         viewBox="0 0 24 24"
         fill="none"

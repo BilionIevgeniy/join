@@ -19,7 +19,7 @@ This is the common workflow for every feature and fix. Each step names the skill
 5. **Test** (`/feature test`) - Add tests for new logic (see "Testing" in @context/coding-standards.md). Run `npm run lint`, `npm run typecheck`, `npm run test` and `npm run build`, `npm run test:integration` when the database changed, `npm run test:e2e` when a page, a route or a journey changed, and fix any errors; every check must be green. I check the feature in the browser myself; the `ui-reviewer` agent runs only when I ask for it
 6. **Review the code** (`/feature review`, agents `code-reviewer` and, when `supabase/` or auth code changed, `security-auditor`) - Both get the diff; settle their findings as described in "Working with review agents". The review also reads the IDE diagnostics and the lint ("Warnings at review" below)
 7. **Iterate** - Iterate and change things if needed
-8. **Commit** (`/feature complete`) - Only after the checks are green and everything works. The reset of @context/current-feature.md and the entry in context/feature-history.md go into the feature's own commit
+8. **Commit** (`/feature complete`) - Only after the checks are green and everything works. The reset of @context/current-feature.md, the entry in context/feature-history.md and the feature's entries in docs/interview-qa.md go into the feature's own commit
 9. **PR and CI** (`/feature complete`) - Push the branch, open the PR with `gh`, wait for the required checks to be green
 10. **Merge** (`/feature complete`) - Once the required checks are green, merge the PR on GitHub (`gh pr merge --merge --delete-branch`) without asking: it is the natural end of the task. Then update the local `main` and delete the local branch. A red or missing check means no merge
 
@@ -27,7 +27,7 @@ Do NOT commit until the checks are green. Run them again right before the commit
 
 ### Required checks
 
-Required on `main` today: `ci` (feature 2: commitlint over the PR's commits, format, lint, stylelint, typecheck, unit tests, build), from the GitHub Actions app only. The `deploy` job runs after it on `main` and is not a PR check. Feature 3 adds `integration` (tests against the local Supabase in CI). Feature 4 adds `e2e` (Playwright against the local Supabase). Each becomes a required check on `main` once it has run green on its PR, and this list changes in the same commit.
+Required on `main` today, from the GitHub Actions app only: `ci` (feature 2: commitlint over the PR's commits, format, lint, stylelint, typecheck, unit tests, build) and `integration` (feature 3: migrations on a local Supabase stack, generated types in sync, Supabase advisors and plpgsql lint, integration tests). `preview` runs on every pull request and is not required (Dependabot and forks get no preview); `migrate (dev)`, `migrate (production)` and `deploy` run after them on `main` and are not PR checks. Feature 4 adds `e2e` (Playwright against the local Supabase). Each becomes a required check on `main` once it has run green on its PR, and this list changes in the same commit.
 
 ### Working with review agents
 
