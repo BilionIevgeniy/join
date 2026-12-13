@@ -1,6 +1,6 @@
 {
-  "supabaseUrl": "https://unxouybjmncfbjdnudlt.supabase.co",
-  "supabasePublishableKey": "sb_publishable_FVNMWG6zT2kGchiMMxy6xg_ec6NBFPb",
+  "supabaseUrl": "http://127.0.0.1:54321",
+  "supabasePublishableKey": "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH",
   "sentryDsn": null,
   "environment": "local",
   "version": "local"
