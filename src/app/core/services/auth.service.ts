@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { User } from '@supabase/supabase-js';
+import { isAuthApiError, User } from '@supabase/supabase-js';
 import { SUPABASE } from '@core/supabase/supabase-client';
 import { ContactService } from './contact.service';
 import { TaskService } from './task.service';
@@ -92,7 +92,7 @@ export class AuthService {
         this.router.navigate([RoutesEnum.SUMMARY]);
         return true;
       } catch (err) {
-        logAndNotify(this.toastService, 'signIn', err, 'Email or password is incorrect.');
+        logAndNotify(this.toastService, 'signIn', err, this.signInErrorMessage(err));
         return false;
       }
     });
@@ -148,6 +148,18 @@ export class AuthService {
     this.toastService.success('Almost done: please confirm your email address, then log in.');
     this.router.navigate([RoutesEnum.LOGIN]);
     return true;
+  }
+
+  /**
+   * Says "wrong password" only when the server said so: a request that never reached it
+   * (offline, a broken config) must not send the user hunting for a typo.
+   */
+  private signInErrorMessage(err: unknown): string {
+    if (!isAuthApiError(err)) return 'Could not reach the server. Please try again.';
+    if (err.code === 'invalid_credentials') return 'Email or password is incorrect.';
+    if (err.code === 'email_not_confirmed') return 'Please confirm your email address first.';
+    if (err.status === 429) return 'Too many attempts. Please try again later.';
+    return 'Sign-in failed. Please try again.';
   }
 
   /** Too many demo sessions from one network hit the Auth rate limit (HTTP 429). */

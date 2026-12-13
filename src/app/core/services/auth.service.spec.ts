@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthApiError } from '@supabase/supabase-js';
 import { SUPABASE } from '@core/supabase/supabase-client';
 import { Contact } from '@core/models/contact.model';
 import { AuthService } from './auth.service';
@@ -92,6 +93,27 @@ describe('AuthService', () => {
       finish({ data: { user: null }, error: new Error('down') });
       await result;
       expect(service.isLoading()).toBe(false);
+    });
+  });
+
+  describe('signIn', () => {
+    it('says the credentials are wrong only when the server says so', async () => {
+      supabase.auth.signInWithPassword.mockResolvedValue({
+        data: { user: null },
+        error: new AuthApiError('Invalid login credentials', 400, 'invalid_credentials'),
+      });
+
+      await service.signIn('anna@example.com', 'wrong');
+
+      expect(toast.error).toHaveBeenCalledWith('Email or password is incorrect.');
+    });
+
+    it('reports a request that never reached the server as a connection problem', async () => {
+      supabase.auth.signInWithPassword.mockRejectedValue(new TypeError('Failed to fetch'));
+
+      await service.signIn('anna@example.com', 'Secret-1!');
+
+      expect(toast.error).toHaveBeenCalledWith('Could not reach the server. Please try again.');
     });
   });
 
