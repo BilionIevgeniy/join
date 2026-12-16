@@ -36,8 +36,7 @@ Angular, NgRx and Supabase change fast and your training data may be older than 
 - `npm run db:lint` — Supabase advisors and plpgsql lint over the local stack
 - `npm run test:db` — pgTAP tests of what the API cannot show (default privileges, the cleanup job) against the local stack; must be green when `supabase/` changed
 - `npm run test:integration` — RLS, grants, triggers, RPCs and Edge Functions against the local stack; must be green when `supabase/` changed
-
-Added by the feature plan and listed here in the commit that adds them: `test:e2e` (feature 4).
+- `npm run test:e2e` — the user journeys in a browser (Playwright, desktop and mobile) against the local stack; must be green when a page, a route or a journey changed
 
 ## Supabase
 
