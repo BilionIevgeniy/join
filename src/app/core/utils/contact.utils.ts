@@ -23,10 +23,13 @@ export function canDeleteContact(contact: Contact): boolean {
   return contact.auth_user_id === null;
 }
 
+/**
+ * One capital letter per name. The capital form of one letter can be two (`ß` → `SS`), and the
+ * database allows two initials in all. Mirrors `private.initials` in `supabase/migrations/`.
+ */
 export function generateInitials(firstName: string, lastName: string): string {
-  const first = firstName?.[0]?.toUpperCase() ?? '';
-  const last = lastName?.[0]?.toUpperCase() ?? '';
-  return last ? `${first}${last}` : first;
+  const initial = (name: string) => name?.[0]?.toUpperCase()[0] ?? '';
+  return `${initial(firstName)}${initial(lastName)}`;
 }
 
 export function generateAvatarColor(name: string): string {

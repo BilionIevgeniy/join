@@ -34,6 +34,9 @@ import { TaskFilePicker } from '@components/task/task-file-picker/task-file-pick
 import { isFieldInvalid } from '@core/utils/form.utils';
 import { countRemaining, takeVisible } from '@core/utils/collection.utils';
 
+/** The database refuses more (`tasks_subtasks_valid`). */
+const MAX_SUBTASKS = 50;
+
 /**
  * AddTaskComponent — create/edit form for a task.
  *
@@ -80,6 +83,8 @@ export class AddTaskComponent implements OnInit {
   files = signal<TaskFile[]>([]);
   subtaskInput = signal('');
   isSubtaskActive = signal(false);
+  /** Why the last subtask change was refused, shown next to the field; empty when it was not. */
+  subtaskError = signal('');
   editingSubtask = signal<string | null>(null); // id of subtask being edited
   isDropdownOpen = signal(false);
   isCategoryDropdownOpen = signal(false);
@@ -98,7 +103,8 @@ export class AddTaskComponent implements OnInit {
 
   // ─── FORM ─────────────────────────────────────────────────
   form = this.fb.group({
-    title: ['', [Validators.required]],
+    // At least one character that is not a space: the database checks the trimmed title.
+    title: ['', [Validators.required, Validators.pattern(/\S/)]],
     description: [''],
     due_date: ['', [Validators.required, this.minDateValidator()]],
     priority: ['medium' as TaskPriority],
@@ -245,6 +251,7 @@ export class AddTaskComponent implements OnInit {
   onSubtaskInput(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     this.subtaskInput.set(value);
+    this.subtaskError.set('');
     if (value) {
       this.isSubtaskActive.set(true);
     } else {
@@ -253,6 +260,7 @@ export class AddTaskComponent implements OnInit {
   }
 
   clearSubtask(): void {
+    this.subtaskError.set('');
     this.subtaskInput.set('');
     this.isSubtaskActive.set(false);
   }
@@ -260,6 +268,10 @@ export class AddTaskComponent implements OnInit {
   confirmSubtask(): void {
     const title = this.subtaskInput().trim();
     if (!title) return;
+    if (this.subtasks().length >= MAX_SUBTASKS) {
+      this.subtaskError.set(`A task can have at most ${MAX_SUBTASKS} subtasks.`);
+      return;
+    }
     const subtask: Subtask = {
       id: crypto.randomUUID(),
       title,
@@ -278,15 +290,21 @@ export class AddTaskComponent implements OnInit {
   }
 
   deleteSubtask(id: string): void {
+    this.subtaskError.set('');
     this.subtasks.update((list) => list.filter((s) => s.id !== id));
   }
 
   startEditSubtask(id: string): void {
+    this.subtaskError.set('');
     this.editingSubtask.set(id);
   }
 
+  /** Renames a subtask; an empty title keeps the field open, as the database refuses it. */
   saveEditSubtask(id: string, newTitle: string): void {
-    this.subtasks.update((list) => list.map((s) => (s.id === id ? { ...s, title: newTitle } : s)));
+    const title = newTitle.trim();
+    this.subtaskError.set(title ? '' : 'Enter a title for the subtask.');
+    if (!title) return;
+    this.subtasks.update((list) => list.map((s) => (s.id === id ? { ...s, title } : s)));
     this.editingSubtask.set(null);
   }
 
