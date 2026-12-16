@@ -1,4 +1,12 @@
-import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { RoutesEnum } from '@core/models/routes.model';
@@ -16,9 +24,11 @@ import { SignupHint } from '@shared/signup-hint/signup-hint';
 export class AuthLayout implements OnInit {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
 
   // ─── STATE ────────────────────────────────────────────────
-  animating = signal(true);
+  /** True only while the login intro plays: it hides the page, so it must never start as true. */
+  animating = signal(false);
   hideSignupHint = signal(false);
 
   // ─── LIFECYCLE ────────────────────────────────────────────
@@ -27,7 +37,10 @@ export class AuthLayout implements OnInit {
     this.updateForUrl(this.router.url);
 
     this.router.events
-      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe((event) => this.updateForUrl(event.urlAfterRedirects));
   }
 

@@ -1,3 +1,9 @@
+// The button inside is a block: in an inline host Chromium gives the clicks and the hover to the host.
+// Not `:host`, which needs view encapsulation (off for this component).
+app-button {
+  display: block;
+}
+
 .btn {
   display: flex;
   gap: 8px;
