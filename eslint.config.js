@@ -69,6 +69,15 @@ module.exports = defineConfig([
     },
   },
   {
+    // The browser tests. A Playwright call without `await` runs at a random moment and makes
+    // the test flaky; only a rule with type information can see it.
+    files: ['e2e/**/*.ts', 'playwright.config.ts'],
+    languageOptions: {
+      parserOptions: { project: ['./tsconfig.e2e.json'], tsconfigRootDir: __dirname },
+    },
+    rules: { '@typescript-eslint/no-floating-promises': 'error' },
+  },
+  {
     // Node scripts (the deploy) and the tool configs in the repo root: the deploy path is
     // linted like the app. CLI scripts report on stdout and stderr, so console is allowed.
     files: ['scripts/**/*.mjs', '*.{js,mjs}'],

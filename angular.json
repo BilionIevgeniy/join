@@ -68,6 +68,19 @@
                   "output": "/"
                 }
               ]
+            },
+            "e2e": {
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public"
+                },
+                {
+                  "glob": "config.json",
+                  "input": "config/local",
+                  "output": "/"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -80,6 +93,13 @@
             },
             "development": {
               "buildTarget": "join:build:development"
+            },
+            "e2e": {
+              "buildTarget": "join:build:production,e2e",
+              "port": 4300,
+              "liveReload": false,
+              "hmr": false,
+              "watch": false
             }
           },
           "defaultConfiguration": "development"
@@ -94,6 +114,8 @@
               "src/**/*.ts",
               "src/**/*.html",
               "supabase/tests/**/*.ts",
+              "e2e/**/*.ts",
+              "playwright.config.ts",
               "scripts/**/*.mjs",
               "*.{js,mjs}"
             ]
