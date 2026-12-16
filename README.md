@@ -36,7 +36,7 @@ The seed signs in as `maria.hoffmann@example.com` or `jonas.weber@example.com`, 
 The browser talks to Postgres directly with the public publishable key, so every rule lives in the database ([ADR 0005](docs/adr/0005-demo-users-isolated-by-ownership.md)):
 
 - Without a session nothing is readable or writable
-- **Registered users share all contacts and tasks** until workspaces arrive (feature 8)
+- **Registered users share all contacts and tasks** until workspaces arrive (feature 8): each of them can read, change and delete all shared data, there is no history to restore it from
 - A demo user (anonymous sign-in) sees only its own demo board, never real data
 - A contact with an account can only be edited by that account and is never deleted by others; `delete-user` deletes only the caller's own account
 
@@ -70,7 +70,8 @@ The GitHub environments hold the secrets, never the repository ([ADR 0006](docs/
 Hosted auth settings are not pushed from `supabase/config.jsonc` (its URLs are local). Set them once in the dashboard of each project (Authentication → Sign In / Providers, Rate Limits, URL Configuration):
 
 - Anonymous sign-ins: on; manual linking: off (feature 9 turns it on; until then the database refuses to convert a demo user)
-- Password: at least 8 characters (the sign-up form asks for more)
+- Password: at least 8 characters (the sign-up form asks for more); secure password change: on (a password change needs a recent sign-in)
+- Multi-factor authentication (TOTP): off until feature 9 builds it
 - Rate limit for anonymous users: 30 per hour per IP (no CAPTCHA yet: `context/todo-before-live.md`)
 - Site URL and redirect URLs: `https://join.ievgenbilion.de` for `join`; the Vercel preview domain pattern (`https://*-<team>.vercel.app`) for `join-dev`
 - Email confirmation: unchanged until feature 9 builds the confirmation flow; the app handles both (without a session after sign-up it asks to confirm the email)
@@ -99,9 +100,10 @@ A new project (like `join-dev`) needs none of this: `db push` runs every migrati
 | `npm run db:reset`                | Rebuild the local database from the migrations and the seed                  |
 | `npm run db:types`                | Regenerate `src/app/core/supabase/database.types.ts` from the local schema   |
 | `npm run db:lint`                 | Supabase advisors (security, performance) and plpgsql lint, local stack      |
+| `npm run test:db`                 | pgTAP tests of default privileges and scheduled jobs, local stack            |
 | `npm run test:integration`        | Database and Edge Function tests against the local stack                     |
 
-Every pull request runs `format:check`, `lint`, `lint:styles`, `typecheck`, `test` and `build` as the required check `ci`, and the database checks (migrations from scratch, types in sync, `db:lint`, `test:integration`) as `integration`. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
+Every pull request runs `format:check`, `lint`, `lint:styles`, `typecheck`, `test` and `build` as the required check `ci`, and the database checks (migrations from scratch, types in sync, `db:lint`, `test:db`, `test:integration`) as `integration`. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## Documentation
 

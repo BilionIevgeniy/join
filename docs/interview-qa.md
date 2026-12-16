@@ -35,7 +35,7 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 
 **Follow-ups:**
 
-- _Can a visitor fill your database?_ No: a demo board holds at most 50 tasks, 50 contacts and 20 MB of files, the Auth rate limit allows 30 demo sessions per hour per IP, and a nightly `pg_cron` job deletes demo users after 7 days, their rows with them.
+- _Can a visitor fill your database?_ No: a demo board holds at most 50 tasks, 50 contacts and 3 MB of files, at most 200 boards exist at a time, the Auth rate limit allows 30 demo sessions per hour per IP, and a nightly `pg_cron` job deletes demo users after 7 days, their rows with them.
 - _Can a demo user turn into a real account?_ Not yet: `updateUser({ email })` would convert it, so a trigger refuses the flip of `is_anonymous` until feature 9 builds the conversion properly.
 
 ### Why is the contact created by a database trigger and not by the app after sign-up?
@@ -67,7 +67,7 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 
 ### How do you test row-level security?
 
-**Answer:** With integration tests in Vitest against a local Supabase stack in Docker: each test signs in real users through the Auth API (an anonymous one, two registered ones, none at all) and checks what each can read and write. The same job in CI applies every migration from scratch, fails when the generated TypeScript types differ from the schema, and runs the Supabase advisors. A unit test with a mocked client could not prove a policy; only the database can.
+**Answer:** With integration tests in Vitest against a local Supabase stack in Docker: each test signs in real users through the Auth API (an anonymous one, two registered ones, none at all) and checks what each can read and write. The same job in CI applies every migration from scratch, fails when the generated TypeScript types differ from the schema, and runs the Supabase advisors. A few pgTAP tests cover what the API cannot show, like the default privileges of a new table. A unit test with a mocked client could not prove a policy; only the database can.
 
 **Code:** `supabase/tests/`, `vitest.integration.config.mjs`, `scripts/supabase-test-env.mjs`, `.github/workflows/ci.yml` (job `integration`)
 

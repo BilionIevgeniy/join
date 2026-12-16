@@ -10,5 +10,5 @@
    - A new or changed table, RPC, RLS policy or Storage policy gets an integration test against the local Supabase (`npm run test:integration`), including a case for a user of another workspace
    - A changed page, route or user journey gets its Playwright test in `e2e/`
    - Do not write tests just to write them. Use your best judgement
-5. Run `npm run test`, `npm run test:integration` when the database changed and `npm run test:e2e` when a page, a route or a journey changed; all must be green
+5. Run `npm run test`, `npm run test:db` and `npm run test:integration` when the database changed and `npm run test:e2e` when a page, a route or a journey changed; all must be green
 6. Report test coverage for the new feature code

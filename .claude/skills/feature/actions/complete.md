@@ -2,7 +2,7 @@
 
 The feature reaches `main` through a PR merged on GitHub after green checks, never through a local merge and a push of `main`.
 
-1. Run `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run test` and `npm run build`, `npm run test:integration` when the database changed, and `npm run test:e2e` when a page, a route or a journey changed; stop and fix if anything is not green. (Until feature 2 adds a script, skip it and say so.)
+1. Run `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run test` and `npm run build`, `npm run test:db` and `npm run test:integration` when the database changed, and `npm run test:e2e` when a page, a route or a journey changed; stop and fix if anything is not green. (Until feature 2 adds a script, skip it and say so.)
 2. Reset current-feature.md:
    - Change H1 back to `# Current Feature`
    - Clear Goals, Notes, Analysis and Model sections (keep placeholder comments)
