@@ -465,8 +465,9 @@
     // },
   },
 
-  // delete-user deletes the caller's own account: the gateway rejects a request without a
-  // valid JWT before the function runs, and the function reads the caller from it.
+  // delete-user deletes the caller's own account. The gateway rejects a request without an
+  // Authorization header or with an invalid JWT, but lets one with only the publishable key
+  // through; the function itself refuses that one (401), so its own check must stay.
   "functions": {
     "delete-user": {
       "verify_jwt": true,

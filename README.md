@@ -56,6 +56,17 @@ The GitHub environments hold the secrets, never the repository ([ADR 0006](docs/
 | `dev`              | `SUPABASE_ACCESS_TOKEN`                                                       | `SUPABASE_PROJECT_REF`                                                           |
 | `preview`          | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                          | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (of `join-dev`), `SENTRY_DSN`         |
 
+`SUPABASE_ACCESS_TOKEN` is a scoped token, one per project ([ADR 0007](docs/adr/0007-ci-tokens-scoped-to-one-project.md)): Account → Access Tokens → Generate new token, resource access limited to `join-dev` or `join`, an expiry date, and exactly these permissions (they cannot be changed later):
+
+| Permission in the dashboard | Level          | Why                                         |
+| --------------------------- | -------------- | ------------------------------------------- |
+| Project settings            | Read only      | `supabase link` finds the project           |
+| Projects (account-wide)     | Read only      | `supabase link` finds the project           |
+| Production branches         | Read only      | the CLI may resolve the project's branch    |
+| Database                    | Read and write | `db push` through a temporary login role    |
+| Connection pooling          | Read only      | the IPv4 address (GitHub runners lack IPv6) |
+| Edge Functions              | Read and write | `functions deploy`                          |
+
 Hosted auth settings are not pushed from `supabase/config.jsonc` (its URLs are local). Set them once in the dashboard of each project (Authentication → Sign In / Providers, Rate Limits, URL Configuration):
 
 - Anonymous sign-ins: on; manual linking: off (feature 9 turns it on; until then the database refuses to convert a demo user)

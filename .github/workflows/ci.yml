@@ -233,8 +233,16 @@ jobs:
       - name: Check the live site serves this version
         run: |
           set -euo pipefail
-          live=$(curl -fsS "$PRODUCTION_URL/config.json" | node -pe 'JSON.parse(require("fs").readFileSync(0)).version')
-          test "$live" = "$GITHUB_SHA" || { echo "config.json has version $live, expected $GITHUB_SHA"; exit 1; }
+          # The domain can serve the previous deployment for some seconds after the deploy
+          # command returns, so wait for the new version for up to two minutes.
+          live=''
+          for attempt in $(seq 1 24); do
+            live=$(curl -fsS "$PRODUCTION_URL/config.json" | node -pe 'JSON.parse(require("fs").readFileSync(0)).version' || true)
+            if [ "$live" = "$GITHUB_SHA" ]; then break; fi
+            echo "attempt $attempt: config.json has version '$live', waiting for $GITHUB_SHA"
+            sleep 5
+          done
+          test "$live" = "$GITHUB_SHA" || { echo "config.json still has version '$live', expected $GITHUB_SHA"; exit 1; }
           curl -fsS -o /dev/null "$PRODUCTION_URL/board"
           code=$(curl -s -o /dev/null -w '%{http_code}' "$PRODUCTION_URL/chunk-does-not-exist.js")
           test "$code" = "404" || { echo "a missing chunk returned $code, expected 404"; exit 1; }
