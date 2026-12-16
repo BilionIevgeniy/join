@@ -56,8 +56,8 @@ jobs:
           retention-days: 3
 
   # The database: migrations from scratch, generated types in sync, Supabase advisors and
-  # plpgsql lint, and the integration tests of RLS, triggers, RPCs and delete-user, all
-  # against a local stack in Docker. No secrets: the local stack has fixed demo keys.
+  # plpgsql lint, pgTAP tests of default privileges and scheduled jobs, and the integration
+  # tests of RLS, triggers, RPCs and delete-user, all against a local stack in Docker. No secrets: the local stack has fixed demo keys.
   integration:
     name: integration
     runs-on: ubuntu-latest
@@ -95,6 +95,9 @@ jobs:
           git diff --exit-code -- src/app/core/supabase/database.types.ts
 
       - run: npm run db:lint
+      # pgTAP: what the API cannot show (default privileges, the cleanup job). Before the
+      # integration tests, which leave rows behind.
+      - run: npm run test:db
       - run: npm run test:integration
 
   # Each pull request gets its own Vercel preview of the ci build, talking to the hosted
