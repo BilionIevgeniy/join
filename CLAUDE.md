@@ -34,6 +34,7 @@ Angular, NgRx and Supabase change fast and your training data may be older than 
 - `npm run db:reset` — rebuild the local database from the migrations and the seed
 - `npm run db:types` — regenerate `src/app/core/supabase/database.types.ts` after a migration (CI fails on a diff)
 - `npm run db:lint` — Supabase advisors and plpgsql lint over the local stack
+- `npm run test:db` — pgTAP tests of what the API cannot show (default privileges, the cleanup job) against the local stack; must be green when `supabase/` changed
 - `npm run test:integration` — RLS, grants, triggers, RPCs and Edge Functions against the local stack; must be green when `supabase/` changed
 
 Added by the feature plan and listed here in the commit that adds them: `test:e2e` (feature 4).
@@ -41,6 +42,7 @@ Added by the feature plan and listed here in the commit that adds them: `test:e2
 ## Supabase
 
 - Schema changes only as migrations in `supabase/migrations/` via the Supabase CLI, never in the dashboard; a migration on `main` is never edited (prod has it applied); CI pushes them to `dev`, then `prod` (ADR 0006)
+- A new table, sequence or function in `public` is closed for every client role: its migration grants what the app needs, and an RLS helper function needs `grant execute … to authenticated`
 - A new column on a table with user data needs its own `grant insert/update (column)` in its migration: `INSERT`/`UPDATE` are granted per column (ADR 0005)
 - Work against the local stack (`supabase start`) or the development project; never read from, write to or change the production project unless I explicitly ask for it
 - The Supabase MCP server in `.mcp.json` (`supabase-local`) reaches only the local stack; hosted projects are read through the account-level connector, and only `dev` unless I explicitly ask

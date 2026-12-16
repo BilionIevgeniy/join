@@ -94,6 +94,7 @@ Enforced by ESLint from feature 2 (`max-lines`, `max-lines-per-function`, `compl
 - Stores: TestBed with a fake repository; test state transitions, optimistic update and rollback, error state
 - Components: Angular Testing Library (`render`, `screen`, `userEvent`), testing what the user sees and does; zoneless: `await fixture.whenStable()`, no `fakeAsync`
 - Guards and resolvers: `TestBed.runInInjectionContext`
+- Database, what the API cannot show (`npm run test:db`, pgTAP in `supabase/tests/database/`): default privileges, cron jobs, states only an old row can have
 - Database (`npm run test:integration`): every RLS policy, RPC and Storage policy that guards user data has a test against the local Supabase with a second user/workspace
 - End-to-end (`npm run test:e2e`, Playwright): the journeys of every page and route a feature changes, against the local Supabase
 - Coverage threshold in CI from feature 7; never delete or skip a test to get green

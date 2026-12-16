@@ -20,6 +20,7 @@ import {
   toJson,
 } from '@core/models/task.model';
 import { logAndNotify, withLoading } from '../utils/toast.utils';
+import { saveErrorMessage } from '../utils/save-error.utils';
 import { toMapById } from '../utils/collection.utils';
 
 // Selects a task row together with its assigned contacts via the task_contacts join table.
@@ -97,7 +98,7 @@ export class TaskService {
           'Task created successfully.',
         );
       } catch (err) {
-        logAndNotify(this.toast, 'addTask', err, 'Failed to create task.');
+        logAndNotify(this.toast, 'addTask', err, saveErrorMessage(err, 'Failed to create task.'));
         return null;
       }
     });
@@ -120,7 +121,12 @@ export class TaskService {
           'Task updated successfully.',
         );
       } catch (err) {
-        logAndNotify(this.toast, 'updateTask', err, 'Failed to update task.');
+        logAndNotify(
+          this.toast,
+          'updateTask',
+          err,
+          saveErrorMessage(err, 'Failed to update task.'),
+        );
         return null;
       }
     });

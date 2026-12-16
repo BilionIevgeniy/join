@@ -18,6 +18,7 @@ import { ToastService } from './toast.service';
 import { Contact, CreateContactDto, UpdateContactDto } from '../models/contact.model';
 import { generateAvatarColor, generateInitials } from '../utils/contact.utils';
 import { logAndNotify, withLoading } from '../utils/toast.utils';
+import { saveErrorMessage } from '../utils/save-error.utils';
 import { toMapById } from '../utils/collection.utils';
 
 @Injectable({ providedIn: 'root' })
@@ -71,7 +72,12 @@ export class ContactService {
           .single();
         return await this.persistAndNotify(query, 'Contact added successfully.');
       } catch (err) {
-        logAndNotify(this.toastService, 'addContact', err, 'Failed to add contact.');
+        logAndNotify(
+          this.toastService,
+          'addContact',
+          err,
+          saveErrorMessage(err, 'Failed to add contact.'),
+        );
         return null;
       }
     });

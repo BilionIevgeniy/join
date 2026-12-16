@@ -212,4 +212,22 @@ describe('AuthService', () => {
     expect(service.currentUser()).toBeNull();
     expect(service.isGuest()).toBe(false);
   });
+
+  it('removes the session from this device when the server cannot be reached', async () => {
+    const offline = { error: new AuthRetryableFetchError('Failed to fetch', 0) };
+    supabase.auth.signOut.mockResolvedValue(offline);
+
+    await service.signOut();
+
+    expect(supabase.auth.signOut.mock.calls).toEqual([[], [{ scope: 'local' }]]);
+    expect(service.isLoggedIn()).toBe(false);
+    expect(toast.success).toHaveBeenCalledWith('You have been signed out on this device.');
+  });
+
+  it('signs out once when the server answers', async () => {
+    await service.signOut();
+
+    expect(supabase.auth.signOut.mock.calls).toEqual([[]]);
+    expect(toast.success).toHaveBeenCalledWith('You have been signed out.');
+  });
 });

@@ -272,6 +272,10 @@
             </div>
           </div>
 
+          @if (subtaskError()) {
+            <span class="add-task__error" role="alert">{{ subtaskError() }}</span>
+          }
+
           <!-- Subtask list -->
           <ul class="add-task__subtask-list">
             @for (subtask of subtasks(); track subtask.id) {
@@ -283,7 +287,9 @@
                   <!-- Edit mode -->
                   <input
                     class="add-task__input add-task__subtask-edit"
+                    maxlength="200"
                     type="text"
+                    aria-label="Subtask title"
                     [value]="subtask.title"
                     #editInput
                   />

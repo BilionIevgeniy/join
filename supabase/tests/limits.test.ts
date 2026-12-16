@@ -34,6 +34,7 @@ describe('data limits', () => {
 
   it.each([
     ['an oversized title', { title: 'x'.repeat(201) }],
+    ['a title padded with spaces', { title: `${' '.repeat(100_000)}x` }],
     ['a blank title', { title: '   ' }],
     ['an unknown status', { status: 'anything<script>' }],
     ['an unknown priority', { priority: 'critical' }],
@@ -44,6 +45,14 @@ describe('data limits', () => {
     [
       'a subtask with an oversized title',
       { subtasks: [{ id: 's', title: 'x'.repeat(201), done: false }] },
+    ],
+    [
+      'a subtask with an oversized id',
+      { subtasks: [{ id: 'x'.repeat(100_000), title: 'x', done: false }] },
+    ],
+    [
+      'a subtask with an oversized extra key',
+      { subtasks: [{ id: 's', title: 'x', done: false, note: 'x'.repeat(100_000) }] },
     ],
     [
       'a file that links to another site',
@@ -95,6 +104,71 @@ describe('data limits', () => {
     }
   });
 
+  it('accepts 50 subtasks with the longest title the form allows', async () => {
+    const subtasks = Array.from({ length: 50 }, () => ({
+      id: crypto.randomUUID(),
+      title: 'ß'.repeat(200),
+      done: false,
+    }));
+    const { error } = await member.client.rpc('create_task_with_contacts', {
+      task_data: { ...task, subtasks },
+      contact_ids: [],
+    });
+    expect(error).toBeNull();
+  });
+
+  it('refuses oversized subtasks from a demo user who changes a task directly', async () => {
+    const own = await createTask(visitor.client, 'Grows');
+    const { error } = await visitor.client
+      .from('tasks')
+      .update({ subtasks: [{ id: 'x'.repeat(100_000), title: 'x', done: false }] })
+      .eq('id', own.id);
+    expect(error?.code).toBe('23514');
+  });
+
+  it('refuses names padded with spaces', async () => {
+    const base = { color: '#FF7A00', initials: 'VI' };
+    for (const names of [
+      { first_name: `${' '.repeat(100_000)}x`, last_name: 'Id' },
+      { first_name: 'Val', last_name: ' '.repeat(100_000) },
+    ]) {
+      const { error } = await member.client
+        .from('contacts')
+        .insert({ ...base, ...names, email: uniqueEmail('pad') });
+      expect(error?.code).toBe('23514');
+    }
+  });
+
+  it('caps the metadata of an account, also when it grows in small steps', async () => {
+    const growing = await demoUser();
+    let refused = false;
+    for (let i = 0; i < 5 && !refused; i++) {
+      const { error } = await growing.client.auth.updateUser({
+        data: { [`key${i}`]: 'x'.repeat(3000) },
+      });
+      refused = error !== null;
+    }
+    expect(refused).toBe(true);
+    const { data } = await adminClient().auth.admin.getUserById(growing.id);
+    expect(JSON.stringify(data.user?.user_metadata).length).toBeLessThan(8192);
+  });
+
+  it('refuses a long full_name, which Auth would copy into every audit row', async () => {
+    const { error } = await visitor.client.auth.updateUser({
+      data: { full_name: 'x'.repeat(101) },
+    });
+    expect(error).not.toBeNull();
+  });
+
+  it('holds the demo quota against parallel requests', async () => {
+    const quota = await demoUser();
+    await Promise.allSettled(
+      Array.from({ length: 80 }, (_, i) => createTask(quota.client, `Parallel ${i}`)),
+    );
+    const { count } = await quota.client.from('tasks').select('id', { count: 'exact', head: true });
+    expect(count).toBe(50);
+  });
+
   it('caps a demo board at 50 tasks', async () => {
     const quota = await demoUser();
     const { count } = await quota.client.from('tasks').select('id', { count: 'exact', head: true });
@@ -106,7 +180,7 @@ describe('data limits', () => {
     expect(error?.message).toContain('The demo board is full');
   });
 
-  it('caps the files of a demo board at 20 MB', async () => {
+  it('caps the files of a demo board at 3 MB', async () => {
     const quota = await demoUser();
     const files = [
       { id: 'f', name: 'big.png', data: `data:image/png;base64,${randomBase64(2_900_000)}` },
@@ -119,7 +193,19 @@ describe('data limits', () => {
       });
       refused = error?.message;
     }
-    expect(refused).toContain('20 MB of files');
+    expect(refused).toContain('3 MB of files');
+  });
+
+  it('counts the real size of demo files, not the compressed one', async () => {
+    const quota = await demoUser();
+    const files = [
+      { id: 'f', name: 'flat.png', data: `data:image/png;base64,${'A'.repeat(1_600_000)}` },
+    ];
+    const taskData = { task_data: { ...task, files }, contact_ids: [] };
+    const first = await quota.client.rpc('create_task_with_contacts', taskData);
+    const second = await quota.client.rpc('create_task_with_contacts', taskData);
+    expect(first.error).toBeNull();
+    expect(second.error?.message).toContain('3 MB of files');
   });
 
   it('refuses to turn a demo user into a permanent account before feature 9', async () => {
@@ -176,6 +262,29 @@ describe('isolation by id', () => {
       .select('contact_id')
       .eq('task_id', real.id);
     expect(data).toHaveLength(1);
+  });
+
+  it('a demo user cannot change or delete a registered contact by id', async () => {
+    // Without an account, so only the demo isolation can refuse it.
+    const { data: plain } = await member.client
+      .from('contacts')
+      .insert({
+        first_name: 'Plain',
+        last_name: 'Contact',
+        email: uniqueEmail('plain'),
+        color: '#FF7A00',
+        initials: 'PC',
+      })
+      .select()
+      .single();
+    await visitor.client.from('contacts').update({ first_name: 'Changed' }).eq('id', plain!.id);
+    await visitor.client.from('contacts').delete().eq('id', plain!.id);
+    const { data } = await adminClient()
+      .from('contacts')
+      .select('first_name')
+      .eq('id', plain!.id)
+      .single();
+    expect(data?.first_name).toBe('Plain');
   });
 
   it('a registered user cannot change or delete a demo task by id', async () => {

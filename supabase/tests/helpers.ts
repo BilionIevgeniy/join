@@ -59,6 +59,18 @@ export async function registeredUser(
   return { id: data.user.id, email, client };
 }
 
+/**
+ * A sign-up as plain HTTP: auth-js replaces the body of a 500 answer with its own message, so
+ * only the raw response shows what the server gives away.
+ */
+export function signUpRaw(email: string, data: Record<string, string>): Promise<Response> {
+  return fetch(`${settings().url}/auth/v1/signup`, {
+    method: 'POST',
+    headers: { apikey: settings().publishableKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: PASSWORD, data }),
+  });
+}
+
 /** Signs in a new anonymous (demo) user. */
 export async function demoUser(): Promise<TestUser> {
   const client = anonClient();

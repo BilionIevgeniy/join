@@ -114,14 +114,22 @@ export class AuthService {
     });
   }
 
-  /** Signs out and returns to the login page. */
+  /**
+   * Signs out on every device and returns to the login page. When the server cannot be
+   * reached, auth-js keeps the stored session, and the next person on this computer would be
+   * signed in again after a reload; so the session is then removed from this device at least.
+   * That local call reports its failed request too, after the removal: nothing to handle.
+   */
   async signOut(): Promise<void> {
     await withLoading(this.isLoading, async () => {
       try {
-        await this.supabase.auth.signOut();
+        const { error } = await this.supabase.auth.signOut();
+        if (error) await this.supabase.auth.signOut({ scope: 'local' });
         sessionStorage.removeItem(GREETING_INTRO_SESSION_KEY);
         this.clearUser();
-        this.toastService.success('You have been signed out.');
+        this.toastService.success(
+          error ? 'You have been signed out on this device.' : 'You have been signed out.',
+        );
         this.router.navigate([RoutesEnum.LOGIN]);
       } catch (err) {
         logAndNotify(this.toastService, 'signOut', err, 'Failed to sign out.');

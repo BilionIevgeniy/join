@@ -1,11 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { generateAvatarColor } from '../../src/app/core/utils/contact.utils';
+import { generateAvatarColor, generateInitials } from '../../src/app/core/utils/contact.utils';
 import {
   adminClient,
-  anonClient,
   contactOf,
   createTask,
   registeredUser,
+  signUpRaw,
   TestUser,
   uniqueEmail,
 } from './helpers';
@@ -31,6 +31,11 @@ describe('registered users', () => {
         is_demo: false,
         owner_id: null,
       });
+    });
+
+    it('makes the same initials as the app, also when one letter has two capitals', async () => {
+      const user = await registeredUser('Eve', 'ßmith');
+      expect((await contactOf(user.id))?.initials).toBe(generateInitials('Eve', 'ßmith'));
     });
 
     it('uses the same avatar palette as the app', async () => {
@@ -60,19 +65,29 @@ describe('registered users', () => {
       expect(old?.auth_user_id).toBeNull();
     });
 
-    it('refuses a sign-up without a first name or with markup in a name', async () => {
-      const noName = await anonClient().auth.signUp({
-        email: uniqueEmail('noname'),
-        password: 'Integration-test-1!',
-      });
-      const markup = await anonClient().auth.signUp({
-        email: uniqueEmail('markup'),
-        password: 'Integration-test-1!',
-        options: { data: { first_name: '<b>Eve</b>', last_name: 'X' } },
-      });
-      expect(noName.error).not.toBeNull();
-      expect(markup.error).not.toBeNull();
-    });
+    it.each([
+      ['no first name', uniqueEmail('noname'), {}, 'The name is not valid'],
+      ['markup in a name', uniqueEmail('markup'), { first_name: '<b>' }, 'The name is not valid'],
+      [
+        'an oversized name',
+        uniqueEmail('long'),
+        { first_name: 'x'.repeat(51) },
+        'The name is not valid',
+      ],
+      [
+        'an email the contacts refuse',
+        'eve@localhost',
+        { first_name: 'Eve' },
+        'The email address is not valid',
+      ],
+    ])(
+      'refuses a sign-up with %s and names no table or row',
+      async (_case, email, data, message) => {
+        const response = await signUpRaw(email, data);
+        expect(response.ok).toBe(false);
+        expect(await response.json()).toEqual({ code: 'P0001', message });
+      },
+    );
   });
 
   describe('shared data until workspaces (feature 8)', () => {
