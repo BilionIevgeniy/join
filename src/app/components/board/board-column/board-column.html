@@ -1,6 +1,6 @@
-<div class="board-column">
+<section class="board-column" [attr.aria-labelledby]="'column-' + status()">
   <div class="board-column__header">
-    <h2 class="board-column__title">{{ title() }}</h2>
+    <h2 class="board-column__title" [id]="'column-' + status()">{{ title() }}</h2>
     @if (showAddIcon()) {
       <button
         type="button"
@@ -33,4 +33,4 @@
       <p class="board-column__empty">No tasks in {{ title() }}</p>
     }
   </div>
-</div>
+</section>
