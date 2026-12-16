@@ -1,0 +1,23 @@
+name: Start the local Supabase stack
+description: >-
+  Starts Supabase in Docker with every migration and the seed, without the services JOIN does
+  not use in tests. Needs `npm ci` first. Used by the `integration` and `e2e` jobs.
+
+runs:
+  using: composite
+  steps:
+    # On a runner the database container sometimes fails with "address already in use"
+    # on its port while Docker still releases it; up to three attempts with a pause, and
+    # the holder of the ports is logged when an attempt fails.
+    - name: Start the local Supabase stack (applies every migration and the seed)
+      shell: bash
+      run: |
+        services=studio,imgproxy,mailpit,logflare,vector,supavisor,realtime,storage-api
+        for attempt in 1 2 3; do
+          npx supabase start -x "$services" && exit 0
+          echo "::warning::supabase start failed (attempt $attempt)"
+          sudo ss -ltnp | grep -E ':5432[0-9]' || true
+          npx supabase stop --no-backup || true
+          sleep 15
+        done
+        exit 1

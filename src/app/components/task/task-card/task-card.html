@@ -42,7 +42,7 @@
         <button
           class="task-card__move-btn"
           type="button"
-          aria-label="Move task to another column"
+          [attr.aria-label]="'Move ' + task().title + ' to another column'"
           (click)="toggleMoveMenu($event)"
         >
           <img src="assets/icons/choice-arrow-icon.svg" alt="" />

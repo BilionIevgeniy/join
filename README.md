@@ -13,9 +13,9 @@ JOIN started as a Developer Akademie course project and is being brought to prod
 | Frontend  | Angular 22 (standalone, zoneless, signals), TypeScript 6.0, SCSS                                                                                                        |
 | Backend   | Supabase: Postgres with row-level security, Auth, Edge Functions; schema as migrations in `supabase/`. No own server ([ADR 0001](docs/adr/0001-supabase-as-backend.md)) |
 | Rendering | Client-only single-page app ([ADR 0002](docs/adr/0002-client-only-spa.md))                                                                                              |
-| Tests     | Vitest (`ng test`); integration tests of the database against a local Supabase stack                                                                                    |
+| Tests     | Vitest (`ng test`); integration tests of the database and browser tests (Playwright) against a local Supabase stack                                                     |
 | Tooling   | ESLint (angular-eslint), Prettier, Stylelint, husky + lint-staged + commitlint                                                                                          |
-| CI/CD     | GitHub Actions: the `ci` check on every pull request; `main` deploys to Vercel ([ADR 0004](docs/adr/0004-static-host-vercel.md))                                        |
+| CI/CD     | GitHub Actions: the checks `ci`, `integration` and `e2e` on every pull request; `main` deploys to Vercel ([ADR 0004](docs/adr/0004-static-host-vercel.md))              |
 
 ## Getting started
 
@@ -102,8 +102,11 @@ A new project (like `join-dev`) needs none of this: `db push` runs every migrati
 | `npm run db:lint`                 | Supabase advisors (security, performance) and plpgsql lint, local stack      |
 | `npm run test:db`                 | pgTAP tests of default privileges and scheduled jobs, local stack            |
 | `npm run test:integration`        | Database and Edge Function tests against the local stack                     |
+| `npm run test:e2e`                | User journeys in a browser (Playwright, desktop and mobile), local stack     |
 
-Every pull request runs `format:check`, `lint`, `lint:styles`, `typecheck`, `test` and `build` as the required check `ci`, and the database checks (migrations from scratch, types in sync, `db:lint`, `test:db`, `test:integration`) as `integration`. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
+The browser tests need Chromium once: `npx playwright install chromium` (again after a Playwright update). They build and serve the app on port 4300 themselves. `npx playwright show-report` opens the last report, with a trace of each failed test. Every run leaves its test users in the local database; `npm run db:reset` clears them.
+
+Every pull request runs three required checks: `ci` (`format:check`, `lint`, `lint:styles`, `typecheck`, `test`, `build`), `integration` (migrations from scratch, types in sync, `db:lint`, `test:db`, `test:integration`) and `e2e` (the browser tests). Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## Documentation
 

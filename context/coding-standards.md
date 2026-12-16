@@ -96,7 +96,11 @@ Enforced by ESLint from feature 2 (`max-lines`, `max-lines-per-function`, `compl
 - Guards and resolvers: `TestBed.runInInjectionContext`
 - Database, what the API cannot show (`npm run test:db`, pgTAP in `supabase/tests/database/`): default privileges, cron jobs, states only an old row can have
 - Database (`npm run test:integration`): every RLS policy, RPC and Storage policy that guards user data has a test against the local Supabase with a second user/workspace
-- End-to-end (`npm run test:e2e`, Playwright): the journeys of every page and route a feature changes, against the local Supabase
+- End-to-end (`npm run test:e2e`, Playwright, `e2e/*.spec.ts`, helpers in `e2e/support/`): the journeys of every page and route a feature changes, on desktop and mobile, against the local Supabase
+  - Each test signs up its own user and looks for its own rows by a unique text; it never counts rows (the board is shared). The demo only where the demo is the subject (30 sessions per hour)
+  - Locators by role and label; a control without an accessible name gets one in the app, not a `data-testid` in the test
+  - Before the first `fill` in a form, `waitForForm`: Angular writes the initial values a moment after the form appears
+  - No fixed sleeps and no retries: a write goes through `waitForWrite` and is proven by a reload. Before a test says that a row is gone, it waits for another row of the same list
 - Coverage threshold in CI from feature 7; never delete or skip a test to get green
 
 ## Code quality

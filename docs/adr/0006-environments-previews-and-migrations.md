@@ -21,7 +21,7 @@ For the preview credentials:
 
 ## Decision
 
-Migrations: option 1 (the owner's choice). The `migrate (dev)` and `migrate (production)` jobs run `supabase db push` and deploy the Edge Functions on `main` after `ci` and `integration` are green; `deploy` waits for `migrate (production)`, so a new app never meets an old schema. Each project's ref and the access token live in its own GitHub environment (`dev`, `production`); with the token alone the CLI connects through a temporary login role (Supabase CLI 3), so no database password is stored anywhere.
+Migrations: option 1 (the owner's choice). The `migrate (dev)` and `migrate (production)` jobs run `supabase db push` and deploy the Edge Functions on `main` after all required checks are green; `deploy` waits for `migrate (production)`, so a new app never meets an old schema. Each project's ref and the access token live in its own GitHub environment (`dev`, `production`); with the token alone the CLI connects through a temporary login role (Supabase CLI 3), so no database password is stored anywhere.
 
 Previews: option 1. The `preview` job deploys the build of `ci` with `vercel deploy --prebuilt` (no `--prod`) and a `config.json` with `environment: preview` and the `dev` project, and posts the URL on the pull request.
 

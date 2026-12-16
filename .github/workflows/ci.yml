@@ -74,20 +74,7 @@ jobs:
 
       - run: npm ci
 
-      # On a runner the database container sometimes fails with "address already in use"
-      # on its port while Docker still releases it; up to three attempts with a pause, and
-      # the holder of the ports is logged when an attempt fails.
-      - name: Start the local Supabase stack (applies every migration and the seed)
-        run: |
-          services=studio,imgproxy,mailpit,logflare,vector,supavisor,realtime,storage-api
-          for attempt in 1 2 3; do
-            npx supabase start -x "$services" && exit 0
-            echo "::warning::supabase start failed (attempt $attempt)"
-            sudo ss -ltnp | grep -E ':5432[0-9]' || true
-            npx supabase stop --no-backup || true
-            sleep 15
-          done
-          exit 1
+      - uses: ./.github/actions/start-supabase
 
       - name: Generated types match the schema
         run: |
@@ -99,6 +86,37 @@ jobs:
       # integration tests, which leave rows behind.
       - run: npm run test:db
       - run: npm run test:integration
+
+  # The user journeys in a browser (Playwright, desktop and mobile) against a local stack. The
+  # app is the production build with the local config.json, served by `ng serve`. No secrets.
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - uses: ./.github/actions/start-supabase
+      - run: npm run test:e2e
+
+      # The report holds the trace of each failed journey: every step, the DOM and the network.
+      - name: Keep the report of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
 
   # Each pull request gets its own Vercel preview of the ci build, talking to the hosted
   # `dev` Supabase project (never production). Its secrets live in the GitHub environment
@@ -164,12 +182,12 @@ jobs:
           PREVIEW_URL: ${{ steps.deploy.outputs.url }}
 
   # Applies new migrations and deploys the Edge Functions on main: first to `dev`, then to
-  # production, and only after both checks passed. The app deploy waits for production, so
+  # production, and only after all three checks passed. The app deploy waits for production, so
   # a new app never meets an old schema. Each project's credentials live in its own GitHub
   # environment (`dev`, `production`); only main may use them.
   migrate-dev:
     name: migrate (dev)
-    needs: [ci, integration]
+    needs: [ci, integration, e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/migrate.yml
     with:
