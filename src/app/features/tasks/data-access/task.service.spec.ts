@@ -133,7 +133,10 @@ describe('TaskService saving', () => {
         { provide: SUPABASE, useValue: { from: () => ({ select }), rpc } },
         { provide: ToastService, useValue: toast },
         { provide: AuthService, useValue: { authUserId: signal('anna') } },
-        { provide: ContactService, useValue: { contacts: signal([emil]) } },
+        {
+          provide: ContactService,
+          useValue: { contactsById: signal({ c1: emil }), deletedContactIds: signal(new Set()) },
+        },
       ],
     });
     service = TestBed.inject(TaskService);

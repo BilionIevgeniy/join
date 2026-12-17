@@ -39,6 +39,14 @@ export class ContactService {
     source: this.authService.authUserId,
     computation: () => ({}),
   });
+  /**
+   * Contacts deleted in this tab, keyed by the user like the list. Tasks keep a copy of their
+   * assignees; with this they drop a deleted one at once, without reloading the board.
+   */
+  private deletedIds = linkedSignal<string | null, ReadonlySet<string>>({
+    source: this.authService.authUserId,
+    computation: () => new Set(),
+  });
   /** True while the contacts load; MainLayout shows its loader instead of the page. */
   isLoading = signal(false);
   /** True while a contact is created, changed or deleted; the page and its form stay. */
@@ -46,6 +54,9 @@ export class ContactService {
 
   // ─── COMPUTED ─────────────────────────────────────────────
   contacts = computed(() => Object.values(this.contactsMap()));
+  /** The loaded contacts by id. */
+  contactsById = this.contactsMap.asReadonly();
+  deletedContactIds = this.deletedIds.asReadonly();
   sortedContacts = computed(() =>
     [...this.contacts()].sort((a, b) => a.first_name.localeCompare(b.first_name)),
   );
@@ -136,6 +147,7 @@ export class ContactService {
         if (!this.isCurrentUser(userId)) return false;
 
         this.removeOne(contact.id);
+        this.deletedIds.update((ids) => new Set(ids).add(contact.id));
         this.toastService.success('Contact deleted successfully.');
         return true;
       } catch (err) {

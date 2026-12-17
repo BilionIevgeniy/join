@@ -15,7 +15,9 @@ import { Task, TaskStatus, CreateTaskDto, UpdateTaskDto, Subtask } from '../doma
 import { normalizeTask, TaskRow, toJson } from './task-row';
 import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { withLoading } from '@shared/util/with-loading';
-import { ContactService, saveErrorMessage } from '@features/contacts';
+import { ContactService } from '@features/contacts';
+import { withCurrentAssignees } from '../domain/current-assignees';
+import { taskSaveErrorMessage } from '../domain/task-save-error-message';
 import { toMapById } from '@shared/util/to-map-by-id';
 
 // Selects a task row together with its assigned contacts via the task_contacts join table.
@@ -49,8 +51,14 @@ export class TaskService {
   isSaving = signal(false);
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  // Array of all tasks — for search and general operations
-  tasks = computed(() => Object.values(this.tasksMap()));
+  /** All tasks, with their assignees as the contact list knows them now. */
+  tasks = computed(() => {
+    const contactsById = this.contactService.contactsById();
+    const deletedIds = this.contactService.deletedContactIds();
+    return Object.values(this.tasksMap()).map((task) =>
+      withCurrentAssignees(task, contactsById, deletedIds),
+    );
+  });
 
   // Board columns — template just reads these signals
   todoTasks = computed(() => this.filterByStatus('todo'));
@@ -110,7 +118,7 @@ export class TaskService {
           'Task created successfully.',
         );
       } catch (err) {
-        const message = saveErrorMessage(err, 'Failed to create task.');
+        const message = taskSaveErrorMessage(err, 'Failed to create task.');
         this.reportFailure(userId, 'addTask', err, message);
         return null;
       }
@@ -137,7 +145,7 @@ export class TaskService {
           'Task updated successfully.',
         );
       } catch (err) {
-        const message = saveErrorMessage(err, 'Failed to update task.');
+        const message = taskSaveErrorMessage(err, 'Failed to update task.');
         this.reportFailure(userId, 'updateTask', err, message);
         return null;
       }
@@ -292,9 +300,9 @@ export class TaskService {
 
   /** The saved task from the RPC's row, with the assignees the user picked from the loaded contacts. */
   private fromSavedRow(row: TaskRow, contactIds: string[]): Task {
-    const contacts = this.contactService.contacts();
+    const contactsById = this.contactService.contactsById();
     const assigned = contactIds
-      .map((id) => contacts.find((contact) => contact.id === id))
+      .map((id) => contactsById[id])
       .filter((contact) => contact !== undefined)
       .map((contact) => ({ contact }));
     return normalizeTask({ ...row, assigned_contacts: assigned });
