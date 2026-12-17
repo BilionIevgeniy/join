@@ -216,10 +216,6 @@ export class TaskForm implements OnInit {
     this.searchQuery.set(query);
   }
 
-  toggleDropdown(): void {
-    this.isDropdownOpen.update((v) => !v);
-  }
-
   openDropdown(): void {
     this.isDropdownOpen.set(true);
   }
