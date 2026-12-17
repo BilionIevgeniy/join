@@ -3,7 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
 import { SUPABASE } from '@core/supabase/supabase-client';
-import { CurrentUser } from '@core/models/current-user.model';
+import { CurrentUser } from '../domain/current-user.model';
 import { AuthService } from './auth.service';
 import { ToastService } from '@shared/ui/toast/toast.service';
 

@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { AuthService } from '@app/core/services/auth.service';
+import { AuthService } from '../../data-access/auth.service';
 import {
   EMAIL_VALIDATORS,
   PASSWORD_VALIDATORS,
@@ -9,16 +9,16 @@ import {
 } from '@shared/util/form-validators';
 import { Button } from '@shared/ui/button/button';
 
-/** Login — email/password sign-in form, plus a no-credentials guest login. */
+/** LoginPage — email/password sign-in form, plus a no-credentials guest login. */
 @Component({
-  selector: 'app-login',
+  selector: 'app-login-page',
   imports: [ReactiveFormsModule, Button],
-  templateUrl: './login.html',
+  templateUrl: './login-page.html',
   // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './login.scss',
+  styleUrl: './login-page.scss',
 })
-export class Login {
+export class LoginPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);

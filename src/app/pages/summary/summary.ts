@@ -1,6 +1,6 @@
 import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService } from '@core/services/auth.service';
+import { AuthService } from '@features/auth';
 import { TaskService } from '@core/services/task.service';
 import { RoutesEnum } from '@core/navigation/route-paths';
 import { Summary as SummaryComponent } from '@components/summary/summary';

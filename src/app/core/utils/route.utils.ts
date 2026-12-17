@@ -1,4 +1,4 @@
-import { AuthService } from '@core/services/auth.service';
+import { AuthService } from '@features/auth';
 import { RoutesEnum } from '@core/navigation/route-paths';
 
 /**

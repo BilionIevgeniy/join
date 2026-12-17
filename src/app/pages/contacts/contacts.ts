@@ -6,7 +6,7 @@ import { ModalService } from '@shared/ui/modal/modal.service';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { Button } from '@shared/ui/button/button';
 import { ContactModal } from '@app/components/contact/contact-modal/contact-modal';
-import { AuthService } from '@core/services/auth.service';
+import { AuthService } from '@features/auth';
 import { canDeleteContact, canEditContact } from '@core/utils/contact.utils';
 
 /** Contacts — page listing all contacts grouped alphabetically, with add/edit/delete via modal. */

@@ -9,7 +9,7 @@
  */
 import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
 import { SUPABASE } from '@core/supabase/supabase-client';
-import { AuthService } from './auth.service';
+import { AuthService } from '@features/auth';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import {
   Task,

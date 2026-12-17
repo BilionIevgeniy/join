@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Avatar } from '@shared/ui/avatar/avatar';
-import { AuthService } from '@core/services/auth.service';
+import { AuthService } from '@features/auth';
 
 /** Header — top bar with the user avatar and its account/logout dropdown menu. */
 @Component({

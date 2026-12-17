@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { RoutesEnum } from '@core/navigation/route-paths';
-import { authGuard } from './core/guards/auth.guard';
-import { guestGuard } from './core/guards/guest.guard';
+import { authGuard, guestGuard } from '@features/auth';
 
 export const routes: Routes = [
   // ─── AUTH ROUTES (no sidebar) ─────────────────────────────
@@ -12,12 +11,14 @@ export const routes: Routes = [
       {
         path: RoutesEnum.LOGIN,
         canActivate: [guestGuard],
-        loadComponent: () => import('./pages/auth/login/login').then((m) => m.Login),
+        loadComponent: () =>
+          import('./features/auth/pages/login/login-page').then((m) => m.LoginPage),
       },
       {
         path: RoutesEnum.SIGNUP,
         canActivate: [guestGuard],
-        loadComponent: () => import('./pages/auth/signup/signup').then((m) => m.Signup),
+        loadComponent: () =>
+          import('./features/auth/pages/signup/signup-page').then((m) => m.SignupPage),
       },
       { path: '', redirectTo: RoutesEnum.LOGIN, pathMatch: 'full' },
     ],

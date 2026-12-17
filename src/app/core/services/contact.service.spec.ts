@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SUPABASE } from '@core/supabase/supabase-client';
-import { AuthService } from './auth.service';
+import { AuthService } from '@features/auth';
 import { ContactService } from './contact.service';
 
 // The service lives as long as the tab; its data must not outlive the user it was loaded for.

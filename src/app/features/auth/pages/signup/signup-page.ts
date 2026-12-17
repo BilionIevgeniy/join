@@ -8,7 +8,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AuthService } from '@core/services/auth.service';
+import { AuthService } from '../../data-access/auth.service';
 import {
   EMAIL_VALIDATORS,
   NAME_VALIDATORS,
@@ -32,14 +32,14 @@ function passwordsMatchValidator(control: AbstractControl): ValidationErrors | n
 
 /** Signup — account creation form (name, email, password, privacy policy consent). */
 @Component({
-  selector: 'app-signup',
+  selector: 'app-signup-page',
   imports: [ReactiveFormsModule, RouterLink, Button, CheckboxButton, BackButton],
-  templateUrl: './signup.html',
+  templateUrl: './signup-page.html',
   // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './signup.scss',
+  styleUrl: './signup-page.scss',
 })
-export class Signup {
+export class SignupPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);

@@ -1,5 +1,5 @@
 import { Component, OnInit, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
-import { GREETING_INTRO_SESSION_KEY } from '@core/models/session-keys';
+import { GREETING_INTRO_SESSION_KEY } from '@features/auth';
 import { SummaryTile } from './summary-tile/summary-tile';
 import { SummaryDeadlineTile } from './summary-deadline-tile/summary-deadline-tile';
 
