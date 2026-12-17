@@ -268,3 +268,15 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' "$PRODUCTION_URL/chunk-does-not-exist.js")
           test "$code" = "404" || { echo "a missing chunk returned $code, expected 404"; exit 1; }
           curl -fsSI "$PRODUCTION_URL/config.json" | grep -i '^cache-control: no-cache'
+          # The security headers of scripts/prepare-vercel-output.mjs (keep both lists equal).
+          headers=$(curl -fsSI "$PRODUCTION_URL/board")
+          for expected in \
+            "content-security-policy: frame-ancestors 'none'" \
+            'x-frame-options: DENY' \
+            'x-content-type-options: nosniff' \
+            'referrer-policy: strict-origin-when-cross-origin' \
+            'permissions-policy: camera=(), microphone=(), geolocation=(), payment=()' \
+            'cross-origin-opener-policy: same-origin' \
+            'strict-transport-security: max-age='; do
+            grep -qiF "$expected" <<<"$headers" || { echo "missing header: $expected"; exit 1; }
+          done
