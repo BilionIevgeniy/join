@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { saveErrorMessage } from './save-error.utils';
+import { saveErrorMessage } from './save-error-message';
 
 describe('saveErrorMessage', () => {
   it.each(['The demo board is full (3 MB of files)', 'The demo board is full (50 tasks)'])(

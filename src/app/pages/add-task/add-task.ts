@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { TaskService } from '@core/services/task.service';
-import { ContactService } from '@core/services/contact.service';
+import { ContactService } from '@features/contacts';
 import { ALL_TASK_STATUSES, CreateTaskDto, TaskStatus } from '@core/models/task.model';
 import { AddTaskComponent } from '@components/add-task/add-task';
 

@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { TaskService } from '@core/services/task.service';
-import { ContactService } from '@core/services/contact.service';
+import { ContactService } from '@features/contacts';
 import { ModalService } from '@shared/ui/modal/modal.service';
 import {
   BoardColumnConfig,

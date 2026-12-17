@@ -1,24 +1,24 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ContactService } from '@core/services/contact.service';
-import { Contact, ContactMode, CreateContactDto } from '@core/models/contact.model';
+import { ContactService } from '../data-access/contact.service';
+import { Contact, ContactMode, CreateContactDto } from '../domain/contact.model';
 import { ModalService } from '@shared/ui/modal/modal.service';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { Button } from '@shared/ui/button/button';
-import { ContactModal } from '@app/components/contact/contact-modal/contact-modal';
+import { ContactModal } from '../ui/contact-modal/contact-modal';
 import { AuthService } from '@features/auth';
-import { canDeleteContact, canEditContact } from '@core/utils/contact.utils';
+import { canDeleteContact, canEditContact } from '../domain/contact-permissions';
 
-/** Contacts — page listing all contacts grouped alphabetically, with add/edit/delete via modal. */
+/** ContactsPage — page listing all contacts grouped alphabetically, with add/edit/delete via modal. */
 @Component({
-  selector: 'app-contacts',
+  selector: 'app-contacts-page',
   imports: [CommonModule, Avatar, Button],
-  templateUrl: './contacts.html',
+  templateUrl: './contacts-page.html',
   // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './contacts.scss',
+  styleUrl: './contacts-page.scss',
 })
-export class Contacts {
+export class ContactsPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private contactService = inject(ContactService);
   private modalService = inject(ModalService);

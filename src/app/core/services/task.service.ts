@@ -22,7 +22,7 @@ import {
 } from '@core/models/task.model';
 import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { withLoading } from '@shared/util/with-loading';
-import { saveErrorMessage } from '../utils/save-error.utils';
+import { saveErrorMessage } from '@features/contacts';
 import { toMapById } from '@shared/util/to-map-by-id';
 
 // Selects a task row together with its assigned contacts via the task_contacts join table.

@@ -18,7 +18,7 @@ import {
   Validators,
 } from '@angular/forms';
 
-import { Contact } from '@core/models/contact.model';
+import { Contact } from '@features/contacts';
 import {
   Task,
   TaskPriority,

@@ -1,4 +1,4 @@
-import { Contact } from './contact.model';
+import { Contact } from '@features/contacts';
 import { Database, Json } from '@core/supabase/database.types';
 
 // ============================================================

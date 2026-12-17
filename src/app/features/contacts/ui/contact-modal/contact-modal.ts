@@ -1,6 +1,6 @@
 import { Component, input, output, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, FormGroup, FormControl, Validators } from '@angular/forms';
-import { Contact, ContactMode, CreateContactDto } from '@core/models/contact.model';
+import { Contact, ContactMode, CreateContactDto } from '../../domain/contact.model';
 import { EMAIL_VALIDATORS, NAME_VALIDATORS } from '@shared/util/form-validators';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { Button } from '@shared/ui/button/button';

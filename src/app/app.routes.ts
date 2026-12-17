@@ -50,7 +50,8 @@ export const routes: Routes = [
       {
         path: RoutesEnum.CONTACTS,
         canActivate: [authGuard],
-        loadComponent: () => import('./pages/contacts/contacts').then((m) => m.Contacts),
+        loadComponent: () =>
+          import('./features/contacts/pages/contacts-page').then((m) => m.ContactsPage),
       },
 
       // Public — accessible without authentication
