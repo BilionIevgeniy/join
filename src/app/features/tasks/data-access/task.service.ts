@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- feature 6 splits this service into TasksStore and TaskRepository (context/features/plan/6.stores-repositories-data-contract.md) */
 /**
  * TaskService — CRUD over Supabase `tasks` table.
  *
@@ -169,7 +170,8 @@ export class TaskService {
   moveTask(id: string, newStatus: TaskStatus): Promise<WriteOutcome> {
     return this.applyOptimisticUpdate(
       id,
-      (task) => ({ ...task, status: newStatus }),
+      'status',
+      newStatus,
       () => this.supabase.from('tasks').update({ status: newStatus }).eq('id', id).select('id'),
       'moveTask',
       'Failed to move task.',
@@ -180,7 +182,8 @@ export class TaskService {
   updateSubtasks(id: string, subtasks: Subtask[]): Promise<WriteOutcome> {
     return this.applyOptimisticUpdate(
       id,
-      (task) => ({ ...task, subtasks }),
+      'subtasks',
+      subtasks,
       () =>
         this.supabase
           .from('tasks')
@@ -221,38 +224,57 @@ export class TaskService {
    * (status, subtasks) that don't need the full create/update RPC round-trip.
    * A write that changed no row means someone else deleted the task: it leaves the board with
    * a message instead of a false success. A task the user deleted meanwhile is never brought
-   * back by a rollback, and gets no message.
-   * @param updater - derives the new local task from the existing one
+   * back by a rollback, and gets no message. A rollback takes back only this write's field, and
+   * only while it still holds this write's value: a later move or toggle that worked stays.
+   * @param field - the one field this write changes
+   * @param value - its new value
    * @param persist - performs the actual write and returns the ids of the changed rows
    * @param operation - short label used in the console error log
    * @param userMessage - shown via a toast if `persist` fails
    */
-  private async applyOptimisticUpdate(
+  private async applyOptimisticUpdate<K extends 'status' | 'subtasks'>(
     id: string,
-    updater: (task: Task) => Task,
+    field: K,
+    value: Task[K],
     persist: () => PromiseLike<{ data: unknown[] | null; error: unknown }>,
     operation: string,
     userMessage: string,
   ): Promise<WriteOutcome> {
     const existing = this.tasksMap()[id];
     if (!existing) return 'gone';
+    const previous = existing[field];
     const userId = this.authService.authUserId();
-    this.setOne(updater(existing));
+    this.setOne({ ...existing, [field]: value });
     try {
       const { data, error } = await persist();
       if (error) throw error;
       if (data?.length) return 'ok';
-      if (this.isCurrentUser(userId) && this.hasTask(id)) {
-        this.removeOne(id);
-        this.toast.error(TASK_GONE_MESSAGE);
-      }
+      if (this.isCurrentUser(userId)) this.dropGoneTask(id);
       return 'gone';
     } catch (err) {
       if (!this.isCurrentUser(userId) || !this.hasTask(id)) return 'failed';
-      this.setOne(existing);
+      this.rollBackField(id, field, value, previous);
       logAndNotify(this.toast, operation, err, userMessage);
       return 'failed';
     }
+  }
+
+  /** A write that changed no row: someone else deleted the task. A task already gone stays quiet. */
+  private dropGoneTask(id: string): void {
+    if (!this.hasTask(id)) return;
+    this.removeOne(id);
+    this.toast.error(TASK_GONE_MESSAGE);
+  }
+
+  /** Puts back one field, unless a later write has changed it since: that one worked. */
+  private rollBackField<K extends 'status' | 'subtasks'>(
+    id: string,
+    field: K,
+    written: Task[K],
+    previous: Task[K],
+  ): void {
+    const current = this.tasksMap()[id];
+    if (current?.[field] === written) this.setOne({ ...current, [field]: previous });
   }
 
   /** Whether the user who started a request is still signed in; a late answer is dropped. */

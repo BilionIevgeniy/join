@@ -244,6 +244,32 @@ describe('TaskService quick changes', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
+  it('takes back only the failed field, and keeps a later change that worked', async () => {
+    const move = service.moveTask('t1', 'done');
+    const failMove = answerUpdate;
+    const toggle = service.updateSubtasks('t1', [{ id: 's1', title: 'Write', done: true }]);
+    answerUpdate({ data: [{ id: 't1' }], error: null });
+    await toggle;
+    failMove({ data: null, error: new Error('offline') });
+    await move;
+
+    const [task] = service.tasks();
+    expect(task.status).toBe('todo');
+    expect(task.subtasks).toEqual([{ id: 's1', title: 'Write', done: true }]);
+  });
+
+  it('keeps a later move of the same task when an earlier one fails', async () => {
+    const first = service.moveTask('t1', 'done');
+    const failFirst = answerUpdate;
+    const second = service.moveTask('t1', 'inProgress');
+    answerUpdate({ data: [{ id: 't1' }], error: null });
+    await second;
+    failFirst({ data: null, error: new Error('offline') });
+    await first;
+
+    expect(service.tasks()[0].status).toBe('inProgress');
+  });
+
   it('counts a task that someone else deleted first as deleted', async () => {
     const remove = service.deleteTask('t1');
     answerDelete({ data: [], error: null });
