@@ -1,31 +1,35 @@
-<div class="auth-layout-wrapper">
-  <div class="auth-layout" [class.auth-layout--animating]="animating()">
-    <img
-      class="auth-layout__logo"
-      [class.auth-layout__logo--animating]="animating()"
-      src="assets/img/join-logo-dark.svg"
-      alt="Join Logo"
-    />
+<div class="public-layout-wrapper">
+  <div class="public-layout" [class.public-layout--animating]="animating()">
+    <a
+      class="public-layout__logo"
+      [class.public-layout__logo--animating]="animating()"
+      routerLink="/"
+      aria-label="Join, to the start page"
+    >
+      <img class="public-layout__logo-image" src="assets/img/join-logo-dark.svg" alt="" />
+    </a>
 
-    <div class="auth-layout__top-bar">
-      @if (!hideSignupHint()) {
+    <header class="public-layout__top-bar">
+      @if (page() === 'login') {
         <app-signup-hint />
       }
-    </div>
+    </header>
 
-    <div class="auth-layout__content">
+    <main class="public-layout__content" [class.public-layout__content--text]="page() === 'text'">
       <router-outlet />
-    </div>
+    </main>
 
-    @if (!hideSignupHint()) {
-      <div class="auth-layout__mobile-signup-hint">
+    @if (page() === 'login') {
+      <div class="public-layout__mobile-signup-hint">
         <app-signup-hint />
       </div>
     }
 
-    <footer class="auth-layout__footer">
-      <a class="auth-layout__footer-link" routerLink="/privacy-policy">Privacy Policy</a>
-      <a class="auth-layout__footer-link" routerLink="/legal-notice">Legal Notice</a>
+    <footer class="public-layout__footer">
+      <nav class="public-layout__footer-nav" aria-label="Legal information">
+        <a class="public-layout__footer-link" routerLink="/privacy-policy">Privacy Policy</a>
+        <a class="public-layout__footer-link" routerLink="/legal-notice">Legal Notice</a>
+      </nav>
     </footer>
   </div>
 </div>

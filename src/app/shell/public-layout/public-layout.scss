@@ -26,13 +26,13 @@
   }
 }
 
-.auth-layout-wrapper {
+.public-layout-wrapper {
   width: 100%;
   min-height: 100vh;
   background: #f6f7f8;
 }
 
-.auth-layout {
+.public-layout {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -50,6 +50,12 @@
     width: 100px;
     height: 120px;
 
+    &-image {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
     &--animating {
       position: absolute;
       animation: logo-center-to-corner-desktop 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
@@ -64,10 +70,10 @@
   }
 
   &--animating {
-    .auth-layout__top-bar,
-    .auth-layout__content,
-    .auth-layout__footer,
-    .auth-layout__mobile-signup-hint {
+    .public-layout__top-bar,
+    .public-layout__content,
+    .public-layout__footer,
+    .public-layout__mobile-signup-hint {
       pointer-events: none;
       opacity: 0;
       animation: none;
@@ -91,15 +97,25 @@
     padding: 24px 40px;
   }
 
+  // Help and the legal pages: a long text starts at the top, beside the logo and not under it.
+  &__content--text {
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 0 40px 24px 146px;
+  }
+
   &__mobile-signup-hint {
     display: none;
   }
 
   &__footer {
+    padding: 38px 40px;
+  }
+
+  &__footer-nav {
     display: flex;
     gap: 24px;
     justify-content: center;
-    padding: 38px 40px;
   }
 
   &__footer-link {
@@ -116,17 +132,21 @@
 
   // ─── Tablet / small desktop ────────────────────────────────
   @media (max-width: 1024px) {
-    .auth-layout__logo {
+    .public-layout__logo {
       top: 24px;
       left: 24px;
       width: 64px;
       height: 77px;
     }
+
+    .public-layout__content--text {
+      padding-left: 88px;
+    }
   }
 
   // ─── Mobile ───────────────────────────────────────────────
   @media (max-width: 768px) {
-    .auth-layout__logo {
+    .public-layout__logo {
       top: 24px;
       left: 24px;
       width: 64px;
@@ -151,27 +171,32 @@
       }
     }
 
-    .auth-layout__logo--animating {
+    .public-layout__logo--animating {
       animation-name: logo-center-to-corner-mobile;
     }
 
-    .auth-layout__top-bar {
+    .public-layout__top-bar {
       display: none;
     }
 
-    .auth-layout__content {
+    .public-layout__content {
       align-items: center;
       justify-content: center;
       padding: 105px 20px 0;
     }
 
-    .auth-layout__mobile-signup-hint {
+    .public-layout__content--text {
+      align-items: flex-start;
+      padding: 105px 0 0;
+    }
+
+    .public-layout__mobile-signup-hint {
       display: flex;
       justify-content: center;
       padding: 0 20px 16px;
     }
 
-    .auth-layout__footer {
+    .public-layout__footer {
       padding: 16px 20px;
     }
   }

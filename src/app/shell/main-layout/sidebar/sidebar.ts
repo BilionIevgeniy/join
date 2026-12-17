@@ -1,10 +1,9 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NavItem } from './nav-item';
 import { RoutesEnum } from '@core/navigation/route-paths';
-import { AuthService } from '@features/auth';
 
-/** Sidebar — primary navigation, shown only when a user is logged in. */
+/** Sidebar — primary navigation of the signed-in pages. */
 @Component({
   selector: 'app-sidebar',
   imports: [RouterLink, RouterLinkActive],
@@ -14,10 +13,6 @@ import { AuthService } from '@features/auth';
   styleUrl: './sidebar.scss',
 })
 export class Sidebar {
-  private authService = inject(AuthService);
-
-  isLoggedIn = this.authService.isLoggedIn;
-
   navItems: NavItem[] = [
     {
       label: 'Summary',

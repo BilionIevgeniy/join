@@ -3,7 +3,7 @@ import { RoutesEnum } from '@core/navigation/route-paths';
 import { authGuard, guestGuard } from '@features/auth';
 
 export const routes: Routes = [
-  // ─── AUTH ROUTES (no sidebar) ─────────────────────────────
+  // ─── PUBLIC PAGES (no sidebar, no data loads) ─────────────
   {
     path: '',
     loadComponent: () => import('./shell/public-layout/public-layout').then((m) => m.PublicLayout),
@@ -20,18 +20,34 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/auth/pages/signup/signup-page').then((m) => m.SignupPage),
       },
+      {
+        path: RoutesEnum.PRIVACY_POLICY,
+        loadComponent: () =>
+          import('./features/legal/pages/privacy-policy/privacy-policy-page').then(
+            (m) => m.PrivacyPolicyPage,
+          ),
+      },
+      {
+        path: RoutesEnum.LEGAL_NOTICE,
+        loadComponent: () =>
+          import('./features/legal/pages/legal-notice/legal-notice-page').then(
+            (m) => m.LegalNoticePage,
+          ),
+      },
+      {
+        path: RoutesEnum.HELP,
+        loadComponent: () =>
+          import('./features/legal/pages/help/help-page').then((m) => m.HelpPage),
+      },
       { path: '', redirectTo: RoutesEnum.LOGIN, pathMatch: 'full' },
     ],
   },
 
-  // ─── MAIN LAYOUT ROUTES (with sidebar) ────────────────────
-  // Public pages (privacy, legal, help) — accessible by everyone
-  // Protected pages (summary, board, contacts, add-task) — auth guard added later
+  // ─── SIGNED-IN PAGES (sidebar, header, data loads) ────────
   {
     path: '',
     loadComponent: () => import('./shell/main-layout/main-layout').then((m) => m.MainLayout),
     children: [
-      // Protected — canActivate: [authGuard] added later
       {
         path: RoutesEnum.SUMMARY,
         canActivate: [authGuard],
@@ -54,27 +70,6 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () =>
           import('./features/contacts/pages/contacts-page').then((m) => m.ContactsPage),
-      },
-
-      // Public — accessible without authentication
-      {
-        path: RoutesEnum.PRIVACY_POLICY,
-        loadComponent: () =>
-          import('./features/legal/pages/privacy-policy/privacy-policy-page').then(
-            (m) => m.PrivacyPolicyPage,
-          ),
-      },
-      {
-        path: RoutesEnum.LEGAL_NOTICE,
-        loadComponent: () =>
-          import('./features/legal/pages/legal-notice/legal-notice-page').then(
-            (m) => m.LegalNoticePage,
-          ),
-      },
-      {
-        path: RoutesEnum.HELP,
-        loadComponent: () =>
-          import('./features/legal/pages/help/help-page').then((m) => m.HelpPage),
       },
 
       { path: '', redirectTo: RoutesEnum.SUMMARY, pathMatch: 'full' },

@@ -1,6 +1,4 @@
-import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
-import { AuthService } from '@features/auth';
-import { loggedInAwareBackRoute } from '@core/utils/route.utils';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { BackButton } from '@shared/ui/back-button/back-button';
 
 /** Static legal-notice page, reachable both from the auth flow and from within the logged-in app. */
@@ -12,8 +10,4 @@ import { BackButton } from '@shared/ui/back-button/back-button';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './legal-notice-page.scss',
 })
-export class LegalNoticePage {
-  private authService = inject(AuthService);
-
-  backRoute = computed(() => loggedInAwareBackRoute(this.authService));
-}
+export class LegalNoticePage {}

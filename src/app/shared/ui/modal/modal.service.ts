@@ -136,6 +136,9 @@ export class ModalService {
 
   private componentRef: ComponentRef<unknown> | null = null;
 
+  /** Runs while the close animation plays. */
+  private closeTimer: ReturnType<typeof setTimeout> | undefined;
+
   /** Ref to the reactive sync effect — destroyed on close or when a new modal opens. */
   private syncEffectRef: EffectRef | null = null;
 
@@ -194,12 +197,19 @@ export class ModalService {
     if (!this.isOpen() || this.isClosing()) return;
     this.isClosing.set(true);
 
-    setTimeout(() => {
-      this.destroyCurrent();
-      this.isOpen.set(false);
-      this.isClosing.set(false);
-      this.unlockScroll();
-    }, CLOSE_ANIMATION_MS);
+    this.closeTimer = setTimeout(() => this.dismiss(), CLOSE_ANIMATION_MS);
+  }
+
+  /**
+   * Removes the modal at once, without the animation. MainLayout calls it when it is destroyed:
+   * this service outlives the shell that shows the modal, so the page would stay locked behind
+   * an invisible dialog.
+   */
+  dismiss(): void {
+    this.destroyCurrent();
+    this.isOpen.set(false);
+    this.isClosing.set(false);
+    this.unlockScroll();
   }
 
   // ─── PRIVATE ──────────────────────────────────────────────
@@ -243,6 +253,7 @@ export class ModalService {
 
   /** Destroys the current component, its sync effect, and clears all references. */
   private destroyCurrent(): void {
+    clearTimeout(this.closeTimer);
     this.syncEffectRef?.destroy();
     this.syncEffectRef = null;
     this.componentRef?.destroy();

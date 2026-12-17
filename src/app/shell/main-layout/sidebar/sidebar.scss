@@ -104,13 +104,6 @@
       background: var(--hover-color);
     }
   }
-
-  // Aktiver Link — gleicher Stil wie Navigation Links
-  .footer-link--active {
-    color: white;
-    background: var(--nav-active-bg);
-    box-shadow: none;
-  }
 }
 
 // === RESPONSIVE: Bottom-Navigation ab 1024px ===
@@ -131,39 +124,9 @@
     display: none;
   }
 
-  // Footer (Privacy/Legal) ausblenden — außer im Gast-Zustand
+  // Footer (Privacy/Legal) ausblenden: die Links stehen im Menü des Headers
   .sidebar__footer {
     display: none;
-
-    &--visible {
-      display: flex;
-      flex: 1;
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-around;
-      height: 80px;
-      padding-top: 0;
-
-      a {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: auto;
-        height: 80px;
-        padding: 8px 4px;
-        color: white;
-        text-align: center;
-        border-radius: 16px;
-
-        &:hover {
-          background-color: var(--nav-active-bg);
-        }
-
-        &.footer-link--active {
-          background-color: var(--nav-active-bg);
-        }
-      }
-    }
   }
 
   // Navigation horizontal
@@ -182,10 +145,6 @@
 
   .nav-item {
     height: 100%;
-
-    &--login {
-      margin-right: auto;
-    }
 
     a {
       flex-direction: column; // Icon über Text

@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -12,7 +13,13 @@ import { filter } from 'rxjs';
 import { RoutesEnum } from '@core/navigation/route-paths';
 import { SignupHint } from './signup-hint/signup-hint';
 
-/** PublicLayout — shell for unauthenticated pages; plays the login intro animation and toggles the signup hint. */
+const INTRO_MS = 900;
+
+/**
+ * PublicLayout — shell of the pages that need no account: login, sign-up, help and the legal
+ * pages. It loads no data. Signed-in users see help and the legal pages in it too; the logo
+ * leads everyone back (to the login, or past its guard to the summary).
+ */
 @Component({
   selector: 'app-public-layout',
   imports: [RouterOutlet, RouterLink, SignupHint],
@@ -27,9 +34,18 @@ export class PublicLayout implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   // ─── STATE ────────────────────────────────────────────────
+  private path = signal('');
   /** True only while the login intro plays: it hides the page, so it must never start as true. */
   animating = signal(false);
-  hideSignupHint = signal(false);
+  private introTimer: ReturnType<typeof setTimeout> | undefined;
+
+  // ─── COMPUTED ─────────────────────────────────────────────
+  /** The two form pages sit centred; help and the legal pages are long texts. */
+  page = computed(() => {
+    const path = this.path();
+    if (path === RoutesEnum.LOGIN) return 'login';
+    return path === RoutesEnum.SIGNUP ? 'signup' : 'text';
+  });
 
   // ─── LIFECYCLE ────────────────────────────────────────────
 
@@ -42,20 +58,25 @@ export class PublicLayout implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((event) => this.updateForUrl(event.urlAfterRedirects));
+    this.destroyRef.onDestroy(() => clearTimeout(this.introTimer));
   }
 
   // ─── PRIVATE ──────────────────────────────────────────────
 
-  /** Re-evaluates intro-animation and signup-hint visibility for the current URL. */
   private updateForUrl(url: string): void {
-    this.playIntroIfLogin(url);
-    this.hideSignupHint.set(url.includes(RoutesEnum.SIGNUP));
+    this.path.set(url.split(/[?#]/)[0].slice(1));
+    this.stopIntro();
+    if (this.page() === 'login') this.playIntro();
   }
 
-  private playIntroIfLogin(url: string): void {
-    if (!url.includes(RoutesEnum.LOGIN)) return;
-
+  private playIntro(): void {
     this.animating.set(true);
-    setTimeout(() => this.animating.set(false), 900);
+    this.introTimer = setTimeout(() => this.animating.set(false), INTRO_MS);
+  }
+
+  /** Leaving the login during the intro must not keep the next page hidden. */
+  private stopIntro(): void {
+    clearTimeout(this.introTimer);
+    this.animating.set(false);
   }
 }

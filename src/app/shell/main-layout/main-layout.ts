@@ -1,4 +1,11 @@
-import { Component, computed, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Header } from './header/header';
 import { Sidebar } from './sidebar/sidebar';
@@ -28,6 +35,10 @@ export class MainLayout implements OnInit {
   isLoading = computed(() => this.contactService.isLoading() || this.taskService.isLoading());
 
   // ─── LIFECYCLE ────────────────────────────────────────────
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.modalService.dismiss());
+  }
 
   ngOnInit(): void {
     this.contactService.getAll();

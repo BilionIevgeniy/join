@@ -1,8 +1,13 @@
-import { Component, input, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 
-/** BackButton — navigates to browser history back, or to a fixed fallback route if provided. */
+/**
+ * BackButton — one step back in the browser history. When there is no earlier JOIN page in this
+ * tab (a link opened in a new tab), or the browser cannot tell, it leads to the start page: the
+ * login, or the summary for a signed-in user. `previousNavigation` of the router would not do:
+ * it is set after a browser Back too, when nothing is left to go back to.
+ */
 @Component({
   selector: 'app-back-button',
   templateUrl: './back-button.html',
@@ -11,17 +16,11 @@ import { Router } from '@angular/router';
   styleUrl: './back-button.scss',
 })
 export class BackButton {
-  fallbackRoute = input<string | null>(null);
-
   private location = inject(Location);
   private router = inject(Router);
 
   goBack(): void {
-    const fallbackRoute = this.fallbackRoute();
-    if (fallbackRoute) {
-      this.router.navigateByUrl(fallbackRoute);
-      return;
-    }
-    this.location.back();
+    if (window.navigation?.canGoBack) this.location.back();
+    else this.router.navigateByUrl('/');
   }
 }
