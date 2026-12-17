@@ -2,13 +2,9 @@
 
 The short rulebook: where code goes and which way dependencies point. The newcomer description is `docs/arc42-lite.md`; why the rules are the way they are is in `docs/adr/`. A rule changes only with an ADR.
 
-## Status
-
-Feature 5 of the plan moves the code into the target layout below (feature 6 adds the stores and repositories). Until it is merged, `src/app` still has the course layout (`core/`, `components/`, `pages/`, `layout/`); new code in that period follows the target rules as far as the old layout allows, and feature 5 moves it with the rest. Delete this section when feature 5 is merged.
+## Layout
 
 Why this layout: the Angular style guide asks to organise by feature, not by type (`components/`, `services/`), with one concept per file and tests next to the code; the roles inside a feature (`pages`/`ui`/`data-access`/`domain`) are the feature/ui/data-access/util split common in enterprise Angular codebases, here as folders with lint-enforced boundaries instead of Nx libraries (ADR 0009).
-
-## Layout (target)
 
 ```text
 src/app/
@@ -30,7 +26,7 @@ src/app/
     contacts/    data-access/ (contacts.store, contact.repository), domain/ (contact.model), ui/, pages/, index.ts
     tasks/       data-access/ (tasks.store, task.repository, mappers), domain/ (task.model), ui/ (task-form, task-detail, file-picker, comments, activity…), pages/ (incl. labels), index.ts
     notifications/ data-access/, ui/ (bell, list), index.ts  (feature 21)
-    board/       domain/ (filters), ui/ (board-column, task-card), pages/ (board-page), index.ts
+    board/       domain/ (column model, filters), ui/ (board-columns, board-column), pages/ (board-page)
     summary/     ui/, pages/
     legal/       pages/ (privacy, legal notice, help, accessibility statement)
 supabase/                                 config.toml, migrations/, functions/delete-user/, seed.sql, tests
@@ -88,7 +84,7 @@ e2e/                                      Playwright journeys
 
 ## What the lint enforces
 
-Filled by feature 2 (angular-eslint, template accessibility, size limits) and feature 5 (module boundaries: rules 1–4). Each rule the lint enforces gets a line here with the rule name. The config is `eslint.config.js`; `npm run lint` runs it, and so do lint-staged on commit and the `ci` check.
+Each rule the lint enforces gets a line here with the rule name. The config is `eslint.config.js`; `npm run lint` runs it, and so do lint-staged on commit and the `ci` check.
 
 - Recommended sets: `@eslint/js` recommended, `typescript-eslint` recommended and stylistic, `angular-eslint` `tsRecommended` (`.ts`) and `templateRecommended` + `templateAccessibility` (`.html`, inline templates through `processInlineTemplates`)
 - Selectors: `@angular-eslint/component-selector` (`app-`, kebab-case), `@angular-eslint/directive-selector` (`app`, camelCase)
@@ -101,4 +97,6 @@ Filled by feature 2 (angular-eslint, template accessibility, size limits) and fe
 - Every disable has a reason: `@eslint-community/eslint-comments/require-description` (`// eslint-disable-next-line <rule> -- <why, and the spec that removes it>`); a disable that suppresses nothing fails (`reportUnusedDisableDirectives: 'error'`)
 - No forgotten `await` in the browser tests (`e2e/`, `playwright.config.ts`): `@typescript-eslint/no-floating-promises`, with type information from `tsconfig.e2e.json`
 - Node scripts (`scripts/**/*.mjs`, the deploy path) and the tool configs in the repo root: `@eslint/js` recommended with Node globals (`globals`); `console` is allowed there (CLI output)
+- Boundaries between folders (rules 1–4 and the role table): `@sheriff-arch/sheriff/dependency-rule`, `encapsulation` and `deep-import`, configured in `sheriff.config.ts` with one tag per feature and per role. A new feature needs its `feature:` line there, and a feature with public components its `componentsOf(…)` in the features that render them, or the lint fails. What Sheriff cannot see stays for the review: a `ui/` component that injects a service of another feature, and a page that `app.routes.ts` imports without `loadComponent`
+- Only repositories use the Supabase client (rule 1): `no-restricted-imports` for `@supabase/*` and `supabase-client` in `src/app`; `core/supabase`, `*.repository.ts` and specs are exempt, and by name the three services that feature 6 replaces
 - No rule that fights Prettier: `eslint-config-prettier`, last in the config

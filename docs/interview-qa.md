@@ -31,7 +31,7 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 
 **Answer:** The button calls `signInAnonymously()`, so the visitor gets a real Supabase session with the JWT claim `is_anonymous`. A trigger on `auth.users` gives that user a "Guest" contact and a small private board. Demo rows carry `owner_id` and `is_demo`, and a restrictive RLS policy keeps them apart from real data in both directions. Before this, the guest was a fake user in memory, which forced the tables to accept requests without any session.
 
-**Code:** `src/app/core/services/auth.service.ts`, `supabase/migrations/20261210000200_contact_from_auth_user.sql`, `supabase/migrations/20261210000300_lockdown.sql`
+**Code:** `src/app/features/auth/data-access/auth.service.ts`, `supabase/migrations/20261210000200_contact_from_auth_user.sql`, `supabase/migrations/20261210000300_lockdown.sql`
 
 **Follow-ups:**
 

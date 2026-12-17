@@ -49,4 +49,4 @@ On top of today's features: workspaces with invitations and an owner/member perm
 
 ## Status
 
-Course phase finished (PR #68). The production plan is in `context/features/plan/` (24 features, in order; what JOIN deliberately does not use is listed in its README with the reason); nothing of it is implemented yet.
+Course phase finished (PR #68). The production plan is in `context/features/plan/` (24 features, in order; what JOIN deliberately does not use is listed in its README with the reason); its table shows what is done.
