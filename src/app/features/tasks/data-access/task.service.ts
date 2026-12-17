@@ -17,7 +17,14 @@ import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { withLoading } from '@shared/util/with-loading';
 import { ContactService } from '@features/contacts';
 import { withCurrentAssignees } from '../domain/current-assignees';
+import { countOpenUrgent, nextOpenDeadline } from '../domain/summary-rules';
 import { taskSaveErrorMessage } from '../domain/task-save-error-message';
+
+/** The local date as `YYYY-MM-DD`; "now" moves to the CLOCK token in feature 6. */
+function localDate(now: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
 
 export const TASK_GONE_MESSAGE = 'This task no longer exists.';
 
@@ -73,21 +80,14 @@ export class TaskService {
 
   // Summary statistics
   totalTasks = computed(() => this.tasks().length);
-  urgentCount = computed(() => this.tasks().filter((t) => t.priority === 'urgent').length);
+  urgentCount = computed(() => countOpenUrgent(this.tasks()));
   inProgressCount = computed(() => this.inProgressTasks().length);
   awaitingCount = computed(() => this.awaitingFeedbackTasks().length);
   todoCount = computed(() => this.todoTasks().length);
   doneCount = computed(() => this.doneTasks().length);
 
-  // Nearest deadline (for Summary page) — excludes dates before today
-  upcomingDeadline = computed(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const withDates = this.tasks()
-      .filter((t) => t.due_date && new Date(t.due_date).getTime() >= today.getTime())
-      .sort((a, b) => new Date(a.due_date).getTime() - new Date(b.due_date).getTime());
-    return withDates[0]?.due_date ?? null;
-  });
+  /** Nearest due date of an open task, from today on (for the Summary page). */
+  upcomingDeadline = computed(() => nextOpenDeadline(this.tasks(), localDate(new Date())));
 
   // ─── CRUD ──────────────────────────────────────────────────────
 
