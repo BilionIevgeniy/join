@@ -18,7 +18,8 @@
       "@app/*": ["./src/app/*"],
       "@core/*": ["./src/app/core/*"],
       "@components/*": ["./src/app/components/*"],
-      "@shared/*": ["./src/app/components/shared/*"]
+      "@features/*": ["./src/app/features/*"],
+      "@shared/*": ["./src/app/shared/*"]
     }
   },
   "angularCompilerOptions": {

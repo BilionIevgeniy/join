@@ -16,11 +16,11 @@ import {
   Task,
   TaskFile,
 } from '@core/models/task.model';
-import { Avatar } from '@shared/avatar/avatar';
-import { Button } from '@shared/button/button';
-import { CheckboxButton } from '@shared/checkbox-button/checkbox-button';
+import { Avatar } from '@shared/ui/avatar/avatar';
+import { Button } from '@shared/ui/button/button';
+import { CheckboxButton } from '@shared/ui/checkbox-button/checkbox-button';
 import { TaskFileList } from '@components/task/task-file-list/task-file-list';
-import { ImageViewerService } from '@core/services/image-viewer.service';
+import { ImageViewerService } from '@shared/ui/image-viewer/image-viewer.service';
 
 /** TaskModal — read-only task detail view opened via the app-wide modal service. */
 @Component({

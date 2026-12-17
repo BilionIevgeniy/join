@@ -1,6 +1,6 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { APP_CONFIG } from '@core/config/app-config';
-import { BackButton } from '@shared/back-button/back-button';
+import { BackButton } from '@shared/ui/back-button/back-button';
 
 /** Static help/documentation page. */
 @Component({

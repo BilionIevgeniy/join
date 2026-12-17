@@ -3,9 +3,9 @@ import { RouterOutlet } from '@angular/router';
 import { Header } from '@app/layout/main-layout/header/header';
 import { Sidebar } from '@app/layout/main-layout/sidebar/sidebar';
 import { ContactService } from '@core/services/contact.service';
-import { Loader } from '@shared/loader/loader';
-import { Modal } from '@shared/modal/modal';
-import { ModalService } from '@core/services/modal.service';
+import { Loader } from '@shared/ui/loader/loader';
+import { Modal } from '@shared/ui/modal/modal';
+import { ModalService } from '@shared/ui/modal/modal.service';
 import { TaskService } from '@core/services/task.service';
 
 /** MainLayout — shell for authenticated pages: sidebar, header, router outlet, and the app-wide modal/loader. */

@@ -9,8 +9,8 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
-import { RoutesEnum } from '@core/models/routes.model';
-import { SignupHint } from '@shared/signup-hint/signup-hint';
+import { RoutesEnum } from '@core/navigation/route-paths';
+import { SignupHint } from '@components/shared/signup-hint/signup-hint';
 
 /** AuthLayout — shell for unauthenticated pages; plays the login intro animation and toggles the signup hint. */
 @Component({

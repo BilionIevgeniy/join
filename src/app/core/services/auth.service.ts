@@ -2,11 +2,12 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { isAuthApiError, isAuthRetryableFetchError, User } from '@supabase/supabase-js';
 import { SUPABASE } from '@core/supabase/supabase-client';
-import { ToastService } from './toast.service';
+import { ToastService } from '@shared/ui/toast/toast.service';
 import { CurrentUser } from '../models/current-user.model';
 import { GREETING_INTRO_SESSION_KEY } from '../models/session-keys';
-import { RoutesEnum } from '../models/routes.model';
-import { logAndNotify, withLoading } from '../utils/toast.utils';
+import { RoutesEnum } from '@core/navigation/route-paths';
+import { logAndNotify } from '@shared/ui/toast/log-and-notify';
+import { withLoading } from '@shared/util/with-loading';
 
 /**
  * AuthService — session state and sign-up/sign-in/demo/sign-out flows.

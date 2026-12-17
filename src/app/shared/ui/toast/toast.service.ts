@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { Toast, ToastType } from '@core/models/toast.model';
+import { Toast, ToastType } from './toast.model';
 
 /** ToastService — queues success/error notifications for display by {@link ToastContainer}. */
 @Injectable({ providedIn: 'root' })

@@ -8,8 +8,8 @@ import {
   Task,
   TaskStatus,
 } from '@core/models/task.model';
-import { countRemaining, takeVisible } from '@core/utils/collection.utils';
-import { Avatar } from '@shared/avatar/avatar';
+import { countRemaining, takeVisible } from '@shared/util/visible-items';
+import { Avatar } from '@shared/ui/avatar/avatar';
 
 /** TaskCard — draggable card rendered inside a board column, summarizing one task. */
 @Component({

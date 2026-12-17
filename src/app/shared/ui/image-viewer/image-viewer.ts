@@ -9,8 +9,8 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import Viewer from 'viewerjs';
-import { ImageViewerService, ViewerImage } from '@core/services/image-viewer.service';
-import { formatFileSize } from '@core/utils/file.utils';
+import { ImageViewerService, ViewerImage } from './image-viewer.service';
+import { formatFileSize } from '@shared/util/format-file-size';
 
 /**
  * ImageViewer — mounted once at the app root (app.html), driven by

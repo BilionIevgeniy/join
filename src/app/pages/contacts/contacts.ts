@@ -2,9 +2,9 @@ import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@a
 import { CommonModule } from '@angular/common';
 import { ContactService } from '@core/services/contact.service';
 import { Contact, ContactMode, CreateContactDto } from '@core/models/contact.model';
-import { ModalService } from '@core/services/modal.service';
-import { Avatar } from '@shared/avatar/avatar';
-import { Button } from '@shared/button/button';
+import { ModalService } from '@shared/ui/modal/modal.service';
+import { Avatar } from '@shared/ui/avatar/avatar';
+import { Button } from '@shared/ui/button/button';
 import { ContactModal } from '@app/components/contact/contact-modal/contact-modal';
 import { AuthService } from '@core/services/auth.service';
 import { canDeleteContact, canEditContact } from '@core/utils/contact.utils';

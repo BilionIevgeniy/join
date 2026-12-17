@@ -15,12 +15,13 @@
 import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
 import { SUPABASE } from '@core/supabase/supabase-client';
 import { AuthService } from './auth.service';
-import { ToastService } from './toast.service';
+import { ToastService } from '@shared/ui/toast/toast.service';
 import { Contact, CreateContactDto, UpdateContactDto } from '../models/contact.model';
 import { generateAvatarColor, generateInitials } from '../utils/contact.utils';
-import { logAndNotify, withLoading } from '../utils/toast.utils';
+import { logAndNotify } from '@shared/ui/toast/log-and-notify';
+import { withLoading } from '@shared/util/with-loading';
 import { saveErrorMessage } from '../utils/save-error.utils';
-import { toMapById } from '../utils/collection.utils';
+import { toMapById } from '@shared/util/to-map-by-id';
 
 @Injectable({ providedIn: 'root' })
 export class ContactService {

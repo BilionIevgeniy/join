@@ -8,7 +8,7 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Avatar } from '@shared/avatar/avatar';
+import { Avatar } from '@shared/ui/avatar/avatar';
 import { AuthService } from '@core/services/auth.service';
 
 /** Header — top bar with the user avatar and its account/logout dropdown menu. */

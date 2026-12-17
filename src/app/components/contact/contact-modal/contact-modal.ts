@@ -1,9 +1,9 @@
 import { Component, input, output, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, FormGroup, FormControl, Validators } from '@angular/forms';
 import { Contact, ContactMode, CreateContactDto } from '@core/models/contact.model';
-import { EMAIL_VALIDATORS, NAME_VALIDATORS } from '@core/utils/form.utils';
-import { Avatar } from '@shared/avatar/avatar';
-import { Button } from '@shared/button/button';
+import { EMAIL_VALIDATORS, NAME_VALIDATORS } from '@shared/util/form-validators';
+import { Avatar } from '@shared/ui/avatar/avatar';
+import { Button } from '@shared/ui/button/button';
 
 /** ContactModal — create/edit form for a contact, opened via the app-wide modal service. */
 @Component({

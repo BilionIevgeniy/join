@@ -28,11 +28,11 @@ import {
   TaskFile,
   CreateTaskDto,
 } from '@core/models/task.model';
-import { PriorityButton } from '@shared/button/priority-button/priority-button';
-import { Avatar } from '@shared/avatar/avatar';
+import { PriorityButton } from '@components/shared/button/priority-button/priority-button';
+import { Avatar } from '@shared/ui/avatar/avatar';
 import { TaskFilePicker } from '@components/task/task-file-picker/task-file-picker';
-import { isFieldInvalid } from '@core/utils/form.utils';
-import { countRemaining, takeVisible } from '@core/utils/collection.utils';
+import { isFieldInvalid } from '@shared/util/form-validators';
+import { countRemaining, takeVisible } from '@shared/util/visible-items';
 
 /** The database refuses more (`tasks_subtasks_valid`). */
 const MAX_SUBTASKS = 50;

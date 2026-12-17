@@ -1,6 +1,6 @@
 import { TaskFile } from '@core/models/task.model';
-import { blobToBase64 } from './file.utils';
-import { compressImage } from './image.utils';
+import { blobToBase64 } from '@shared/util/blob-to-base64';
+import { compressImage } from '@shared/util/compress-image';
 
 /**
  * Builds a {@link TaskFile} from an already-validated file: compresses it

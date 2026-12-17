@@ -5,7 +5,7 @@ import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
 import { SUPABASE } from '@core/supabase/supabase-client';
 import { CurrentUser } from '@core/models/current-user.model';
 import { AuthService } from './auth.service';
-import { ToastService } from './toast.service';
+import { ToastService } from '@shared/ui/toast/toast.service';
 
 const guestContact: CurrentUser = {
   id: 'c-guest',

@@ -9,7 +9,7 @@ import {
 import { Router } from '@angular/router';
 import { TaskService } from '@core/services/task.service';
 import { ContactService } from '@core/services/contact.service';
-import { ModalService } from '@core/services/modal.service';
+import { ModalService } from '@shared/ui/modal/modal.service';
 import {
   BoardColumnConfig,
   CreateTaskDto,
@@ -18,9 +18,9 @@ import {
   Task,
   TaskStatus,
 } from '@core/models/task.model';
-import { RoutesEnum } from '@core/models/routes.model';
-import { Button } from '@shared/button/button';
-import { SearchInput } from '@shared/search-input/search-input';
+import { RoutesEnum } from '@core/navigation/route-paths';
+import { Button } from '@shared/ui/button/button';
+import { SearchInput } from '@shared/ui/search-input/search-input';
 import { Board as BoardComponent } from '@components/board/board';
 import { AddTaskComponent } from '@components/add-task/add-task';
 import { TaskModal } from '@components/task/task-modal/task-modal';

@@ -1,5 +1,5 @@
 import { AuthService } from '@core/services/auth.service';
-import { RoutesEnum } from '@core/models/routes.model';
+import { RoutesEnum } from '@core/navigation/route-paths';
 
 /**
  * Back-navigation target for public pages (privacy policy, legal notice) that are

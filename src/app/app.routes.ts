@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { RoutesEnum } from './core/models/routes.model';
+import { RoutesEnum } from '@core/navigation/route-paths';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 

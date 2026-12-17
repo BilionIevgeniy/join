@@ -2,8 +2,12 @@ import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AuthService } from '@app/core/services/auth.service';
-import { EMAIL_VALIDATORS, PASSWORD_VALIDATORS, isFieldInvalid } from '@core/utils/form.utils';
-import { Button } from '@shared/button/button';
+import {
+  EMAIL_VALIDATORS,
+  PASSWORD_VALIDATORS,
+  isFieldInvalid,
+} from '@shared/util/form-validators';
+import { Button } from '@shared/ui/button/button';
 
 /** Login — email/password sign-in form, plus a no-credentials guest login. */
 @Component({

@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
-import { RoutesEnum } from '../models/routes.model';
+import { RoutesEnum } from '@core/navigation/route-paths';
 
 /**
  * Builds a `CanActivateFn` that allows navigation when `condition` is true,

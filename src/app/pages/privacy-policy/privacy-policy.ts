@@ -1,7 +1,7 @@
 import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { AuthService } from '@core/services/auth.service';
 import { loggedInAwareBackRoute } from '@core/utils/route.utils';
-import { BackButton } from '@shared/back-button/back-button';
+import { BackButton } from '@shared/ui/back-button/back-button';
 
 /** Static privacy-policy page, reachable both from the auth flow and from within the logged-in app. */
 @Component({

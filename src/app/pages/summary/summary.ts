@@ -2,7 +2,7 @@ import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/c
 import { Router } from '@angular/router';
 import { AuthService } from '@core/services/auth.service';
 import { TaskService } from '@core/services/task.service';
-import { RoutesEnum } from '@core/models/routes.model';
+import { RoutesEnum } from '@core/navigation/route-paths';
 import { Summary as SummaryComponent } from '@components/summary/summary';
 
 /** Summary — page-level container wiring auth/task data into the presentational summary view. */

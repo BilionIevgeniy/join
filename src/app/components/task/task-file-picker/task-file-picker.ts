@@ -1,11 +1,11 @@
 import { Component, inject, model, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TaskFile } from '@core/models/task.model';
 import { TaskFileList } from '@components/task/task-file-list/task-file-list';
-import { MAX_FILES_PER_TASK, validateFile } from '@core/utils/file.utils';
+import { MAX_FILES_PER_TASK, validateFile } from '@core/utils/validate-file';
 import { buildTaskFile } from '@core/utils/task-file.utils';
-import { ToastService } from '@core/services/toast.service';
-import { logAndNotify } from '@core/utils/toast.utils';
-import { ImageViewerService } from '@core/services/image-viewer.service';
+import { ToastService } from '@shared/ui/toast/toast.service';
+import { logAndNotify } from '@shared/ui/toast/log-and-notify';
+import { ImageViewerService } from '@shared/ui/image-viewer/image-viewer.service';
 
 /**
  * TaskFilePicker — the Attachments field for Add/Edit-Task: dropzone +

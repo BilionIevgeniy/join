@@ -14,10 +14,10 @@ import {
   NAME_VALIDATORS,
   PASSWORD_VALIDATORS,
   isFieldInvalid,
-} from '@core/utils/form.utils';
-import { Button } from '@shared/button/button';
-import { CheckboxButton } from '@shared/checkbox-button/checkbox-button';
-import { BackButton } from '@shared/back-button/back-button';
+} from '@shared/util/form-validators';
+import { Button } from '@shared/ui/button/button';
+import { CheckboxButton } from '@shared/ui/checkbox-button/checkbox-button';
+import { BackButton } from '@shared/ui/back-button/back-button';
 
 /**
  * Cross-field validator: fails with `passwordsMismatch` unless `password` and

@@ -1,6 +1,7 @@
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { NavItem, RoutesEnum } from '@core/models/routes.model';
+import { NavItem } from './nav-item';
+import { RoutesEnum } from '@core/navigation/route-paths';
 import { AuthService } from '@core/services/auth.service';
 
 /** Sidebar — primary navigation, shown only when a user is logged in. */

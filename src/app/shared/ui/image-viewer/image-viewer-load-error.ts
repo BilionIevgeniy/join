@@ -1,6 +1,6 @@
 import { Component, effect, inject, untracked } from '@angular/core';
-import { ImageViewerService } from '@core/services/image-viewer.service';
-import { ToastService } from '@core/services/toast.service';
+import { ImageViewerService } from './image-viewer.service';
+import { ToastService } from '../toast/toast.service';
 
 /**
  * Rendered by the `@error` block of the image viewer's `@defer` in `app.html`, when the
