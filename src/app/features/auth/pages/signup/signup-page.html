@@ -25,8 +25,10 @@
               First name is required
             } @else if (form.get('first_name')?.hasError('minlength')) {
               At least 2 characters
+            } @else if (form.get('first_name')?.hasError('maxlength')) {
+              At most 50 characters
             } @else if (form.get('first_name')?.hasError('pattern')) {
-              Only letters, spaces and hyphens
+              Letters, spaces, hyphens, apostrophes and dots only
             }
           </span>
         }
@@ -48,8 +50,10 @@
               Last name is required
             } @else if (form.get('last_name')?.hasError('minlength')) {
               At least 2 characters
+            } @else if (form.get('last_name')?.hasError('maxlength')) {
+              At most 50 characters
             } @else if (form.get('last_name')?.hasError('pattern')) {
-              Only letters, spaces and hyphens
+              Letters, spaces, hyphens, apostrophes and dots only
             }
           </span>
         }

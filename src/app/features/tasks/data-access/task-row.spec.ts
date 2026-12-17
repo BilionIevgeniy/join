@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeTask, TaskRowWithContacts } from './task-row';
+import { Contact } from '@features/contacts';
+import { normalizeTask, taskFromSavedRow, TaskRowWithContacts } from './task-row';
 
 const row: TaskRowWithContacts = {
   id: 't1',
@@ -44,5 +45,16 @@ describe('normalizeTask', () => {
   it('does not pass database-only columns on to the app', () => {
     expect(normalizeTask(row)).not.toHaveProperty('is_demo');
     expect(normalizeTask(row)).not.toHaveProperty('owner_id');
+  });
+});
+
+describe('taskFromSavedRow', () => {
+  it('takes the assignees the user picked from the loaded contacts', () => {
+    const emil = { id: 'c1', first_name: 'Emil' } as Contact;
+    // The RPC returns the plain row; the joined assignees come from the picked ids.
+    const task = taskFromSavedRow({ ...row }, ['c1', 'not-loaded'], { c1: emil });
+
+    expect(task.id).toBe('t1');
+    expect(task.assigned_contacts).toEqual([{ contact: emil }]);
   });
 });

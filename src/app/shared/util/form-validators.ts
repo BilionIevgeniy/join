@@ -23,12 +23,19 @@ export const PASSWORD_VALIDATORS: ValidatorFn[] = [
 ];
 
 /**
- * Shared validators for a person's name field — required, 2–50 chars, letters/space/hyphen only.
- * The database checks the same limits (`contacts_first_name_valid`), so no name it refuses gets past the form.
+ * A name in any alphabet: letters with their accents, spaces, hyphens, apostrophes and dots
+ * (José, O'Brien, Łukasz, 't Hooft, Jr.), with at least one letter. No digits and no markup.
+ */
+export const NAME_PATTERN = /^\s*['’]?\p{L}[\p{L}\p{M}\s'’.-]*$/u;
+
+/**
+ * Shared validators for a person's name field — required, 2–50 chars, {@link NAME_PATTERN}.
+ * The database refuses only what is longer or contains `<` or `>` (`contacts_first_name_valid`),
+ * so every name the form accepts is saved.
  */
 export const NAME_VALIDATORS: ValidatorFn[] = [
   Validators.required,
   Validators.minLength(2),
   Validators.maxLength(50),
-  Validators.pattern(/^[a-zA-ZÄÖÜäöüß\s-]+$/),
+  Validators.pattern(NAME_PATTERN),
 ];

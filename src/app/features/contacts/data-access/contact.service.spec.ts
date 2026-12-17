@@ -83,3 +83,33 @@ describe('ContactService when the user changes', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 });
+
+// A contact that someone else deleted must not leave the edit dialog failing for good.
+describe('ContactService editing a contact that is gone', () => {
+  const toast = { success: vi.fn(), error: vi.fn() };
+  let service: ContactService;
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    const noRow = { data: null, error: { code: 'PGRST116', message: '0 rows' } };
+    const from = () => ({
+      select: () => Promise.resolve({ data: [{ id: 'c1', first_name: 'Ida' }], error: null }),
+      update: () => ({ eq: () => ({ select: () => ({ single: () => Promise.resolve(noRow) }) }) }),
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SUPABASE, useValue: { from } },
+        { provide: ToastService, useValue: toast },
+        { provide: AuthService, useValue: { authUserId: signal('anna') } },
+      ],
+    });
+    service = TestBed.inject(ContactService);
+    await service.getAll();
+  });
+
+  it('takes it off the list and says so', async () => {
+    expect(await service.updateContact('c1', { phone: '+49 1' })).toBeNull();
+    expect(service.contacts()).toEqual([]);
+    expect(toast.error).toHaveBeenCalledWith('This contact no longer exists.');
+  });
+});

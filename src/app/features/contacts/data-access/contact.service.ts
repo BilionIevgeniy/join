@@ -21,7 +21,10 @@ import { generateAvatarColor, generateInitials } from '../domain/contact-avatar'
 import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { withLoading } from '@shared/util/with-loading';
 import { saveErrorMessage } from '../domain/save-error-message';
+import { groupLetter } from '../domain/group-letter';
 import { toMapById } from '@shared/util/to-map-by-id';
+
+const CONTACT_GONE_MESSAGE = 'This contact no longer exists.';
 
 @Injectable({ providedIn: 'root' })
 export class ContactService {
@@ -39,17 +42,31 @@ export class ContactService {
     source: this.authService.authUserId,
     computation: () => ({}),
   });
+  /**
+   * Contacts deleted in this tab, keyed by the user like the list. Tasks keep a copy of their
+   * assignees; with this they drop a deleted one at once, without reloading the board.
+   */
+  private deletedIds = linkedSignal<string | null, ReadonlySet<string>>({
+    source: this.authService.authUserId,
+    computation: () => new Set(),
+  });
+  /** True while the contacts load; MainLayout shows its loader instead of the page. */
   isLoading = signal(false);
+  /** True while a contact is created, changed or deleted; the page and its form stay. */
+  isSaving = signal(false);
 
   // ─── COMPUTED ─────────────────────────────────────────────
   contacts = computed(() => Object.values(this.contactsMap()));
+  /** The loaded contacts by id. */
+  contactsById = this.contactsMap.asReadonly();
+  deletedContactIds = this.deletedIds.asReadonly();
   sortedContacts = computed(() =>
     [...this.contacts()].sort((a, b) => a.first_name.localeCompare(b.first_name)),
   );
   groupedContacts = computed(() => {
     const groups: Record<string, Contact[]> = {};
     this.sortedContacts().forEach((contact) => {
-      const letter = contact.first_name[0].toUpperCase();
+      const letter = groupLetter(contact.first_name);
       if (!groups[letter]) groups[letter] = [];
       groups[letter].push(contact);
     });
@@ -76,7 +93,7 @@ export class ContactService {
   /** Creates a contact, deriving its initials/avatar color from the provided names. */
   async addContact(dto: CreateContactDto): Promise<Contact | null> {
     const userId = this.authService.authUserId();
-    return withLoading(this.isLoading, async () => {
+    return withLoading(this.isSaving, async () => {
       try {
         const query = this.supabase
           .from('contacts')
@@ -92,12 +109,14 @@ export class ContactService {
     });
   }
 
-  /** Updates an existing contact; no-op returning `null` if the id is unknown locally. */
+  /** Updates an existing contact; says so and returns `null` when it has left the list. */
   async updateContact(id: string, dto: UpdateContactDto): Promise<Contact | null> {
-    const existing = this.contactsMap()[id];
-    if (!existing) return null;
+    if (!this.contactsMap()[id]) {
+      this.toastService.error(CONTACT_GONE_MESSAGE);
+      return null;
+    }
     const userId = this.authService.authUserId();
-    return withLoading(this.isLoading, async () => {
+    return withLoading(this.isSaving, async () => {
       try {
         const query = this.supabase
           .from('contacts')
@@ -107,6 +126,13 @@ export class ContactService {
           .single();
         return await this.persistAndNotify(userId, query, 'Contact updated successfully.');
       } catch (err) {
+        // No row changed (PostgREST PGRST116 for `.single()`): someone else deleted the contact.
+        // The page offers Edit only where the update policy allows it, so it is not a refusal.
+        if ((err as { code?: unknown } | null)?.code === 'PGRST116' && this.isCurrentUser(userId)) {
+          this.removeOne(id);
+          this.toastService.error(CONTACT_GONE_MESSAGE);
+          return null;
+        }
         this.reportFailure(userId, 'updateContact', err, 'Failed to update contact.');
         return null;
       }
@@ -121,7 +147,7 @@ export class ContactService {
    */
   async deleteContact(contact: Contact): Promise<boolean> {
     const userId = this.authService.authUserId();
-    return withLoading(this.isLoading, async () => {
+    return withLoading(this.isSaving, async () => {
       try {
         const { data, error } = await this.supabase
           .from('contacts')
@@ -133,6 +159,7 @@ export class ContactService {
         if (!this.isCurrentUser(userId)) return false;
 
         this.removeOne(contact.id);
+        this.deletedIds.update((ids) => new Set(ids).add(contact.id));
         this.toastService.success('Contact deleted successfully.');
         return true;
       } catch (err) {

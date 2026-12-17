@@ -65,7 +65,8 @@ async function createTask(page: Page, task: { title: string; assignee: string })
   await page.getByLabel('Due date *', { exact: true }).fill(nextWeek());
   await page.getByLabel('Category *', { exact: true }).click();
   await page.getByRole('button', { name: 'User Story', exact: true }).click();
-  // `fill` focuses the field, which opens the list; a click would close it again.
+  // A click opens the list, as a user does it.
+  await page.getByLabel('Assigned to', { exact: true }).click();
   await page.getByLabel('Assigned to', { exact: true }).fill(task.assignee.split(' ')[1]);
   await page.getByRole('checkbox', { name: task.assignee }).check();
   await page.getByLabel('Assigned to', { exact: true }).press('Escape');

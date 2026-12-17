@@ -6,7 +6,10 @@
  * database allows two initials in all. Mirrors `private.initials` in `supabase/migrations/`.
  */
 export function generateInitials(firstName: string, lastName: string): string {
-  const initial = (name: string) => name?.[0]?.toUpperCase()[0] ?? '';
+  // Code points, like Postgres `left()`: a letter outside the basic plane (𠮷) is one character
+  // in the database but two UTF-16 units here, and half of it cannot be saved.
+  const first = (text: string) => Array.from(text ?? '')[0] ?? '';
+  const initial = (name: string) => first(first(name).toUpperCase());
   return `${initial(firstName)}${initial(lastName)}`;
 }
 

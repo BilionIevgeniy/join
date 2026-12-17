@@ -33,6 +33,7 @@ import { Avatar } from '@shared/ui/avatar/avatar';
 import { TaskFilePicker } from '../task-file-picker/task-file-picker';
 import { isFieldInvalid } from '@shared/util/form-validators';
 import { countRemaining, takeVisible } from '@shared/util/visible-items';
+import { localDate } from '@shared/util/local-date';
 
 /** The database refuses more (`tasks_subtasks_valid`). */
 const MAX_SUBTASKS = 50;
@@ -78,7 +79,7 @@ export class TaskForm implements OnInit {
   cancelled = output<void>();
 
   // ─── STATE ────────────────────────────────────────────────
-  today = new Date().toISOString().split('T')[0];
+  today = localDate(new Date());
   subtasks = signal<Subtask[]>([]);
   files = signal<TaskFile[]>([]);
   subtaskInput = signal('');
@@ -129,9 +130,16 @@ export class TaskForm implements OnInit {
     );
   });
 
+  /** The save button says what it does, and that it is doing it while the request runs. */
+  saveLabel = computed(() => {
+    if (this.isLoading()) return 'Saving…';
+    return this.task() ? 'Save Task' : 'Create Task';
+  });
+
   // True only when the current form + subtasks actually differ in value
   // from the original snapshot — not just "something fired a change event".
   // Typing a character and deleting it again correctly stays "unchanged".
+
   hasChanges = computed(() => {
     if (this.originalSnapshot === null) return true;
     return (
@@ -208,10 +216,6 @@ export class TaskForm implements OnInit {
 
   onSearchChange(query: string): void {
     this.searchQuery.set(query);
-  }
-
-  toggleDropdown(): void {
-    this.isDropdownOpen.update((v) => !v);
   }
 
   openDropdown(): void {

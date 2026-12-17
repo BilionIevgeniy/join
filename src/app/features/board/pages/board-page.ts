@@ -101,14 +101,17 @@ export class BoardPage {
     const liveTask = computed(() => this.taskService.tasks().find((t) => t.id === task.id) ?? task);
     const modal = this.modalService.open(TaskDetail, {
       inputs: { task },
-      syncInputs: { task: liveTask },
+      syncInputs: { task: liveTask, isSaving: this.taskService.isSaving },
       actions: {
-        subtaskToggled: ({ taskId, subtasks }: { taskId: string; subtasks: Subtask[] }) =>
-          this.taskService.updateSubtasks(taskId, subtasks),
+        // A task someone else deleted leaves the board; its detail must not stay open.
+        subtaskToggled: async ({ taskId, subtasks }: { taskId: string; subtasks: Subtask[] }) => {
+          if ((await this.taskService.updateSubtasks(taskId, subtasks)) === 'gone') modal.close();
+        },
         edit: (t: Task) => this.onEditTask(t),
         delete: async (id: string) => {
-          await this.taskService.deleteTask(id);
-          modal.close();
+          // A second click before the button shows its pending state must not delete twice.
+          if (this.taskService.isSaving()) return;
+          if (await this.taskService.deleteTask(id)) modal.close();
         },
         closed: () => modal.close(),
       },
@@ -138,11 +141,16 @@ export class BoardPage {
         contacts: this.contactService.contacts(),
         isModal: true,
       },
-      syncInputs: { isLoading: this.taskService.isLoading },
+      syncInputs: { isLoading: this.taskService.isSaving },
       actions: {
+        // The dialog closes only when the save worked; after an error the input stays to retry.
         save: async (dto: CreateTaskDto) => {
-          await (task ? this.taskService.updateTask(task.id, dto) : this.taskService.addTask(dto));
-          modal.close();
+          if (this.taskService.isSaving()) return;
+          const saved = await (task
+            ? this.taskService.updateTask(task.id, dto)
+            : this.taskService.addTask(dto));
+          const isGone = !!task && !this.taskService.hasTask(task.id);
+          if (saved || isGone) modal.close();
         },
         cancelled: () => modal.close(),
       },

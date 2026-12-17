@@ -44,8 +44,10 @@
                 First name is required
               } @else if (firstNameField.touched && firstNameField.hasError('minlength')) {
                 At least 2 characters
+              } @else if (firstNameField.touched && firstNameField.hasError('maxlength')) {
+                At most 50 characters
               } @else if (firstNameField.touched && firstNameField.hasError('pattern')) {
-                Only letters, spaces and hyphens
+                Letters, spaces, hyphens, apostrophes and dots only
               }
             </span>
           </div>
@@ -65,8 +67,10 @@
                 Last name is required
               } @else if (lastNameField.touched && lastNameField.hasError('minlength')) {
                 At least 2 characters
+              } @else if (lastNameField.touched && lastNameField.hasError('maxlength')) {
+                At most 50 characters
               } @else if (lastNameField.touched && lastNameField.hasError('pattern')) {
-                Only letters, spaces and hyphens
+                Letters, spaces, hyphens, apostrophes and dots only
               }
             </span>
           </div>
@@ -159,10 +163,11 @@
             size="medium"
             weight="bold"
             fontSize="medium"
-            [label]="mode() === 'edit' ? 'Save' : 'Create contact'"
+            [label]="saveLabel()"
             icon="check.svg"
             type="submit"
             [disabled]="isLoading()"
+            [busy]="isLoading()"
           />
         </div>
       </form>

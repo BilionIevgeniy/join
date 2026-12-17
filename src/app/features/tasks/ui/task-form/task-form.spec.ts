@@ -74,3 +74,55 @@ describe('TaskForm limits', () => {
     expect(form.form.controls.title.valid).toBe(true);
   });
 });
+
+// Focus opened the list and the click that caused it closed it again.
+describe('TaskForm assignee list', () => {
+  let fixture: ComponentFixture<TaskForm>;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ imports: [TaskForm] });
+    fixture = TestBed.createComponent(TaskForm);
+    fixture.componentRef.setInput('contacts', [
+      { id: 'c1', first_name: 'Emil', last_name: 'Erle', initials: 'EE', color: '#FF7A00' },
+    ]);
+    await fixture.whenStable();
+  });
+
+  function search(): HTMLInputElement {
+    return fixture.nativeElement.querySelector('#assigned');
+  }
+
+  async function clickSearch(): Promise<void> {
+    // A mouse click focuses the field first, then clicks it.
+    search().dispatchEvent(new FocusEvent('focus'));
+    search().click();
+    await fixture.whenStable();
+  }
+
+  it('stays open after a click on the search field', async () => {
+    await clickSearch();
+
+    expect(fixture.componentInstance.isDropdownOpen()).toBe(true);
+  });
+
+  it('closes on Esc from a checkbox in the list', async () => {
+    await clickSearch();
+    const checkbox = fixture.nativeElement.querySelector(
+      '.add-task__dropdown input[type=checkbox]',
+    );
+    checkbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.isDropdownOpen()).toBe(false);
+  });
+
+  it('opens again when the user types after Esc', async () => {
+    await clickSearch();
+    search().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    search().value = 'Em';
+    search().dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.isDropdownOpen()).toBe(true);
+  });
+});

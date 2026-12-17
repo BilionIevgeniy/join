@@ -18,8 +18,11 @@ export function toJson(value: object): NonNullable<Json> {
   return value as NonNullable<Json>;
 }
 
+/** A `tasks` row as the table and the task RPCs return it. */
+export type TaskRow = Database['public']['Tables']['tasks']['Row'];
+
 /** A `tasks` row as the board query returns it, with the assignees joined through `task_contacts`. */
-export type TaskRowWithContacts = Database['public']['Tables']['tasks']['Row'] & {
+export type TaskRowWithContacts = TaskRow & {
   assigned_contacts: { contact: Contact }[];
 };
 
@@ -44,4 +47,22 @@ export function normalizeTask(row: TaskRowWithContacts): Task {
     created_at: row.created_at ?? '',
     assigned_contacts: row.assigned_contacts,
   };
+}
+
+/**
+ * A saved task from the row a task RPC returned, with the assignees the user picked, taken from
+ * the loaded contacts. Used when the task cannot be read back after a committed save, so it is
+ * a best guess until the next load: an assignee missing from the loaded list is not shown, and
+ * a task someone deleted in between stays on the board.
+ */
+export function taskFromSavedRow(
+  row: TaskRow,
+  contactIds: string[],
+  contactsById: Readonly<Record<string, Contact>>,
+): Task {
+  const assigned = contactIds
+    .map((id) => contactsById[id])
+    .filter((contact) => contact !== undefined)
+    .map((contact) => ({ contact }));
+  return normalizeTask({ ...row, assigned_contacts: assigned });
 }

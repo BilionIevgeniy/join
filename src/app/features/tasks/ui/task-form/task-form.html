@@ -155,12 +155,16 @@
         <!-- Assigned to -->
         <div class="add-task__field">
           <label class="add-task__label" for="assigned">Assigned to</label>
-          <div class="add-task__dropdown-wrapper">
+          <!-- Esc closes the list from the search field and from any checkbox in it. -->
+          <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- not a control: it catches the Esc that bubbles up from the field and the checkboxes inside. The kit combobox replaces this dropdown in feature 11 (context/features/plan/11.design-tokens-and-ui-kit.md) -->
+          <div class="add-task__dropdown-wrapper" (keydown.escape)="closeDropdown()">
+            <!-- A click only opens the list: focus opens it as well, so a toggle here closed it
+                 again. The backdrop and Esc close it. -->
             <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- mouse shortcut; the input or checkbox inside and Esc cover the keyboard. The kit combobox replaces this dropdown in feature 11 (context/features/plan/11.design-tokens-and-ui-kit.md) -->
             <div
               class="add-task__dropdown-trigger"
               [class.add-task__dropdown-trigger--open]="isDropdownOpen()"
-              (click)="toggleDropdown()"
+              (click)="openDropdown()"
             >
               <input
                 #contactSearch
@@ -168,16 +172,10 @@
                 class="add-task__input"
                 type="text"
                 placeholder="Select contacts to assign"
-                (input)="onSearchChange(contactSearch.value)"
+                (input)="onSearchChange(contactSearch.value); openDropdown()"
                 (focus)="openDropdown()"
-                (keydown.escape)="closeDropdown()"
               />
-              <span
-                class="add-task__dropdown-arrow"
-                aria-hidden="true"
-                (click)="openDropdown(); $event.stopPropagation()"
-                >▾</span
-              >
+              <span class="add-task__dropdown-arrow" aria-hidden="true">▾</span>
             </div>
 
             @if (isDropdownOpen()) {
@@ -347,23 +345,32 @@
         class="add-task__btn-save"
         type="button"
         [disabled]="!isFormValid() || isLoading() || !hasChanges()"
+        [attr.aria-busy]="isLoading() || null"
         (click)="onSave()"
       >
-        Ok <img src="assets/icons/check.svg" alt="" />
+        {{ isLoading() ? 'Saving…' : 'Ok' }} <img src="assets/icons/check.svg" alt="" />
       </button>
     } @else {
       <span class="add-task__hint">
         <span class="add-task__required">*</span> This field is required
       </span>
       <div class="add-task__action-buttons">
-        <button class="add-task__btn-clear" type="button" (click)="onClear()">Clear ✕</button>
+        <button
+          class="add-task__btn-clear"
+          type="button"
+          [disabled]="isLoading()"
+          (click)="onClear()"
+        >
+          Clear ✕
+        </button>
         <button
           class="add-task__btn-save"
           type="button"
           [disabled]="!isFormValid() || isLoading()"
+          [attr.aria-busy]="isLoading() || null"
           (click)="onSave()"
         >
-          {{ task() ? 'Save Task' : 'Create Task' }} <img src="assets/icons/check.svg" alt="" />
+          {{ saveLabel() }} <img src="assets/icons/check.svg" alt="" />
         </button>
       </div>
     }
