@@ -12,8 +12,9 @@
  *  .select() after mutation — returns persisted rows
  *  .single()                — unwraps [{...}] → {...}
  */
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
 import { SUPABASE } from '@core/supabase/supabase-client';
+import { AuthService } from './auth.service';
 import { ToastService } from './toast.service';
 import { Contact, CreateContactDto, UpdateContactDto } from '../models/contact.model';
 import { generateAvatarColor, generateInitials } from '../utils/contact.utils';
@@ -26,9 +27,17 @@ export class ContactService {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private supabase = inject(SUPABASE);
   private toastService = inject(ToastService);
+  private authService = inject(AuthService);
 
   // ─── STATE ────────────────────────────────────────────────
-  private contactsMap = signal<Record<string, Contact>>({});
+  /**
+   * Keyed by the signed-in user: a sign-out or another user empties it by itself, so a demo
+   * session in the same tab never shows the previous user's contacts (architecture rule 3a).
+   */
+  private contactsMap = linkedSignal<string | null, Record<string, Contact>>({
+    source: this.authService.authUserId,
+    computation: () => ({}),
+  });
   isLoading = signal(false);
 
   // ─── COMPUTED ─────────────────────────────────────────────
@@ -50,9 +59,11 @@ export class ContactService {
 
   /** Loads all contacts from Supabase into local state. */
   async getAll(): Promise<void> {
+    const userId = this.authService.authUserId();
     await withLoading(this.isLoading, async () => {
       try {
         const { data, error } = await this.supabase.from('contacts').select('*');
+        if (!this.isCurrentUser(userId)) return;
         if (error) throw error;
         this.contactsMap.set(toMapById(data));
       } catch (err) {
@@ -130,29 +141,6 @@ export class ContactService {
     });
   }
 
-  // ─── AUTH HELPERS ──────────────────────────────────────────────
-
-  /**
-   * Finds the contact of an account.
-   * @returns The contact, or `null` only when the database confirms there is none.
-   * @throws The Supabase error when the request fails (offline, server error): the caller
-   * must not mistake a failed request for a missing contact.
-   */
-  async getByAuthUserId(authUserId: string): Promise<Contact | null> {
-    const { data, error } = await this.supabase
-      .from('contacts')
-      .select('*')
-      .eq('auth_user_id', authUserId)
-      .maybeSingle();
-    if (error) throw error;
-    return data;
-  }
-
-  /** Forgets the loaded contacts, so the next user of this tab never sees them. */
-  clear(): void {
-    this.contactsMap.set({});
-  }
-
   // ─── PRIVATE ───────────────────────────────────────────────────
 
   /**
@@ -164,9 +152,10 @@ export class ContactService {
     query: PromiseLike<{ data: Contact | null; error: unknown }>,
     successMessage: string,
   ): Promise<Contact> {
+    const userId = this.authService.authUserId();
     const { data, error } = await query;
     if (error || !data) throw error ?? new Error('No data returned');
-    this.setOne(data);
+    if (this.isCurrentUser(userId)) this.setOne(data);
     this.toastService.success(successMessage);
     return data;
   }
@@ -192,6 +181,11 @@ export class ContactService {
           initials: generateInitials(dto.first_name, dto.last_name),
         }),
     };
+  }
+
+  /** Whether the user who started a request is still signed in; a late answer is dropped. */
+  private isCurrentUser(userId: string | null): boolean {
+    return this.authService.authUserId() === userId;
   }
 
   private setOne(contact: Contact): void {

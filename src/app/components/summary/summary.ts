@@ -1,8 +1,8 @@
 import { Component, OnInit, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import { GREETING_INTRO_SESSION_KEY } from '@core/models/session-keys';
 import { SummaryTile } from './summary-tile/summary-tile';
 import { SummaryDeadlineTile } from './summary-deadline-tile/summary-deadline-tile';
 
-export const GREETING_INTRO_SESSION_KEY = 'summaryGreetingIntroPlayed';
 export const GREETING_INTRO_HOLD_MS = 1500;
 export const GREETING_INTRO_TRANSITION_MS = 400;
 

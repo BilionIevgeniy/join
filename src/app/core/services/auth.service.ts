@@ -2,39 +2,39 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { isAuthApiError, isAuthRetryableFetchError, User } from '@supabase/supabase-js';
 import { SUPABASE } from '@core/supabase/supabase-client';
-import { ContactService } from './contact.service';
-import { TaskService } from './task.service';
 import { ToastService } from './toast.service';
-import { Contact } from '../models/contact.model';
+import { CurrentUser } from '../models/current-user.model';
+import { GREETING_INTRO_SESSION_KEY } from '../models/session-keys';
 import { RoutesEnum } from '../models/routes.model';
 import { logAndNotify, withLoading } from '../utils/toast.utils';
-import { GREETING_INTRO_SESSION_KEY } from '@app/components/summary/summary';
 
 /**
  * AuthService — session state and sign-up/sign-in/demo/sign-out flows.
- * Wraps Supabase Auth and keeps {@link currentUser} in sync with the linked {@link Contact},
- * which the database creates on sign-up (trigger on `auth.users`, feature 3).
+ * Wraps Supabase Auth and keeps {@link currentUser} in sync with the user's own contact, which
+ * the database creates on sign-up (trigger on `auth.users`, feature 3). It knows no other
+ * feature's service: those that hold data of the user key it by {@link authUserId}.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private supabase = inject(SUPABASE);
-  private contactService = inject(ContactService);
-  private taskService = inject(TaskService);
   private toastService = inject(ToastService);
   private router = inject(Router);
 
   // ─── STATE ────────────────────────────────────────────────
   /** The signed-in Supabase Auth user; the single source for {@link isGuest}. */
   private authUser = signal<User | null>(null);
-  currentUser = signal<Contact | null>(null);
+  currentUser = signal<CurrentUser | null>(null);
   isLoading = signal(false);
 
   // ─── COMPUTED ─────────────────────────────────────────────
   isLoggedIn = computed(() => !!this.currentUser());
   /** A demo visitor: signed in anonymously, with a private demo board. */
   isGuest = computed(() => this.authUser()?.is_anonymous === true);
-  /** The account id of the signed-in user, to tell one's own contact from others'. */
+  /**
+   * The account id of the signed-in user: tells one's own contact from others', and empties
+   * the data of the other services when it changes (architecture rule 3a).
+   */
   authUserId = computed(() => this.authUser()?.id ?? null);
 
   // ─── SESSION ──────────────────────────────────────────────
@@ -139,16 +139,10 @@ export class AuthService {
 
   // ─── PRIVATE ──────────────────────────────────────────────
 
-  /**
-   * Forgets the user and the data loaded for them. The services are root singletons until
-   * feature 6 keys their loads by user (architecture rule 3a); until then they are cleared
-   * here, or a demo session in the same tab would show the previous user's contacts.
-   */
+  /** Forgets the user; the data loaded for them goes with {@link authUserId}. */
   private clearUser(): void {
     this.authUser.set(null);
     this.currentUser.set(null);
-    this.contactService.clear();
-    this.taskService.clear();
   }
 
   /** Email confirmation is on for the project: the account exists, but there is no session yet. */
@@ -192,7 +186,7 @@ export class AuthService {
   }
 
   /**
-   * Loads the {@link Contact} of an account and sets both signals. A failed request keeps
+   * Loads the contact of an account and sets both signals. A failed request keeps
    * the session (a demo session could never be restored). Only a confirmed missing contact
    * (a demo user removed by the nightly cleanup, a deleted account) drops the stored session
    * on this device, so the app does not stay half signed in.
@@ -200,9 +194,9 @@ export class AuthService {
    */
   private async loadContactForUser(user: User): Promise<boolean> {
     this.authUser.set(user);
-    let contact: Contact | null;
+    let contact: CurrentUser | null;
     try {
-      contact = await this.contactService.getByAuthUserId(user.id);
+      contact = await this.findOwnContact(user.id);
     } catch (err) {
       this.currentUser.set(null);
       logAndNotify(
@@ -223,5 +217,22 @@ export class AuthService {
     this.clearUser();
     this.toastService.error('Your session has ended. Please log in again.');
     return false;
+  }
+
+  /**
+   * The user's own row of `contacts`. Read here and not through the contacts feature, which
+   * itself depends on auth (ADR 0009).
+   * @returns The contact, or `null` only when the database confirms there is none.
+   * @throws The Supabase error when the request fails (offline, server error): the caller
+   * must not mistake a failed request for a missing contact.
+   */
+  private async findOwnContact(authUserId: string): Promise<CurrentUser | null> {
+    const { data, error } = await this.supabase
+      .from('contacts')
+      .select('id, first_name, last_name, color, initials')
+      .eq('auth_user_id', authUserId)
+      .maybeSingle();
+    if (error) throw error;
+    return data;
   }
 }

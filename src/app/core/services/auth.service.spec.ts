@@ -3,25 +3,25 @@ import { provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
 import { SUPABASE } from '@core/supabase/supabase-client';
-import { Contact } from '@core/models/contact.model';
+import { CurrentUser } from '@core/models/current-user.model';
 import { AuthService } from './auth.service';
-import { ContactService } from './contact.service';
-import { TaskService } from './task.service';
 import { ToastService } from './toast.service';
 
-const guestContact: Contact = {
+const guestContact: CurrentUser = {
   id: 'c-guest',
   first_name: 'Guest',
   last_name: '',
-  email: null,
-  phone: null,
   color: '#9327FF',
   initials: 'G',
-  auth_user_id: 'u-anon',
 };
 
-function fakeSupabase() {
+function fakeSupabase(findOwnContact: (authUserId: string) => Promise<unknown>) {
   return {
+    from: () => ({
+      select: () => ({
+        eq: (_column: string, id: string) => ({ maybeSingle: () => findOwnContact(id) }),
+      }),
+    }),
     auth: {
       getSession: vi.fn(),
       signUp: vi.fn(),
@@ -34,23 +34,19 @@ function fakeSupabase() {
 
 describe('AuthService', () => {
   let supabase: ReturnType<typeof fakeSupabase>;
-  let getByAuthUserId: ReturnType<typeof vi.fn>;
+  let findOwnContact: ReturnType<typeof vi.fn<(authUserId: string) => Promise<unknown>>>;
   let toast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
   let service: AuthService;
-  let clearTasks: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    supabase = fakeSupabase();
-    getByAuthUserId = vi.fn();
-    clearTasks = vi.fn();
+    findOwnContact = vi.fn();
+    supabase = fakeSupabase(findOwnContact);
     toast = { success: vi.fn(), error: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: SUPABASE, useValue: supabase },
-        { provide: ContactService, useValue: { getByAuthUserId, clear: vi.fn() } },
-        { provide: TaskService, useValue: { clear: clearTasks } },
         { provide: ToastService, useValue: toast },
       ],
     });
@@ -64,9 +60,10 @@ describe('AuthService', () => {
         data: { user: { id: 'u-anon', is_anonymous: true } },
         error: null,
       });
-      getByAuthUserId.mockResolvedValue(guestContact);
+      findOwnContact.mockResolvedValue({ data: guestContact, error: null });
 
       expect(await service.signInAsGuest()).toBe(true);
+      expect(findOwnContact).toHaveBeenCalledWith('u-anon');
       expect(service.currentUser()).toEqual(guestContact);
       expect(service.isGuest()).toBe(true);
     });
@@ -143,7 +140,7 @@ describe('AuthService', () => {
         data: { user: { id: 'u1' }, session: { user: { id: 'u1', is_anonymous: false } } },
         error: null,
       });
-      getByAuthUserId.mockResolvedValue({ ...guestContact, auth_user_id: 'u1' });
+      findOwnContact.mockResolvedValue({ data: guestContact, error: null });
 
       expect(await service.signUp('Anna', 'Arendt', 'anna@example.com', 'Secret-1!')).toBe(true);
       expect(supabase.auth.signUp).toHaveBeenCalledWith({
@@ -162,7 +159,7 @@ describe('AuthService', () => {
 
       await service.signUp('Anna', 'Arendt', 'anna@example.com', 'Secret-1!');
 
-      expect(getByAuthUserId).not.toHaveBeenCalled();
+      expect(findOwnContact).not.toHaveBeenCalled();
       expect(toast.success).toHaveBeenCalledWith(
         'Almost done: please confirm your email address, then log in.',
       );
@@ -174,7 +171,7 @@ describe('AuthService', () => {
       supabase.auth.getSession.mockResolvedValue({
         data: { session: { user: { id: 'u-gone', is_anonymous: true } } },
       });
-      getByAuthUserId.mockResolvedValue(null);
+      findOwnContact.mockResolvedValue({ data: null, error: null });
 
       await service.loadSession();
 
@@ -188,7 +185,7 @@ describe('AuthService', () => {
     supabase.auth.getSession.mockResolvedValue({
       data: { session: { user: { id: 'u-anon', is_anonymous: true } } },
     });
-    getByAuthUserId.mockRejectedValue(new Error('Failed to fetch'));
+    findOwnContact.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
 
     await service.loadSession();
 
@@ -202,13 +199,13 @@ describe('AuthService', () => {
       data: { user: { id: 'u-anon', is_anonymous: true } },
       error: null,
     });
-    getByAuthUserId.mockResolvedValue(guestContact);
+    findOwnContact.mockResolvedValue({ data: guestContact, error: null });
     await service.signInAsGuest();
 
     await service.signOut();
 
     expect(supabase.auth.signOut).toHaveBeenCalledWith();
-    expect(clearTasks).toHaveBeenCalled();
+    expect(service.authUserId()).toBeNull();
     expect(service.currentUser()).toBeNull();
     expect(service.isGuest()).toBe(false);
   });

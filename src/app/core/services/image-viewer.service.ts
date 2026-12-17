@@ -1,5 +1,15 @@
 import { Injectable, signal } from '@angular/core';
-import { TaskFile } from '@core/models/task.model';
+
+/** An image the viewer can show and download; a task file has this shape. */
+export interface ViewerImage {
+  name: string;
+  /** MIME type, shown in the title. */
+  type: string;
+  /** Size in bytes, shown in the title. */
+  size: number;
+  /** The source of the image, today a Base64 data URL. */
+  data: string;
+}
 
 /**
  * ImageViewerService — app-wide state for the Image Viewer (AT-10).
@@ -12,14 +22,14 @@ import { TaskFile } from '@core/models/task.model';
 @Injectable({ providedIn: 'root' })
 export class ImageViewerService {
   /** The full file list to page through — set whenever the viewer opens. */
-  files = signal<TaskFile[]>([]);
+  files = signal<ViewerImage[]>([]);
   /** Index within {@link files} to open on. */
   initialIndex = signal(0);
   /** True while the viewer is visible. */
   isOpen = signal(false);
 
   /** Opens the viewer on `files`, starting at `index`. */
-  open(files: TaskFile[], index: number): void {
+  open(files: ViewerImage[], index: number): void {
     this.files.set(files);
     this.initialIndex.set(index);
     this.isOpen.set(true);

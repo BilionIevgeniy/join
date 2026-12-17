@@ -7,8 +7,9 @@
  * Delete: .delete() — only tasks row, task_contacts cascade deletes automatically
  * Move:   .update() — only status field, no contacts change needed
  */
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
 import { SUPABASE } from '@core/supabase/supabase-client';
+import { AuthService } from './auth.service';
 import { ToastService } from './toast.service';
 import {
   Task,
@@ -36,9 +37,17 @@ export class TaskService {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private supabase = inject(SUPABASE);
   private toast = inject(ToastService);
+  private authService = inject(AuthService);
 
   // ─── STATE ────────────────────────────────────────────────
-  private tasksMap = signal<Record<string, Task>>({});
+  /**
+   * Keyed by the signed-in user: a sign-out or another user empties it by itself, so a demo
+   * session in the same tab never shows the previous user's tasks (architecture rule 3a).
+   */
+  private tasksMap = linkedSignal<string | null, Record<string, Task>>({
+    source: this.authService.authUserId,
+    computation: () => ({}),
+  });
   isLoading = signal(false);
 
   // ─── COMPUTED ─────────────────────────────────────────────
@@ -73,9 +82,11 @@ export class TaskService {
 
   /** Loads all tasks (with joined assigned contacts) from Supabase into local state. */
   async getAll(): Promise<void> {
+    const userId = this.authService.authUserId();
     await withLoading(this.isLoading, async () => {
       try {
         const { data, error } = await this.supabase.from('tasks').select(TASK_WITH_CONTACTS_SELECT);
+        if (!this.isCurrentUser(userId)) return;
         if (error) throw error;
         this.tasksMap.set(toMapById(data.map(normalizeTask)));
       } catch (err) {
@@ -174,11 +185,6 @@ export class TaskService {
     });
   }
 
-  /** Forgets the loaded tasks, so the next user of this tab never sees them. */
-  clear(): void {
-    this.tasksMap.set({});
-  }
-
   // ─── SEARCH ───────────────────────────────────────────────────
 
   /** Filters loaded tasks by title/description. Returns all tasks when `query` is blank. */
@@ -210,14 +216,21 @@ export class TaskService {
   ): Promise<void> {
     const existing = this.tasksMap()[id];
     if (!existing) return;
+    const userId = this.authService.authUserId();
     this.setOne(updater(existing));
     try {
       const { error } = await persist();
       if (error) throw error;
     } catch (err) {
+      if (!this.isCurrentUser(userId)) return;
       this.setOne(existing);
       logAndNotify(this.toast, operation, err, userMessage);
     }
+  }
+
+  /** Whether the user who started a request is still signed in; a late answer is dropped. */
+  private isCurrentUser(userId: string | null): boolean {
+    return this.authService.authUserId() === userId;
   }
 
   private setOne(task: Task): void {
@@ -254,11 +267,12 @@ export class TaskService {
 
   /** Reloads a single task with joined contacts after create/update. */
   private async reloadOne(id: string): Promise<void> {
+    const userId = this.authService.authUserId();
     const { data, error } = await this.supabase
       .from('tasks')
       .select(TASK_WITH_CONTACTS_SELECT)
       .eq('id', id)
       .single();
-    if (!error && data) this.setOne(normalizeTask(data));
+    if (!error && data && this.isCurrentUser(userId)) this.setOne(normalizeTask(data));
   }
 }

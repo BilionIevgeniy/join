@@ -9,8 +9,7 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import Viewer from 'viewerjs';
-import { ImageViewerService } from '@core/services/image-viewer.service';
-import { TaskFile } from '@core/models/task.model';
+import { ImageViewerService, ViewerImage } from '@core/services/image-viewer.service';
 import { formatFileSize } from '@core/utils/file.utils';
 
 /**
@@ -80,7 +79,7 @@ export class ImageViewer {
     return this.files().map((file) => this.buildGalleryImage(file));
   }
 
-  private buildGalleryImage(file: TaskFile): HTMLImageElement {
+  private buildGalleryImage(file: ViewerImage): HTMLImageElement {
     const img = document.createElement('img');
     img.src = file.data;
     img.alt = file.name;
