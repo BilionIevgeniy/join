@@ -4,6 +4,7 @@ const { defineConfig } = require('eslint/config');
 const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
 const eslintComments = require('@eslint-community/eslint-plugin-eslint-comments/configs');
+const sheriff = require('@sheriff-arch/eslint-plugin-sheriff');
 const prettier = require('eslint-config-prettier');
 const globals = require('globals');
 
@@ -57,6 +58,39 @@ module.exports = defineConfig([
   {
     // Generated from the database schema by `npm run db:types`; never edited by hand.
     ignores: ['src/app/core/supabase/database.types.ts'],
+  },
+  {
+    // The boundaries between folders (sheriff.config.ts).
+    files: ['src/**/*.ts'],
+    extends: [sheriff.configs.all],
+  },
+  {
+    // Only repositories talk to Supabase. Sheriff sees folders, not single files or npm packages.
+    files: ['src/app/**/*.ts'],
+    ignores: [
+      'src/app/core/supabase/**',
+      '**/*.repository.ts',
+      '**/*.spec.ts',
+      // Until feature 6 splits them into stores and repositories
+      // (context/features/plan/6.stores-repositories-data-contract.md).
+      'src/app/features/auth/data-access/auth.service.ts',
+      'src/app/features/contacts/data-access/contact.service.ts',
+      'src/app/features/tasks/data-access/task.service.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@supabase/*', '**/supabase-client'],
+              message:
+                'Only a *.repository.ts talks to Supabase (rule 1 of architecture-rules.md).',
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     // Tests may be long and may log; the size limits and no-console do not apply.

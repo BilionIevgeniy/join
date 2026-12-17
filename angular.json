@@ -116,6 +116,7 @@
               "supabase/tests/**/*.ts",
               "e2e/**/*.ts",
               "playwright.config.ts",
+              "sheriff.config.ts",
               "scripts/**/*.mjs",
               "*.{js,mjs}"
             ]

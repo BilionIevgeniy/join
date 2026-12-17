@@ -1,4 +1,4 @@
-/* Type-checks the browser tests (npm run test:e2e) and gives ESLint their types; no emit. */
+/* Type-checks the browser tests (npm run test:e2e) and the root configs in TypeScript, and gives ESLint the types of the tests; no emit. */
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
@@ -6,5 +6,5 @@
     "lib": ["ES2022", "DOM"],
     "types": ["node"]
   },
-  "include": ["e2e/**/*.ts", "playwright.config.ts"]
+  "include": ["e2e/**/*.ts", "playwright.config.ts", "sheriff.config.ts"]
 }
