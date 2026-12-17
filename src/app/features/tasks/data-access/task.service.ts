@@ -17,6 +17,7 @@ import { normalizeTask, TaskRow, taskFromSavedRow, toJson } from './task-row';
 import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { withLoading } from '@shared/util/with-loading';
 import { toMapById } from '@shared/util/to-map-by-id';
+import { fetchAllPages, PAGE_SIZE } from '@shared/util/fetch-all-pages';
 import { localDate } from '@shared/util/local-date';
 import { ContactService } from '@features/contacts';
 import { withCurrentAssignees } from '../domain/current-assignees';
@@ -92,10 +93,15 @@ export class TaskService {
     const userId = this.authService.authUserId();
     await withLoading(this.isLoading, async () => {
       try {
-        const { data, error } = await this.supabase.from('tasks').select(TASK_WITH_CONTACTS_SELECT);
+        const rows = await fetchAllPages(
+          (afterId) => {
+            const query = this.supabase.from('tasks').select(TASK_WITH_CONTACTS_SELECT);
+            return (afterId ? query.gt('id', afterId) : query).order('id').limit(PAGE_SIZE);
+          },
+          () => this.isCurrentUser(userId),
+        );
         if (!this.isCurrentUser(userId)) return;
-        if (error) throw error;
-        this.tasksMap.set(toMapById(data.map(normalizeTask)));
+        this.tasksMap.set(toMapById(rows.map(normalizeTask)));
       } catch (err) {
         this.reportFailure(userId, 'getAll tasks', err, 'Failed to load tasks.');
       }
