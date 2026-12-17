@@ -12,6 +12,31 @@ export const MAX_FILE_SIZE_BYTES = 1024 * 1024;
 /** Max files on one task; the database refuses more (`tasks_files_valid`, feature 3). */
 export const MAX_FILES_PER_TASK = 10;
 
+/**
+ * Max size of all files of one task together, as the database measures the `files` column
+ * (`tasks_files_valid`: 3 MB). Base64 grows each image by a third, so ten files of 1 MB do
+ * not fit, and the save was refused with a general error.
+ */
+export const MAX_FILES_TOTAL_BYTES = 3 * 1024 * 1024;
+
+/** The limit as the user reads it, for the messages. */
+export const MAX_FILES_TOTAL_LABEL = `${MAX_FILES_TOTAL_BYTES / 1024 / 1024} MB`;
+
+/**
+ * Room for what the estimate cannot see: the database stores jsonb with a few bytes per value
+ * for its own bookkeeping, and a name with umlauts takes more bytes than characters.
+ */
+const SIZE_MARGIN_BYTES = 16 * 1024;
+
+/**
+ * Whether one more file still fits into the task. Measured as the JSON the app sends, a close
+ * estimate of what the database stores (Base64 hardly compresses), with a margin for the rest.
+ */
+export function fitsTotalSize(files: readonly object[], next: object): boolean {
+  const size = new TextEncoder().encode(JSON.stringify([...files, next])).length;
+  return size <= MAX_FILES_TOTAL_BYTES - SIZE_MARGIN_BYTES;
+}
+
 /** Result of validating one file selected for upload. */
 export interface FileValidationResult {
   valid: boolean;

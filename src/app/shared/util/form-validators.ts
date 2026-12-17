@@ -12,6 +12,8 @@ export function isFieldInvalid(form: FormGroup, field: string): boolean {
 /** Shared validators for an email field — required, and a standard `local@domain.tld` shape. */
 export const EMAIL_VALIDATORS: ValidatorFn[] = [
   Validators.required,
+  // The longest address the database accepts (`contacts_email_valid`).
+  Validators.maxLength(254),
   Validators.pattern(/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/),
 ];
 

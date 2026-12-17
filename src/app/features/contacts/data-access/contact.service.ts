@@ -23,6 +23,7 @@ import { withLoading } from '@shared/util/with-loading';
 import { saveErrorMessage } from '../domain/save-error-message';
 import { groupLetter } from '../domain/group-letter';
 import { toMapById } from '@shared/util/to-map-by-id';
+import { fetchAllPages, PAGE_SIZE } from '@shared/util/fetch-all-pages';
 
 const CONTACT_GONE_MESSAGE = 'This contact no longer exists.';
 
@@ -80,10 +81,15 @@ export class ContactService {
     const userId = this.authService.authUserId();
     await withLoading(this.isLoading, async () => {
       try {
-        const { data, error } = await this.supabase.from('contacts').select('*');
+        const rows = await fetchAllPages(
+          (afterId) => {
+            const query = this.supabase.from('contacts').select('*');
+            return (afterId ? query.gt('id', afterId) : query).order('id').limit(PAGE_SIZE);
+          },
+          () => this.isCurrentUser(userId),
+        );
         if (!this.isCurrentUser(userId)) return;
-        if (error) throw error;
-        this.contactsMap.set(toMapById(data));
+        this.contactsMap.set(toMapById(rows));
       } catch (err) {
         this.reportFailure(userId, 'getAll contacts', err, 'Failed to load contacts.');
       }
@@ -186,6 +192,7 @@ export class ContactService {
     if (error || !data) throw error ?? new Error('No data returned');
     if (!this.isCurrentUser(userId)) return null;
     this.setOne(data);
+    this.authService.applyOwnContact(data);
     this.toastService.success(successMessage);
     return data;
   }

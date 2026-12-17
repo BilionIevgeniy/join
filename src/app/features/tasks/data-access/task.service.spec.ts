@@ -8,6 +8,15 @@ import { ToastService } from '@shared/ui/toast/toast.service';
 import { CreateTaskDto } from '../domain/task.model';
 import { TaskService } from './task.service';
 
+/** A select as the paged load calls it: `rows` is the first page, the page after it is empty. */
+function pagedSelect(firstPage: () => PromiseLike<unknown>) {
+  const empty = () => Promise.resolve({ data: [], error: null });
+  return () => ({
+    order: () => ({ limit: firstPage }),
+    gt: () => ({ order: () => ({ limit: empty }) }),
+  });
+}
+
 // The service lives as long as the tab; its data must not outlive the user it was loaded for.
 describe('TaskService when the user changes', () => {
   const authUserId = signal<string | null>(null);
@@ -43,7 +52,10 @@ describe('TaskService when the user changes', () => {
     );
     TestBed.configureTestingModule({
       providers: [
-        { provide: SUPABASE, useValue: { from: () => ({ select, update }), rpc } },
+        {
+          provide: SUPABASE,
+          useValue: { from: () => ({ select: pagedSelect(select), update }), rpc },
+        },
         { provide: ToastService, useValue: toast },
         { provide: AuthService, useValue: { authUserId } },
       ],
@@ -188,7 +200,9 @@ describe('TaskService quick changes', () => {
     const pending = (set: (answer: typeof answerUpdate) => void) => () =>
       new Promise((resolve) => set(resolve));
     const from = () => ({
-      select: () => Promise.resolve({ data: [{ id: 't1', status: 'todo' }], error: null }),
+      select: pagedSelect(() =>
+        Promise.resolve({ data: [{ id: 't1', status: 'todo' }], error: null }),
+      ),
       update: () => ({ eq: () => ({ select: pending((a) => (answerUpdate = a)) }) }),
       delete: () => ({ eq: () => ({ select: pending((a) => (answerDelete = a)) }) }),
     });
@@ -242,6 +256,58 @@ describe('TaskService quick changes', () => {
 
     expect(service.tasks()).toEqual([]);
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('takes back only the failed field, and keeps a later change that worked', async () => {
+    const move = service.moveTask('t1', 'done');
+    const failMove = answerUpdate;
+    const toggle = service.updateSubtasks('t1', [{ id: 's1', title: 'Write', done: true }]);
+    answerUpdate({ data: [{ id: 't1' }], error: null });
+    await toggle;
+    failMove({ data: null, error: new Error('offline') });
+    await move;
+
+    const [task] = service.tasks();
+    expect(task.status).toBe('todo');
+    expect(task.subtasks).toEqual([{ id: 's1', title: 'Write', done: true }]);
+  });
+
+  it('keeps a later move of the same task when an earlier one fails', async () => {
+    const first = service.moveTask('t1', 'done');
+    const failFirst = answerUpdate;
+    const second = service.moveTask('t1', 'inProgress');
+    answerUpdate({ data: [{ id: 't1' }], error: null });
+    await second;
+    failFirst({ data: null, error: new Error('offline') });
+    await first;
+
+    expect(service.tasks()[0].status).toBe('inProgress');
+  });
+
+  it('shows the saved column when two quick moves both fail', async () => {
+    const first = service.moveTask('t1', 'done');
+    const failFirst = answerUpdate;
+    const second = service.moveTask('t1', 'inProgress');
+    failFirst({ data: null, error: new Error('offline') });
+    answerUpdate({ data: null, error: new Error('offline') });
+    await Promise.all([first, second]);
+
+    expect(service.tasks()[0].status).toBe('todo');
+  });
+
+  it('keeps the column that saved last when an earlier move to it fails late', async () => {
+    const a = service.moveTask('t1', 'done');
+    const failA = answerUpdate;
+    const b = service.moveTask('t1', 'inProgress');
+    answerUpdate({ data: [{ id: 't1' }], error: null });
+    await b;
+    const c = service.moveTask('t1', 'done');
+    answerUpdate({ data: [{ id: 't1' }], error: null });
+    await c;
+    failA({ data: null, error: new Error('offline') });
+    await a;
+
+    expect(service.tasks()[0].status).toBe('done');
   });
 
   it('counts a task that someone else deleted first as deleted', async () => {

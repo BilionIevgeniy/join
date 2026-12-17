@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- feature 6 splits this service into TasksStore and TaskRepository (context/features/plan/6.stores-repositories-data-contract.md) */
 /**
  * TaskService — CRUD over Supabase `tasks` table.
  *
@@ -13,12 +14,15 @@ import { AuthService } from '@features/auth';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { Task, TaskStatus, CreateTaskDto, UpdateTaskDto, Subtask } from '../domain/task.model';
 import { normalizeTask, TaskRow, taskFromSavedRow, toJson } from './task-row';
+import { PendingWrites } from './pending-writes';
 import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { withLoading } from '@shared/util/with-loading';
 import { toMapById } from '@shared/util/to-map-by-id';
+import { fetchAllPages, PAGE_SIZE } from '@shared/util/fetch-all-pages';
 import { localDate } from '@shared/util/local-date';
 import { ContactService } from '@features/contacts';
 import { withCurrentAssignees } from '../domain/current-assignees';
+import { byCreation } from '../domain/task-order';
 import { countOpenUrgent, nextOpenDeadline } from '../domain/summary-rules';
 import { taskSaveErrorMessage } from '../domain/task-save-error-message';
 
@@ -56,6 +60,7 @@ export class TaskService {
   isLoading = signal(false);
   /** True while a task is created, changed or deleted; the page and its form stay. */
   isSaving = signal(false);
+  private pendingWrites = new PendingWrites();
 
   // ─── COMPUTED ─────────────────────────────────────────────
   /** All tasks, with their assignees as the contact list knows them now. */
@@ -91,10 +96,15 @@ export class TaskService {
     const userId = this.authService.authUserId();
     await withLoading(this.isLoading, async () => {
       try {
-        const { data, error } = await this.supabase.from('tasks').select(TASK_WITH_CONTACTS_SELECT);
+        const rows = await fetchAllPages(
+          (afterId) => {
+            const query = this.supabase.from('tasks').select(TASK_WITH_CONTACTS_SELECT);
+            return (afterId ? query.gt('id', afterId) : query).order('id').limit(PAGE_SIZE);
+          },
+          () => this.isCurrentUser(userId),
+        );
         if (!this.isCurrentUser(userId)) return;
-        if (error) throw error;
-        this.tasksMap.set(toMapById(data.map(normalizeTask)));
+        this.tasksMap.set(toMapById(rows.map(normalizeTask)));
       } catch (err) {
         this.reportFailure(userId, 'getAll tasks', err, 'Failed to load tasks.');
       }
@@ -169,7 +179,8 @@ export class TaskService {
   moveTask(id: string, newStatus: TaskStatus): Promise<WriteOutcome> {
     return this.applyOptimisticUpdate(
       id,
-      (task) => ({ ...task, status: newStatus }),
+      'status',
+      newStatus,
       () => this.supabase.from('tasks').update({ status: newStatus }).eq('id', id).select('id'),
       'moveTask',
       'Failed to move task.',
@@ -180,7 +191,8 @@ export class TaskService {
   updateSubtasks(id: string, subtasks: Subtask[]): Promise<WriteOutcome> {
     return this.applyOptimisticUpdate(
       id,
-      (task) => ({ ...task, subtasks }),
+      'subtasks',
+      subtasks,
       () =>
         this.supabase
           .from('tasks')
@@ -221,38 +233,63 @@ export class TaskService {
    * (status, subtasks) that don't need the full create/update RPC round-trip.
    * A write that changed no row means someone else deleted the task: it leaves the board with
    * a message instead of a false success. A task the user deleted meanwhile is never brought
-   * back by a rollback, and gets no message.
-   * @param updater - derives the new local task from the existing one
+   * back by a rollback, and gets no message. A failure touches only this write's field, and only
+   * once every write for that field has answered ({@link PendingWrites}): it then shows what the
+   * server holds, so a later move or toggle that worked stays and two failures leave nothing.
+   * @param field - the one field this write changes
+   * @param value - its new value
    * @param persist - performs the actual write and returns the ids of the changed rows
    * @param operation - short label used in the console error log
    * @param userMessage - shown via a toast if `persist` fails
    */
-  private async applyOptimisticUpdate(
+  private async applyOptimisticUpdate<K extends 'status' | 'subtasks'>(
     id: string,
-    updater: (task: Task) => Task,
+    field: K,
+    value: Task[K],
     persist: () => PromiseLike<{ data: unknown[] | null; error: unknown }>,
     operation: string,
     userMessage: string,
   ): Promise<WriteOutcome> {
     const existing = this.tasksMap()[id];
     if (!existing) return 'gone';
+    const key = `${id}:${field}`;
+    const seq = this.pendingWrites.start(key, existing[field]);
     const userId = this.authService.authUserId();
-    this.setOne(updater(existing));
+    this.setOne({ ...existing, [field]: value });
     try {
       const { data, error } = await persist();
       if (error) throw error;
+      this.settleField(userId, id, field, this.pendingWrites.settle(key, seq, { value }));
       if (data?.length) return 'ok';
-      if (this.isCurrentUser(userId) && this.hasTask(id)) {
-        this.removeOne(id);
-        this.toast.error(TASK_GONE_MESSAGE);
-      }
+      if (this.isCurrentUser(userId)) this.dropGoneTask(id);
       return 'gone';
     } catch (err) {
-      if (!this.isCurrentUser(userId) || !this.hasTask(id)) return 'failed';
-      this.setOne(existing);
-      logAndNotify(this.toast, operation, err, userMessage);
+      this.settleField(userId, id, field, this.pendingWrites.settle(key, seq, null));
+      if (this.isCurrentUser(userId) && this.hasTask(id)) {
+        logAndNotify(this.toast, operation, err, userMessage);
+      }
       return 'failed';
     }
+  }
+
+  /** A write that changed no row: someone else deleted the task. A task already gone stays quiet. */
+  private dropGoneTask(id: string): void {
+    if (!this.hasTask(id)) return;
+    this.removeOne(id);
+    this.toast.error(TASK_GONE_MESSAGE);
+  }
+
+  /** Shows what the server holds once the last write for the field has answered. */
+  private settleField<K extends 'status' | 'subtasks'>(
+    userId: string | null,
+    id: string,
+    field: K,
+    settled: { value: unknown } | undefined,
+  ): void {
+    const current = this.tasksMap()[id];
+    if (!settled || !current || !this.isCurrentUser(userId)) return;
+    const value = settled.value as Task[K];
+    if (current[field] !== value) this.setOne({ ...current, [field]: value });
   }
 
   /** Whether the user who started a request is still signed in; a late answer is dropped. */
@@ -283,8 +320,11 @@ export class TaskService {
     });
   }
 
+  /** One board column, oldest task first. */
   private filterByStatus(status: TaskStatus): Task[] {
-    return this.tasks().filter((t) => t.status === status);
+    return this.tasks()
+      .filter((t) => t.status === status)
+      .sort(byCreation);
   }
 
   /**

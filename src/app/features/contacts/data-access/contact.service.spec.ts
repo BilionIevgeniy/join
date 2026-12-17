@@ -6,6 +6,15 @@ import { AuthService } from '@features/auth';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { ContactService } from './contact.service';
 
+/** A select as the paged load calls it: `rows` is the first page, the page after it is empty. */
+function pagedSelect(firstPage: () => PromiseLike<unknown>) {
+  const empty = () => Promise.resolve({ data: [], error: null });
+  return () => ({
+    order: () => ({ limit: firstPage }),
+    gt: () => ({ order: () => ({ limit: empty }) }),
+  });
+}
+
 // The service lives as long as the tab; its data must not outlive the user it was loaded for.
 describe('ContactService when the user changes', () => {
   const authUserId = signal<string | null>(null);
@@ -28,9 +37,9 @@ describe('ContactService when the user changes', () => {
     );
     TestBed.configureTestingModule({
       providers: [
-        { provide: SUPABASE, useValue: { from: () => ({ select, insert }) } },
+        { provide: SUPABASE, useValue: { from: () => ({ select: pagedSelect(select), insert }) } },
         { provide: ToastService, useValue: toast },
-        { provide: AuthService, useValue: { authUserId } },
+        { provide: AuthService, useValue: { authUserId, applyOwnContact: vi.fn() } },
       ],
     });
     service = TestBed.inject(ContactService);
@@ -93,14 +102,19 @@ describe('ContactService editing a contact that is gone', () => {
     vi.clearAllMocks();
     const noRow = { data: null, error: { code: 'PGRST116', message: '0 rows' } };
     const from = () => ({
-      select: () => Promise.resolve({ data: [{ id: 'c1', first_name: 'Ida' }], error: null }),
+      select: pagedSelect(() =>
+        Promise.resolve({ data: [{ id: 'c1', first_name: 'Ida' }], error: null }),
+      ),
       update: () => ({ eq: () => ({ select: () => ({ single: () => Promise.resolve(noRow) }) }) }),
     });
     TestBed.configureTestingModule({
       providers: [
         { provide: SUPABASE, useValue: { from } },
         { provide: ToastService, useValue: toast },
-        { provide: AuthService, useValue: { authUserId: signal('anna') } },
+        {
+          provide: AuthService,
+          useValue: { authUserId: signal('anna'), applyOwnContact: vi.fn() },
+        },
       ],
     });
     service = TestBed.inject(ContactService);
@@ -111,5 +125,35 @@ describe('ContactService editing a contact that is gone', () => {
     expect(await service.updateContact('c1', { phone: '+49 1' })).toBeNull();
     expect(service.contacts()).toEqual([]);
     expect(toast.error).toHaveBeenCalledWith('This contact no longer exists.');
+  });
+});
+
+describe('ContactService saving the own contact', () => {
+  it('hands the saved contact to auth, so the header shows the new name', async () => {
+    const saved = { id: 'c1', first_name: 'Annabel', auth_user_id: 'anna' };
+    const applyOwnContact = vi.fn();
+    const from = () => ({
+      select: pagedSelect(() =>
+        Promise.resolve({ data: [{ id: 'c1', first_name: 'Anna' }], error: null }),
+      ),
+      update: () => ({
+        eq: () => ({
+          select: () => ({ single: () => Promise.resolve({ data: saved, error: null }) }),
+        }),
+      }),
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SUPABASE, useValue: { from } },
+        { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
+        { provide: AuthService, useValue: { authUserId: signal('anna'), applyOwnContact } },
+      ],
+    });
+    const service = TestBed.inject(ContactService);
+    await service.getAll();
+
+    await service.updateContact('c1', { first_name: 'Annabel' });
+
+    expect(applyOwnContact).toHaveBeenCalledWith(saved);
   });
 });

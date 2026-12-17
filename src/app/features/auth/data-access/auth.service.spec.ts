@@ -166,6 +166,36 @@ describe('AuthService', () => {
     });
   });
 
+  describe('applyOwnContact', () => {
+    const own = {
+      id: 'c-anna',
+      first_name: 'Anna',
+      last_name: 'Arendt',
+      color: '#FF7A00',
+      initials: 'AA',
+    };
+
+    beforeEach(async () => {
+      supabase.auth.getSession.mockResolvedValue({
+        data: { session: { user: { id: 'u-anna', is_anonymous: false } } },
+      });
+      findOwnContact.mockResolvedValue({ data: own, error: null });
+      await service.loadSession();
+    });
+
+    it('shows the new name of the own contact in the header and the greeting', () => {
+      service.applyOwnContact({ ...own, first_name: 'Annabel', initials: 'AA' });
+
+      expect(service.currentUser()?.first_name).toBe('Annabel');
+    });
+
+    it('ignores the contact of someone else', () => {
+      service.applyOwnContact({ ...own, id: 'c-ben', first_name: 'Ben' });
+
+      expect(service.currentUser()).toEqual(own);
+    });
+  });
+
   describe('loadSession', () => {
     it('drops a stored session on this device when its contact no longer exists', async () => {
       supabase.auth.getSession.mockResolvedValue({
