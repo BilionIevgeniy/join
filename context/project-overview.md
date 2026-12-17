@@ -27,11 +27,11 @@ Avatar `color` and `initials` of a contact are generated once at registration an
 
 Today (schema in `supabase/migrations/`): `contacts` (one row per person, `auth_user_id` links an account, created by a trigger on sign-up), `tasks` (with `subtasks` and `files` as non-null jsonb), `task_contacts` (assignees, cascade delete); `owner_id` and `is_demo` on `contacts` and `tasks` keep demo rows apart (ADR 0005); RPCs `create_task_with_contacts` and `update_task_with_contacts` (`security invoker`); Edge Function `delete-user` (deletes only the caller); a nightly `pg_cron` job removes demo users after 7 days. RLS on every table: no access without a session, registered users share all non-demo rows until feature 8.
 
-Target (features 3, 8, 10, 14, 16, 17, 21, 26, 27): `profiles` (created by a trigger on `auth.users`), `workspaces`, `workspace_members` (owner | member), `workspace_invitations`, `contacts`, `board_columns`, `tasks` (with `version`, `position`, `number` and `archived_at`), `subtasks`, `task_contacts`, `labels`, `task_labels`, `task_files` (metadata; bytes in the private Storage bucket `task-files`), `task_comments`, `comment_mentions`, `task_activity` (written only by triggers), `notifications`, and the outbox for emails in `private`; all scoped by `workspace_id` and protected by RLS on membership.
+Target (features 3, 8, 10, 14, 16, 17, 21, 26, 27, 28, 29, 30): `profiles` (created by a trigger on `auth.users`), `workspaces`, `workspace_members` (owner | member), `workspace_invitations`, `contacts`, `board_columns`, `tasks` (with `version`, `position`, `number` and `archived_at`), `subtasks`, `task_contacts`, `labels`, `task_labels`, `task_files` (metadata; bytes in the private Storage bucket `task-files`), `task_comments`, `comment_mentions`, `task_activity` (written only by triggers), `notifications`, `notification_settings`, and the email outbox and suppression list in `private`; all scoped by `workspace_id` and protected by RLS on membership.
 
 ## Features (target, from the plan)
 
-On top of today's features: workspaces with invitations, ownership transfer and an owner/member permission matrix, task numbers (8); email confirmation, password reset, account settings, optional MFA, account deletion, CAPTCHA (9); sign-in with GitHub and Google (25); invitations by email (26); custom columns with WIP limits (27); filters in the URL and routed task dialogs (12); ordering inside columns, accessible drag and drop, archive (14); labels (16); comments with mentions and an activity log (17); data export (18); realtime board (20); in-app notifications (21) and by email (28); English and German (22).
+On top of today's features: workspaces with invitations and an owner/member permission matrix (8); several workspaces, ownership transfer, task numbers (29); email confirmation, password reset, account settings, optional MFA, account deletion, CAPTCHA (9); sign-in with GitHub and Google (25); invitations by email (26); custom columns with WIP limits (27); filters in the URL and routed task dialogs (12); ordering inside columns, accessible drag and drop, archive (14); labels (16); comments with mentions and an activity log (17); data export (18); realtime board (20); in-app notifications (21) and by email (28, 30); English and German (22).
 
 ## Tech stack
 
@@ -49,4 +49,4 @@ On top of today's features: workspaces with invitations, ownership transfer and 
 
 ## Status
 
-Course phase finished (PR #68). The production plan is in `context/features/plan/` (28 features, the order is the table in its README; what JOIN deliberately does not use is listed in its README with the reason); its table shows what is done.
+Course phase finished (PR #68). The production plan is in `context/features/plan/` (30 features, the order is the table in its README; what JOIN deliberately does not use is listed in its README with the reason); its table shows what is done.
