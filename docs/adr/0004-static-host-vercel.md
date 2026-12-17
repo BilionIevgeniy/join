@@ -32,3 +32,7 @@ Option 1, the owner's choice: the project, the custom domain and the account alr
 - After the deploy the job checks the live domain: `config.json` carries the deployed commit, a deep link answers, a missing chunk is a 404, `config.json` is not cached
 - The CLI runs as a pinned `vercel@<version>`; Dependabot does not see it, so it is bumped by hand when the deploy needs it
 - Security headers (CSP and others) come in feature 19, in the same routes
+
+## Addendum (2026-12-17): security headers
+
+A first header route, before the one of `config.json`, sends on every answer the headers that cannot break the app: `X-Frame-Options: DENY` and a `Content-Security-Policy` with only `frame-ancestors 'none'` against clickjacking, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` that turns off camera, microphone, geolocation and payment, and `Cross-Origin-Opener-Policy: same-origin`. Vercel adds `Strict-Transport-Security` (two years) itself. The `deploy` job checks all of them on the live domain. The full CSP (scripts, `connect-src` per deploy context) extends the same header in feature 19.

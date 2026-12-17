@@ -80,9 +80,28 @@ if (existsSync(join(STATIC_DIR, 'config.json'))) {
 }
 writeFileSync(join(STATIC_DIR, 'config.json'), `${JSON.stringify(appConfig, null, 2)}\n`);
 
-// Routes run in order. The header route must come before the filesystem phase,
-// or a file served from disk never reaches it.
+// Security headers on every answer. Only those that cannot break the app: the CSP names only
+// `frame-ancestors` for now; the full policy (scripts, `connect-src` per deploy context) is
+// feature 19 (context/features/plan/19.hardening.md), which extends this header. Vercel sends
+// `Strict-Transport-Security` itself. The deploy job checks each of these on the live domain.
+const SECURITY_HEADERS = {
+  // No other site may show JOIN in a frame and steer the user's clicks (clickjacking).
+  'Content-Security-Policy': "frame-ancestors 'none'",
+  'X-Frame-Options': 'DENY',
+  // A file is only used as the type it is served as.
+  'X-Content-Type-Options': 'nosniff',
+  // Other sites learn the domain a link came from, not the page.
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  // JOIN uses none of these, so nothing running in it can ask for them.
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  // A window JOIN opens gets no handle on JOIN's tab.
+  'Cross-Origin-Opener-Policy': 'same-origin',
+};
+
+// Routes run in order. The header routes must come before the filesystem phase,
+// or a file served from disk never reaches them.
 const routes = [
+  { src: '^/.*$', headers: SECURITY_HEADERS, continue: true },
   // config.json has no content hash and changes with every deployment.
   { src: '^/config\\.json$', headers: { 'Cache-Control': 'no-cache' }, continue: true },
   { handle: 'filesystem' },
