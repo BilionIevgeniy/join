@@ -66,7 +66,6 @@ export class ContactsPage {
   async deleteContact(contact: Contact): Promise<void> {
     const isDeleted = await this.contactService.deleteContact(contact);
     if (isDeleted) this.selectedContact.set(null);
-    this.modalService.close();
   }
 
   /** The mobile FAB edits the selected contact when that is allowed, else adds a new one. */
@@ -88,13 +87,19 @@ export class ContactsPage {
   // ─── PRIVATE ──────────────────────────────────────────────
 
   private openModal(mode: ContactMode, contact: Contact | null): void {
-    this.modalService.open(ContactModal, {
+    const modal = this.modalService.open(ContactModal, {
       inputs: { mode, contact, canDelete: !!contact && canDeleteContact(contact) },
       syncInputs: { isLoading: this.isLoading },
       actions: {
-        save: (data: CreateContactDto) => this.saveContact(mode, contact, data),
-        delete: (contact: Contact) => this.deleteContact(contact),
-        closed: () => this.modalService.close(),
+        save: async (data: CreateContactDto) => {
+          await this.saveContact(mode, contact, data);
+          modal.close();
+        },
+        delete: async (contact: Contact) => {
+          await this.deleteContact(contact);
+          modal.close();
+        },
+        closed: () => modal.close(),
       },
     });
   }
@@ -109,6 +114,5 @@ export class ContactsPage {
     } else if (contact?.id) {
       await this.contactService.updateContact(contact.id, data);
     }
-    this.modalService.close();
   }
 }

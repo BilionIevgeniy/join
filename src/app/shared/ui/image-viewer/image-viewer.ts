@@ -43,9 +43,9 @@ export class ImageViewer {
   constructor() {
     effect(() => {
       const galleryEl = this.gallery()?.nativeElement;
-      if (this.service.isOpen() && galleryEl) {
-        this.createViewer(galleryEl);
-      }
+      if (!galleryEl) return;
+      if (this.service.isOpen()) this.createViewer(galleryEl);
+      else this.removeViewer(galleryEl);
     });
 
     inject(DestroyRef).onDestroy(() => this.viewer?.destroy());
@@ -64,7 +64,7 @@ export class ImageViewer {
       // for name/type/size instead of what buildGalleryImage() set.
       inheritedAttributes: ['data-filename', 'data-filetype', 'data-filesize'],
       viewed: (event) => (this.currentIndex = (event as CustomEvent).detail.index),
-      hidden: () => this.onHidden(),
+      hidden: () => this.service.close(),
       title: (image) => this.renderTitle(image),
       toolbar: this.buildToolbar(),
     });
@@ -89,10 +89,11 @@ export class ImageViewer {
     return img;
   }
 
-  private onHidden(): void {
+  /** Takes the overlay and the images out of the page, whoever closed the viewer. */
+  private removeViewer(container: HTMLElement): void {
     this.viewer?.destroy();
     this.viewer = null;
-    this.service.close();
+    container.replaceChildren();
   }
 
   /** Filename • type • size, read back from the `data-*` attributes set in the template. */

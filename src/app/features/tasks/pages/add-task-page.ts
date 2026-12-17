@@ -2,6 +2,7 @@ import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
+import { RoutesEnum } from '@core/navigation/route-paths';
 import { TaskService } from '../data-access/task.service';
 import { ContactService } from '@features/contacts';
 import { ALL_TASK_STATUSES, CreateTaskDto, TaskStatus } from '../domain/task.model';
@@ -41,6 +42,8 @@ export class AddTaskPage {
 
   async onSave(dto: CreateTaskDto): Promise<void> {
     const result = await this.taskService.addTask(dto);
-    if (result) this.router.navigate(['/board']);
+    // The user may have moved on while the request ran; a late answer must not pull them back.
+    const isStillHere = this.router.url.split('?')[0] === `/${RoutesEnum.ADD_TASK}`;
+    if (result && isStillHere) this.router.navigate(['/', RoutesEnum.BOARD]);
   }
 }

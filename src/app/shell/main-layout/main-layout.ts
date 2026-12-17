@@ -11,6 +11,7 @@ import { Header } from './header/header';
 import { Sidebar } from './sidebar/sidebar';
 import { ContactService } from '@features/contacts';
 import { Loader } from '@shared/ui/loader/loader';
+import { ImageViewerService } from '@shared/ui/image-viewer/image-viewer.service';
 import { Modal } from '@shared/ui/modal/modal';
 import { ModalService } from '@shared/ui/modal/modal.service';
 import { TaskService } from '@features/tasks';
@@ -37,7 +38,11 @@ export class MainLayout implements OnInit {
   // ─── LIFECYCLE ────────────────────────────────────────────
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.modalService.dismiss());
+    const imageViewer = inject(ImageViewerService);
+    inject(DestroyRef).onDestroy(() => {
+      this.modalService.dismiss();
+      imageViewer.close();
+    });
   }
 
   ngOnInit(): void {

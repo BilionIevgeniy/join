@@ -99,7 +99,7 @@ export class BoardPage {
   /** Opens the task-detail modal, keeping it in sync with live updates via a computed signal. */
   onTaskOpened(task: Task): void {
     const liveTask = computed(() => this.taskService.tasks().find((t) => t.id === task.id) ?? task);
-    this.modalService.open(TaskDetail, {
+    const modal = this.modalService.open(TaskDetail, {
       inputs: { task },
       syncInputs: { task: liveTask },
       actions: {
@@ -108,9 +108,9 @@ export class BoardPage {
         edit: (t: Task) => this.onEditTask(t),
         delete: async (id: string) => {
           await this.taskService.deleteTask(id);
-          this.modalService.close();
+          modal.close();
         },
-        closed: () => this.modalService.close(),
+        closed: () => modal.close(),
       },
     });
   }
@@ -132,7 +132,7 @@ export class BoardPage {
    */
   private openTaskFormModal(options: { status?: TaskStatus; task?: Task }): void {
     const { status, task } = options;
-    this.modalService.open(TaskForm, {
+    const modal = this.modalService.open(TaskForm, {
       inputs: {
         ...(task ? { task, isEdit: true } : { initialStatus: status }),
         contacts: this.contactService.contacts(),
@@ -142,9 +142,9 @@ export class BoardPage {
       actions: {
         save: async (dto: CreateTaskDto) => {
           await (task ? this.taskService.updateTask(task.id, dto) : this.taskService.addTask(dto));
-          this.modalService.close();
+          modal.close();
         },
-        cancelled: () => this.modalService.close(),
+        cancelled: () => modal.close(),
       },
     });
   }

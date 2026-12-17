@@ -68,13 +68,14 @@ export class ContactService {
         if (error) throw error;
         this.contactsMap.set(toMapById(data));
       } catch (err) {
-        logAndNotify(this.toastService, 'getAll contacts', err, 'Failed to load contacts.');
+        this.reportFailure(userId, 'getAll contacts', err, 'Failed to load contacts.');
       }
     });
   }
 
   /** Creates a contact, deriving its initials/avatar color from the provided names. */
   async addContact(dto: CreateContactDto): Promise<Contact | null> {
+    const userId = this.authService.authUserId();
     return withLoading(this.isLoading, async () => {
       try {
         const query = this.supabase
@@ -82,14 +83,10 @@ export class ContactService {
           .insert(this.buildCreatePayload(dto))
           .select()
           .single();
-        return await this.persistAndNotify(query, 'Contact added successfully.');
+        return await this.persistAndNotify(userId, query, 'Contact added successfully.');
       } catch (err) {
-        logAndNotify(
-          this.toastService,
-          'addContact',
-          err,
-          saveErrorMessage(err, 'Failed to add contact.'),
-        );
+        const message = saveErrorMessage(err, 'Failed to add contact.');
+        this.reportFailure(userId, 'addContact', err, message);
         return null;
       }
     });
@@ -99,6 +96,7 @@ export class ContactService {
   async updateContact(id: string, dto: UpdateContactDto): Promise<Contact | null> {
     const existing = this.contactsMap()[id];
     if (!existing) return null;
+    const userId = this.authService.authUserId();
     return withLoading(this.isLoading, async () => {
       try {
         const query = this.supabase
@@ -107,9 +105,9 @@ export class ContactService {
           .eq('id', id)
           .select()
           .single();
-        return await this.persistAndNotify(query, 'Contact updated successfully.');
+        return await this.persistAndNotify(userId, query, 'Contact updated successfully.');
       } catch (err) {
-        logAndNotify(this.toastService, 'updateContact', err, 'Failed to update contact.');
+        this.reportFailure(userId, 'updateContact', err, 'Failed to update contact.');
         return null;
       }
     });
@@ -122,6 +120,7 @@ export class ContactService {
    * @returns Whether the delete succeeded — errors are already reported via {@link ToastService}.
    */
   async deleteContact(contact: Contact): Promise<boolean> {
+    const userId = this.authService.authUserId();
     return withLoading(this.isLoading, async () => {
       try {
         const { data, error } = await this.supabase
@@ -131,12 +130,13 @@ export class ContactService {
           .select('id');
         if (error) throw error;
         if (data.length === 0) throw new Error('The contact was not deleted');
+        if (!this.isCurrentUser(userId)) return false;
 
         this.removeOne(contact.id);
         this.toastService.success('Contact deleted successfully.');
         return true;
       } catch (err) {
-        logAndNotify(this.toastService, 'deleteContact', err, 'Failed to delete contact.');
+        this.reportFailure(userId, 'deleteContact', err, 'Failed to delete contact.');
         return false;
       }
     });
@@ -148,15 +148,17 @@ export class ContactService {
    * Awaits an insert/update query, updates local state, and shows a success toast.
    * Shared by {@link addContact} and {@link updateContact}, which only differ in
    * how the query itself is built.
+   * @returns The saved contact, or `null` when the user has changed meanwhile.
    */
   private async persistAndNotify(
+    userId: string | null,
     query: PromiseLike<{ data: Contact | null; error: unknown }>,
     successMessage: string,
-  ): Promise<Contact> {
-    const userId = this.authService.authUserId();
+  ): Promise<Contact | null> {
     const { data, error } = await query;
     if (error || !data) throw error ?? new Error('No data returned');
-    if (this.isCurrentUser(userId)) this.setOne(data);
+    if (!this.isCurrentUser(userId)) return null;
+    this.setOne(data);
     this.toastService.success(successMessage);
     return data;
   }
@@ -187,6 +189,16 @@ export class ContactService {
   /** Whether the user who started a request is still signed in; a late answer is dropped. */
   private isCurrentUser(userId: string | null): boolean {
     return this.authService.authUserId() === userId;
+  }
+
+  /** Reports a failed request to the user who started it, and to nobody else. */
+  private reportFailure(
+    userId: string | null,
+    operation: string,
+    err: unknown,
+    userMessage: string,
+  ): void {
+    if (this.isCurrentUser(userId)) logAndNotify(this.toastService, operation, err, userMessage);
   }
 
   private setOne(contact: Contact): void {

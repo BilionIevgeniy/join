@@ -30,7 +30,7 @@ export interface Subtask {
 
 /**
  * A single file attached to a {@link Task}, stored inline as part of the
- * task's jsonb `files` column. `size` is the original file size in bytes
+ * task's jsonb `files` column. `size` is the size in bytes after compression
  * (not the larger size of the Base64-encoded `data` string). `data` holds
  * the file content Base64-encoded — see {@link buildTaskFile}.
  */
@@ -92,6 +92,10 @@ export type UpdateTaskDto = Partial<CreateTaskDto>;
 export function getTaskContacts(task: Task): Contact[] {
   return (task.assigned_contacts ?? []).map((ac) => ac.contact).filter((c): c is Contact => !!c);
 }
+
+// ============================================================
+//  Helper map of statuses → label for UI
+// ============================================================
 
 export const STATUS_LABELS: Record<TaskStatus, string> = {
   todo: 'To do',

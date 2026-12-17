@@ -84,17 +84,19 @@ export class TaskService {
         if (error) throw error;
         this.tasksMap.set(toMapById(data.map(normalizeTask)));
       } catch (err) {
-        logAndNotify(this.toast, 'getAll tasks', err, 'Failed to load tasks.');
+        this.reportFailure(userId, 'getAll tasks', err, 'Failed to load tasks.');
       }
     });
   }
 
   /** Transactional create — inserts the task and its task_contacts rows in one RPC call. */
   async addTask(dto: CreateTaskDto): Promise<Task | null> {
+    const userId = this.authService.authUserId();
     return withLoading(this.isLoading, async () => {
       try {
         const { contact_ids, ...taskData } = dto;
         return await this.saveTaskViaRpc(
+          userId,
           () =>
             this.supabase.rpc('create_task_with_contacts', {
               task_data: toJson(taskData),
@@ -103,7 +105,8 @@ export class TaskService {
           'Task created successfully.',
         );
       } catch (err) {
-        logAndNotify(this.toast, 'addTask', err, saveErrorMessage(err, 'Failed to create task.'));
+        const message = saveErrorMessage(err, 'Failed to create task.');
+        this.reportFailure(userId, 'addTask', err, message);
         return null;
       }
     });
@@ -113,10 +116,12 @@ export class TaskService {
   async updateTask(id: string, dto: UpdateTaskDto): Promise<Task | null> {
     const existing = this.tasksMap()[id];
     if (!existing) return null;
+    const userId = this.authService.authUserId();
     return withLoading(this.isLoading, async () => {
       try {
         const { contact_ids, ...taskData } = dto;
         return await this.saveTaskViaRpc(
+          userId,
           () =>
             this.supabase.rpc('update_task_with_contacts', {
               p_task_id: id,
@@ -126,12 +131,8 @@ export class TaskService {
           'Task updated successfully.',
         );
       } catch (err) {
-        logAndNotify(
-          this.toast,
-          'updateTask',
-          err,
-          saveErrorMessage(err, 'Failed to update task.'),
-        );
+        const message = saveErrorMessage(err, 'Failed to update task.');
+        this.reportFailure(userId, 'updateTask', err, message);
         return null;
       }
     });
@@ -165,29 +166,20 @@ export class TaskService {
 
   /** Deletes a task; `task_contacts` rows cascade-delete automatically. */
   async deleteTask(id: string): Promise<boolean> {
+    const userId = this.authService.authUserId();
     return withLoading(this.isLoading, async () => {
       try {
         const { error } = await this.supabase.from('tasks').delete().eq('id', id);
         if (error) throw error;
+        if (!this.isCurrentUser(userId)) return false;
         this.removeOne(id);
         this.toast.success('Task deleted successfully.');
         return true;
       } catch (err) {
-        logAndNotify(this.toast, 'deleteTask', err, 'Failed to delete task.');
+        this.reportFailure(userId, 'deleteTask', err, 'Failed to delete task.');
         return false;
       }
     });
-  }
-
-  // ─── SEARCH ───────────────────────────────────────────────────
-
-  /** Filters loaded tasks by title/description. Returns all tasks when `query` is blank. */
-  searchTasks(query: string): Task[] {
-    const q = query.toLowerCase().trim();
-    if (!q) return this.tasks();
-    return this.tasks().filter(
-      (t) => t.title.toLowerCase().includes(q) || t.description.toLowerCase().includes(q),
-    );
   }
 
   // ─── PRIVATE ──────────────────────────────────────────────────
@@ -227,6 +219,16 @@ export class TaskService {
     return this.authService.authUserId() === userId;
   }
 
+  /** Reports a failed request to the user who started it, and to nobody else. */
+  private reportFailure(
+    userId: string | null,
+    operation: string,
+    err: unknown,
+    userMessage: string,
+  ): void {
+    if (this.isCurrentUser(userId)) logAndNotify(this.toast, operation, err, userMessage);
+  }
+
   private setOne(task: Task): void {
     if (!task.id) return;
     this.tasksMap.update((map) => ({ ...map, [task.id!]: task }));
@@ -247,21 +249,23 @@ export class TaskService {
   /**
    * Calls a create/update RPC, then reloads the affected task with joined contacts.
    * Shared by {@link addTask} and {@link updateTask}, which only differ in the RPC call.
+   * @returns The saved task, or `null` when the user has changed meanwhile.
    */
   private async saveTaskViaRpc(
+    userId: string | null,
     call: () => PromiseLike<{ data: { id: string } | null; error: unknown }>,
     successMessage: string,
   ): Promise<Task | null> {
     const { data, error } = await call();
     if (error || !data) throw error ?? new Error('The RPC returned no task');
-    await this.reloadOne(data.id);
+    if (this.isCurrentUser(userId)) await this.reloadOne(userId, data.id);
+    if (!this.isCurrentUser(userId)) return null;
     this.toast.success(successMessage);
     return this.tasksMap()[data.id] ?? null;
   }
 
   /** Reloads a single task with joined contacts after create/update. */
-  private async reloadOne(id: string): Promise<void> {
-    const userId = this.authService.authUserId();
+  private async reloadOne(userId: string | null, id: string): Promise<void> {
     const { data, error } = await this.supabase
       .from('tasks')
       .select(TASK_WITH_CONTACTS_SELECT)

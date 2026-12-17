@@ -30,7 +30,7 @@ function passwordsMatchValidator(control: AbstractControl): ValidationErrors | n
   return password === confirmPassword ? null : { passwordsMismatch: true };
 }
 
-/** Signup — account creation form (name, email, password, privacy policy consent). */
+/** SignupPage — account creation form (name, email, password, privacy policy consent). */
 @Component({
   selector: 'app-signup-page',
   imports: [ReactiveFormsModule, RouterLink, Button, CheckboxButton, BackButton],

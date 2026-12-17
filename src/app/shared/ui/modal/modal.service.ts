@@ -62,12 +62,12 @@ type ModalActions<T> = Partial<{
  * Configuration object passed to ModalService.open().
  *
  * @example
- * this.modalService.open(TaskForm, {
+ * const modal = this.modalService.open(TaskForm, {
  *   inputs:      { initialStatus: status, isModal: true },
  *   syncInputs:  { isLoading: this.taskService.isLoading },   // pass the Signal, not its value
  *   actions: {
  *     save:   (dto)  => this.saveTask(dto),
- *     cancelled: ()  => this.modalService.close(),
+ *     cancelled: ()  => modal.close(),
  *   },
  * });
  */
@@ -84,6 +84,11 @@ interface ModalConfig<T> {
   actions?: ModalActions<T>;
 }
 
+/** One opened modal; closing it does nothing once another one has replaced it. */
+export interface ModalRef {
+  close(): void;
+}
+
 /**
  * ModalService — the single source of truth for the app-wide modal.
  *
@@ -93,10 +98,10 @@ interface ModalConfig<T> {
  *
  * Open a modal with typed inputs, reactive sync, and output handlers — all in one call:
  *
- *   this.modalService.open(MyComponent, {
+ *   const modal = this.modalService.open(MyComponent, {
  *     inputs:     { mode: 'add' },
  *     syncInputs: { isLoading: this.service.isLoading },
- *     actions:    { save: (data) => this.save(data), cancelled: () => this.modalService.close() },
+ *     actions:    { save: (data) => this.save(data), cancelled: () => modal.close() },
  *   });
  *
  * Close from anywhere:
@@ -105,7 +110,7 @@ interface ModalConfig<T> {
  * --- HOW IT WORKS INTERNALLY ---
  *
  * open() creates the component outside of any template using createComponent(),
- * stores its DOM node in the `hostElement` signal, and returns void.
+ * stores its DOM node in the `hostElement` signal, and returns a handle to close it.
  * The Modal shell (app-modal in main-layout) watches `hostElement` and appends the node
  * into its #host container, making it visible.
  *
@@ -158,12 +163,13 @@ export class ModalService {
 
   /**
    * Creates a component dynamically, wires inputs/syncInputs/actions, and makes it visible.
-   * Returns void — all interaction is handled via the config object.
    *
    * @param component - The Angular component class to render inside the modal.
    * @param config    - Inputs, reactive sync inputs, and output handlers.
+   * @returns A handle that closes this modal only: after a request, use it instead of
+   * {@link close}, or a late answer closes a modal the user has opened since.
    */
-  open<T>(component: Type<T>, config: ModalConfig<T> = {}): void {
+  open<T>(component: Type<T>, config: ModalConfig<T> = {}): ModalRef {
     this.destroyCurrent();
 
     const {
@@ -187,6 +193,11 @@ export class ModalService {
     this.lockScroll();
 
     this.setupSyncEffect(ref, syncInputs);
+    return {
+      close: () => {
+        if (this.componentRef === ref) this.close();
+      },
+    };
   }
 
   /**

@@ -45,7 +45,3 @@ export function normalizeTask(row: TaskRowWithContacts): Task {
     assigned_contacts: row.assigned_contacts,
   };
 }
-
-// ============================================================
-//  Helper map of statuses → label for UI
-// ============================================================

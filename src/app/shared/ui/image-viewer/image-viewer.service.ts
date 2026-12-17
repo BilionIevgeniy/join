@@ -35,8 +35,13 @@ export class ImageViewerService {
     this.isOpen.set(true);
   }
 
-  /** Called by {@link ImageViewer} once Viewer.js reports it has fully closed. */
+  /**
+   * Closes the viewer and forgets the images: the service lives as long as the tab, and the
+   * next user must not find them. Called by {@link ImageViewer} once Viewer.js has closed, and
+   * by MainLayout when the user leaves the signed-in pages.
+   */
   close(): void {
     this.isOpen.set(false);
+    this.files.set([]);
   }
 }

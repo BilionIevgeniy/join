@@ -71,8 +71,6 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/contacts/pages/contacts-page').then((m) => m.ContactsPage),
       },
-
-      { path: '', redirectTo: RoutesEnum.SUMMARY, pathMatch: 'full' },
     ],
   },
 

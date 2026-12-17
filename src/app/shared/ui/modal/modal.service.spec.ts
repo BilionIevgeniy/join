@@ -41,4 +41,17 @@ describe('ModalService', () => {
     expect(modal.isOpen()).toBe(true);
     expect(modal.hostElement()?.textContent).toBe('second');
   });
+
+  it('lets a late answer close only the dialog it belongs to', () => {
+    const first = modal.open(FirstDialog);
+    const second = modal.open(SecondDialog);
+
+    first.close();
+    vi.runAllTimers();
+    expect(modal.hostElement()?.textContent).toBe('second');
+
+    second.close();
+    vi.runAllTimers();
+    expect(modal.isOpen()).toBe(false);
+  });
 });
