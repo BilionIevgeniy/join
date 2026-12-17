@@ -91,6 +91,8 @@
           <span class="modal__error">
             @if (emailField.touched && emailField.hasError('required')) {
               Email is required
+            } @else if (emailField.touched && emailField.hasError('maxlength')) {
+              At most 254 characters
             } @else if (emailField.touched && emailField.hasError('pattern')) {
               Invalid email address
             }
@@ -112,6 +114,8 @@
           <span class="modal__error">
             @if (phoneField.touched && phoneField.hasError('required')) {
               Phone is required
+            } @else if (phoneField.touched && phoneField.hasError('maxlength')) {
+              At most 30 characters
             } @else if (phoneField.touched && phoneField.hasError('pattern')) {
               Only numbers, spaces and + allowed
             }

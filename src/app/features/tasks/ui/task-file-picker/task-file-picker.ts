@@ -1,7 +1,7 @@
 import { Component, inject, model, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TaskFile } from '../../domain/task.model';
 import { TaskFileList } from '../task-file-list/task-file-list';
-import { MAX_FILES_PER_TASK, validateFile } from '../../domain/validate-file';
+import { fitsTotalSize, MAX_FILES_PER_TASK, validateFile } from '../../domain/validate-file';
 import { buildTaskFile } from '../../domain/build-task-file';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { logAndNotify } from '@shared/ui/toast/log-and-notify';
@@ -83,6 +83,10 @@ export class TaskFilePicker {
       const taskFile = await buildTaskFile(file);
       if (this.files().length >= MAX_FILES_PER_TASK) {
         this.toast.error(`${file.name}: a task can have at most ${MAX_FILES_PER_TASK} files.`);
+        return;
+      }
+      if (!fitsTotalSize(this.files(), taskFile)) {
+        this.toast.error(`${file.name}: the files of one task can be at most 3 MB together.`);
         return;
       }
       this.files.update((list) => [...list, taskFile]);

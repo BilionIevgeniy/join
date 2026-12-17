@@ -38,7 +38,12 @@ export class ContactModal implements OnInit {
     first_name: new FormControl('', NAME_VALIDATORS),
     last_name: new FormControl('', NAME_VALIDATORS),
     email: new FormControl('', EMAIL_VALIDATORS),
-    phone: new FormControl('', [Validators.required, Validators.pattern(/^\+?[0-9\s]+$/)]),
+    // The database accepts at most 30 characters (`contacts_phone_valid`).
+    phone: new FormControl('', [
+      Validators.required,
+      Validators.maxLength(30),
+      Validators.pattern(/^\+?[0-9\s]+$/),
+    ]),
   });
 
   // ─── LIFECYCLE ────────────────────────────────────────────
