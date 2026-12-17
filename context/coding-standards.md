@@ -26,7 +26,7 @@ Rules for every line of JOIN. Check Angular APIs against the installed version (
 
 - State is signals. Derive with `computed()`; a writable value that resets when its source changes is `linkedSignal()`
 - `effect()` only for side effects outside the signal graph (DOM, storage, logging, a third-party widget), never to copy one signal into another
-- Feature state lives in an NgRx SignalStore in the feature's `data-access/` (`withState`, `withComputed`, `withMethods`, `withEntities` for lists); loads use `resource()` inside the store (ADR from feature 5)
+- Feature state lives in an NgRx SignalStore in the feature's `data-access/` (`withState`, `withComputed`, `withMethods`, `withEntities` for lists); loads use `resource()` inside the store (ADR from feature 6)
 - RxJS only where it fits better (event streams, debounce of input): bridge with `toSignal`/`toObservable`; every `subscribe` ends with `takeUntilDestroyed()`
 - Optimistic updates only where the rollback is cheap and the result is known (moving a task, toggling a subtask); not where the server decides the data (ids, dates)
 
