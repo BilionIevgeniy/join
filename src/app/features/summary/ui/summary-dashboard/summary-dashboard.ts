@@ -1,24 +1,24 @@
 import { Component, OnInit, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { GREETING_INTRO_SESSION_KEY } from '@features/auth';
-import { SummaryTile } from './summary-tile/summary-tile';
-import { SummaryDeadlineTile } from './summary-deadline-tile/summary-deadline-tile';
+import { SummaryTile } from '../summary-tile/summary-tile';
+import { SummaryDeadlineTile } from '../summary-deadline-tile/summary-deadline-tile';
 
 export const GREETING_INTRO_HOLD_MS = 1500;
 export const GREETING_INTRO_TRANSITION_MS = 400;
 
 /**
- * Summary — presentational dashboard of task-count tiles and the greeting header.
+ * SummaryDashboard — presentational dashboard of task-count tiles and the greeting header.
  * Plays a one-time greeting animation on the first visit per browser session.
  */
 @Component({
-  selector: 'app-summary',
+  selector: 'app-summary-dashboard',
   imports: [SummaryTile, SummaryDeadlineTile],
-  templateUrl: './summary.html',
+  templateUrl: './summary-dashboard.html',
   // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './summary.scss',
+  styleUrl: './summary-dashboard.scss',
 })
-export class Summary implements OnInit {
+export class SummaryDashboard implements OnInit {
   // ─── INPUTS ───────────────────────────────────────────────
   userName = input<string>('');
   greeting = input<string>('');

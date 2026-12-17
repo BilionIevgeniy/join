@@ -35,7 +35,8 @@ export const routes: Routes = [
       {
         path: RoutesEnum.SUMMARY,
         canActivate: [authGuard],
-        loadComponent: () => import('./pages/summary/summary').then((m) => m.Summary),
+        loadComponent: () =>
+          import('./features/summary/pages/summary-page').then((m) => m.SummaryPage),
       },
       {
         path: RoutesEnum.BOARD,

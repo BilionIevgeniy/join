@@ -3,18 +3,18 @@ import { Router } from '@angular/router';
 import { AuthService } from '@features/auth';
 import { TaskService } from '@features/tasks';
 import { RoutesEnum } from '@core/navigation/route-paths';
-import { Summary as SummaryComponent } from '@components/summary/summary';
+import { SummaryDashboard } from '../ui/summary-dashboard/summary-dashboard';
 
-/** Summary — page-level container wiring auth/task data into the presentational summary view. */
+/** SummaryPage — page-level container wiring auth/task data into the presentational summary view. */
 @Component({
   selector: 'app-summary-page',
-  imports: [SummaryComponent],
-  templateUrl: './summary.html',
+  imports: [SummaryDashboard],
+  templateUrl: './summary-page.html',
   // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './summary.scss',
+  styleUrl: './summary-page.scss',
 })
-export class Summary {
+export class SummaryPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private authService = inject(AuthService);
   private taskService = inject(TaskService);
