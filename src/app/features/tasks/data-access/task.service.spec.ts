@@ -284,6 +284,32 @@ describe('TaskService quick changes', () => {
     expect(service.tasks()[0].status).toBe('inProgress');
   });
 
+  it('shows the saved column when two quick moves both fail', async () => {
+    const first = service.moveTask('t1', 'done');
+    const failFirst = answerUpdate;
+    const second = service.moveTask('t1', 'inProgress');
+    failFirst({ data: null, error: new Error('offline') });
+    answerUpdate({ data: null, error: new Error('offline') });
+    await Promise.all([first, second]);
+
+    expect(service.tasks()[0].status).toBe('todo');
+  });
+
+  it('keeps the column that saved last when an earlier move to it fails late', async () => {
+    const a = service.moveTask('t1', 'done');
+    const failA = answerUpdate;
+    const b = service.moveTask('t1', 'inProgress');
+    answerUpdate({ data: [{ id: 't1' }], error: null });
+    await b;
+    const c = service.moveTask('t1', 'done');
+    answerUpdate({ data: [{ id: 't1' }], error: null });
+    await c;
+    failA({ data: null, error: new Error('offline') });
+    await a;
+
+    expect(service.tasks()[0].status).toBe('done');
+  });
+
   it('counts a task that someone else deleted first as deleted', async () => {
     const remove = service.deleteTask('t1');
     answerDelete({ data: [], error: null });

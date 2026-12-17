@@ -10,6 +10,16 @@ describe('fitsTotalSize', () => {
     expect(fitsTotalSize([file(1_000_000)], file(1_000_000))).toBe(true);
   });
 
+  it('keeps a margin below the limit for what the database adds', () => {
+    expect(fitsTotalSize([], file(MAX_FILES_TOTAL_BYTES - 100))).toBe(false);
+  });
+
+  it('counts the bytes of a name, not its characters', () => {
+    const umlauts = { id: 'f', name: 'ä'.repeat(1_600_000), data: '' };
+
+    expect(fitsTotalSize([], umlauts)).toBe(false);
+  });
+
   it('refuses the file that would push the task over the limit', () => {
     const half = MAX_FILES_TOTAL_BYTES / 2;
 

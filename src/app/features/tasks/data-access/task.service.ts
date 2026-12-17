@@ -14,6 +14,7 @@ import { AuthService } from '@features/auth';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { Task, TaskStatus, CreateTaskDto, UpdateTaskDto, Subtask } from '../domain/task.model';
 import { normalizeTask, TaskRow, taskFromSavedRow, toJson } from './task-row';
+import { PendingWrites } from './pending-writes';
 import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { withLoading } from '@shared/util/with-loading';
 import { toMapById } from '@shared/util/to-map-by-id';
@@ -21,6 +22,7 @@ import { fetchAllPages, PAGE_SIZE } from '@shared/util/fetch-all-pages';
 import { localDate } from '@shared/util/local-date';
 import { ContactService } from '@features/contacts';
 import { withCurrentAssignees } from '../domain/current-assignees';
+import { byCreation } from '../domain/task-order';
 import { countOpenUrgent, nextOpenDeadline } from '../domain/summary-rules';
 import { taskSaveErrorMessage } from '../domain/task-save-error-message';
 
@@ -58,6 +60,7 @@ export class TaskService {
   isLoading = signal(false);
   /** True while a task is created, changed or deleted; the page and its form stay. */
   isSaving = signal(false);
+  private pendingWrites = new PendingWrites();
 
   // ─── COMPUTED ─────────────────────────────────────────────
   /** All tasks, with their assignees as the contact list knows them now. */
@@ -230,8 +233,9 @@ export class TaskService {
    * (status, subtasks) that don't need the full create/update RPC round-trip.
    * A write that changed no row means someone else deleted the task: it leaves the board with
    * a message instead of a false success. A task the user deleted meanwhile is never brought
-   * back by a rollback, and gets no message. A rollback takes back only this write's field, and
-   * only while it still holds this write's value: a later move or toggle that worked stays.
+   * back by a rollback, and gets no message. A failure touches only this write's field, and only
+   * once every write for that field has answered ({@link PendingWrites}): it then shows what the
+   * server holds, so a later move or toggle that worked stays and two failures leave nothing.
    * @param field - the one field this write changes
    * @param value - its new value
    * @param persist - performs the actual write and returns the ids of the changed rows
@@ -248,19 +252,22 @@ export class TaskService {
   ): Promise<WriteOutcome> {
     const existing = this.tasksMap()[id];
     if (!existing) return 'gone';
-    const previous = existing[field];
+    const key = `${id}:${field}`;
+    const seq = this.pendingWrites.start(key, existing[field]);
     const userId = this.authService.authUserId();
     this.setOne({ ...existing, [field]: value });
     try {
       const { data, error } = await persist();
       if (error) throw error;
+      this.settleField(userId, id, field, this.pendingWrites.settle(key, seq, { value }));
       if (data?.length) return 'ok';
       if (this.isCurrentUser(userId)) this.dropGoneTask(id);
       return 'gone';
     } catch (err) {
-      if (!this.isCurrentUser(userId) || !this.hasTask(id)) return 'failed';
-      this.rollBackField(id, field, value, previous);
-      logAndNotify(this.toast, operation, err, userMessage);
+      this.settleField(userId, id, field, this.pendingWrites.settle(key, seq, null));
+      if (this.isCurrentUser(userId) && this.hasTask(id)) {
+        logAndNotify(this.toast, operation, err, userMessage);
+      }
       return 'failed';
     }
   }
@@ -272,15 +279,17 @@ export class TaskService {
     this.toast.error(TASK_GONE_MESSAGE);
   }
 
-  /** Puts back one field, unless a later write has changed it since: that one worked. */
-  private rollBackField<K extends 'status' | 'subtasks'>(
+  /** Shows what the server holds once the last write for the field has answered. */
+  private settleField<K extends 'status' | 'subtasks'>(
+    userId: string | null,
     id: string,
     field: K,
-    written: Task[K],
-    previous: Task[K],
+    settled: { value: unknown } | undefined,
   ): void {
     const current = this.tasksMap()[id];
-    if (current?.[field] === written) this.setOne({ ...current, [field]: previous });
+    if (!settled || !current || !this.isCurrentUser(userId)) return;
+    const value = settled.value as Task[K];
+    if (current[field] !== value) this.setOne({ ...current, [field]: value });
   }
 
   /** Whether the user who started a request is still signed in; a late answer is dropped. */
@@ -311,8 +320,11 @@ export class TaskService {
     });
   }
 
+  /** One board column, oldest task first. */
   private filterByStatus(status: TaskStatus): Task[] {
-    return this.tasks().filter((t) => t.status === status);
+    return this.tasks()
+      .filter((t) => t.status === status)
+      .sort(byCreation);
   }
 
   /**

@@ -19,12 +19,22 @@ export const MAX_FILES_PER_TASK = 10;
  */
 export const MAX_FILES_TOTAL_BYTES = 3 * 1024 * 1024;
 
+/** The limit as the user reads it, for the messages. */
+export const MAX_FILES_TOTAL_LABEL = `${MAX_FILES_TOTAL_BYTES / 1024 / 1024} MB`;
+
+/**
+ * Room for what the estimate cannot see: the database stores jsonb with a few bytes per value
+ * for its own bookkeeping, and a name with umlauts takes more bytes than characters.
+ */
+const SIZE_MARGIN_BYTES = 16 * 1024;
+
 /**
  * Whether one more file still fits into the task. Measured as the JSON the app sends, a close
- * upper bound of what the database stores: Base64 hardly compresses.
+ * estimate of what the database stores (Base64 hardly compresses), with a margin for the rest.
  */
 export function fitsTotalSize(files: readonly object[], next: object): boolean {
-  return JSON.stringify([...files, next]).length <= MAX_FILES_TOTAL_BYTES;
+  const size = new TextEncoder().encode(JSON.stringify([...files, next])).length;
+  return size <= MAX_FILES_TOTAL_BYTES - SIZE_MARGIN_BYTES;
 }
 
 /** Result of validating one file selected for upload. */
