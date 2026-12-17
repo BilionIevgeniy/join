@@ -1,7 +1,7 @@
 import { Component, computed, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { Header } from '@app/layout/main-layout/header/header';
-import { Sidebar } from '@app/layout/main-layout/sidebar/sidebar';
+import { Header } from './header/header';
+import { Sidebar } from './sidebar/sidebar';
 import { ContactService } from '@features/contacts';
 import { Loader } from '@shared/ui/loader/loader';
 import { Modal } from '@shared/ui/modal/modal';

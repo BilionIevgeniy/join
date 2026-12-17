@@ -15,9 +15,7 @@
     "target": "ES2022",
     "module": "preserve",
     "paths": {
-      "@app/*": ["./src/app/*"],
       "@core/*": ["./src/app/core/*"],
-      "@components/*": ["./src/app/components/*"],
       "@features/*": ["./src/app/features/*"],
       "@shared/*": ["./src/app/shared/*"]
     }

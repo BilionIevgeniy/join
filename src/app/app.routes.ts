@@ -6,7 +6,7 @@ export const routes: Routes = [
   // ─── AUTH ROUTES (no sidebar) ─────────────────────────────
   {
     path: '',
-    loadComponent: () => import('./layout/auth-layout/auth-layout').then((m) => m.AuthLayout),
+    loadComponent: () => import('./shell/public-layout/public-layout').then((m) => m.PublicLayout),
     children: [
       {
         path: RoutesEnum.LOGIN,
@@ -29,7 +29,7 @@ export const routes: Routes = [
   // Protected pages (summary, board, contacts, add-task) — auth guard added later
   {
     path: '',
-    loadComponent: () => import('./layout/main-layout/main-layout').then((m) => m.MainLayout),
+    loadComponent: () => import('./shell/main-layout/main-layout').then((m) => m.MainLayout),
     children: [
       // Protected — canActivate: [authGuard] added later
       {

@@ -10,18 +10,18 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { RoutesEnum } from '@core/navigation/route-paths';
-import { SignupHint } from '@components/shared/signup-hint/signup-hint';
+import { SignupHint } from './signup-hint/signup-hint';
 
-/** AuthLayout — shell for unauthenticated pages; plays the login intro animation and toggles the signup hint. */
+/** PublicLayout — shell for unauthenticated pages; plays the login intro animation and toggles the signup hint. */
 @Component({
-  selector: 'app-auth-layout',
+  selector: 'app-public-layout',
   imports: [RouterOutlet, RouterLink, SignupHint],
-  templateUrl: './auth-layout.html',
+  templateUrl: './public-layout.html',
   // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './auth-layout.scss',
+  styleUrl: './public-layout.scss',
 })
-export class AuthLayout implements OnInit {
+export class PublicLayout implements OnInit {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
