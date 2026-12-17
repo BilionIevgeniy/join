@@ -19,9 +19,21 @@ export function withCurrentAssignees(
   const assigned = task.assigned_contacts ?? [];
   const current = assigned
     .filter(({ contact }) => !!contact && !deletedIds.has(contact.id))
-    .map(({ contact }) => ({ contact: contactsById[contact.id] ?? contact }));
+    .map(({ contact }) => ({ contact: currentContact(contact, contactsById[contact.id]) }));
   const isUnchanged =
     current.length === assigned.length &&
     current.every(({ contact }, index) => contact === assigned[index].contact);
   return isUnchanged ? task : { ...task, assigned_contacts: current };
 }
+
+/**
+ * The listed contact when it shows differently, else the task's own copy: the board loads both
+ * separately, so equal contacts are different objects, and every card would render again.
+ */
+function currentContact(copy: Contact, listed: Contact | undefined): Contact {
+  if (!listed) return copy;
+  const isShownTheSame = SHOWN_FIELDS.every((field) => listed[field] === copy[field]);
+  return isShownTheSame ? copy : listed;
+}
+
+const SHOWN_FIELDS = ['first_name', 'last_name', 'initials', 'color'] as const;

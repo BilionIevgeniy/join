@@ -15,22 +15,17 @@ import { Task, TaskStatus, CreateTaskDto, UpdateTaskDto, Subtask } from '../doma
 import { normalizeTask, TaskRow, taskFromSavedRow, toJson } from './task-row';
 import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { withLoading } from '@shared/util/with-loading';
+import { toMapById } from '@shared/util/to-map-by-id';
+import { localDate } from '@shared/util/local-date';
 import { ContactService } from '@features/contacts';
 import { withCurrentAssignees } from '../domain/current-assignees';
 import { countOpenUrgent, nextOpenDeadline } from '../domain/summary-rules';
 import { taskSaveErrorMessage } from '../domain/task-save-error-message';
 
-/** The local date as `YYYY-MM-DD`; "now" moves to the CLOCK token in feature 6. */
-function localDate(now: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
 export const TASK_GONE_MESSAGE = 'This task no longer exists.';
 
 /** How a quick change ended: saved, refused because the task is gone, or failed and rolled back. */
 export type WriteOutcome = 'ok' | 'gone' | 'failed';
-import { toMapById } from '@shared/util/to-map-by-id';
 
 // Selects a task row together with its assigned contacts via the task_contacts join table.
 const TASK_WITH_CONTACTS_SELECT = `

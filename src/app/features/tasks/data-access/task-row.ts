@@ -51,7 +51,9 @@ export function normalizeTask(row: TaskRowWithContacts): Task {
 
 /**
  * A saved task from the row a task RPC returned, with the assignees the user picked, taken from
- * the loaded contacts. Used when the task cannot be read back after a committed save.
+ * the loaded contacts. Used when the task cannot be read back after a committed save, so it is
+ * a best guess until the next load: an assignee missing from the loaded list is not shown, and
+ * a task someone deleted in between stays on the board.
  */
 export function taskFromSavedRow(
   row: TaskRow,

@@ -38,7 +38,8 @@ describe('withCurrentAssignees', () => {
     expect(withCurrentAssignees(task, {}, new Set())).toBe(task);
   });
 
-  it('returns the same task when nothing changed', () => {
-    expect(withCurrentAssignees(task, { a: anna, b: ben }, new Set())).toBe(task);
+  it('returns the same task when the list holds equal copies of its contacts', () => {
+    // The board loads tasks and contacts separately: equal contacts are different objects.
+    expect(withCurrentAssignees(task, { a: { ...anna }, b: { ...ben } }, new Set())).toBe(task);
   });
 });

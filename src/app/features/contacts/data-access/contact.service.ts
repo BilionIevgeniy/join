@@ -21,7 +21,10 @@ import { generateAvatarColor, generateInitials } from '../domain/contact-avatar'
 import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { withLoading } from '@shared/util/with-loading';
 import { saveErrorMessage } from '../domain/save-error-message';
+import { groupLetter } from '../domain/group-letter';
 import { toMapById } from '@shared/util/to-map-by-id';
+
+const CONTACT_GONE_MESSAGE = 'This contact no longer exists.';
 
 @Injectable({ providedIn: 'root' })
 export class ContactService {
@@ -63,7 +66,7 @@ export class ContactService {
   groupedContacts = computed(() => {
     const groups: Record<string, Contact[]> = {};
     this.sortedContacts().forEach((contact) => {
-      const letter = contact.first_name[0].toUpperCase();
+      const letter = groupLetter(contact.first_name);
       if (!groups[letter]) groups[letter] = [];
       groups[letter].push(contact);
     });
@@ -109,7 +112,7 @@ export class ContactService {
   /** Updates an existing contact; says so and returns `null` when it has left the list. */
   async updateContact(id: string, dto: UpdateContactDto): Promise<Contact | null> {
     if (!this.contactsMap()[id]) {
-      this.toastService.error('This contact no longer exists.');
+      this.toastService.error(CONTACT_GONE_MESSAGE);
       return null;
     }
     const userId = this.authService.authUserId();
@@ -123,6 +126,13 @@ export class ContactService {
           .single();
         return await this.persistAndNotify(userId, query, 'Contact updated successfully.');
       } catch (err) {
+        // No row changed (PostgREST PGRST116 for `.single()`): someone else deleted the contact.
+        // The page offers Edit only where the update policy allows it, so it is not a refusal.
+        if ((err as { code?: unknown } | null)?.code === 'PGRST116' && this.isCurrentUser(userId)) {
+          this.removeOne(id);
+          this.toastService.error(CONTACT_GONE_MESSAGE);
+          return null;
+        }
         this.reportFailure(userId, 'updateContact', err, 'Failed to update contact.');
         return null;
       }
