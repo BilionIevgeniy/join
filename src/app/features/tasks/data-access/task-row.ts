@@ -48,3 +48,19 @@ export function normalizeTask(row: TaskRowWithContacts): Task {
     assigned_contacts: row.assigned_contacts,
   };
 }
+
+/**
+ * A saved task from the row a task RPC returned, with the assignees the user picked, taken from
+ * the loaded contacts. Used when the task cannot be read back after a committed save.
+ */
+export function taskFromSavedRow(
+  row: TaskRow,
+  contactIds: string[],
+  contactsById: Readonly<Record<string, Contact>>,
+): Task {
+  const assigned = contactIds
+    .map((id) => contactsById[id])
+    .filter((contact) => contact !== undefined)
+    .map((contact) => ({ contact }));
+  return normalizeTask({ ...row, assigned_contacts: assigned });
+}

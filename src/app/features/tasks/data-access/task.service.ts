@@ -12,12 +12,17 @@ import { SUPABASE } from '@core/supabase/supabase-client';
 import { AuthService } from '@features/auth';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { Task, TaskStatus, CreateTaskDto, UpdateTaskDto, Subtask } from '../domain/task.model';
-import { normalizeTask, TaskRow, toJson } from './task-row';
+import { normalizeTask, TaskRow, taskFromSavedRow, toJson } from './task-row';
 import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { withLoading } from '@shared/util/with-loading';
 import { ContactService } from '@features/contacts';
 import { withCurrentAssignees } from '../domain/current-assignees';
 import { taskSaveErrorMessage } from '../domain/task-save-error-message';
+
+export const TASK_GONE_MESSAGE = 'This task no longer exists.';
+
+/** How a quick change ended: saved, refused because the task is gone, or failed and rolled back. */
+export type WriteOutcome = 'ok' | 'gone' | 'failed';
 import { toMapById } from '@shared/util/to-map-by-id';
 
 // Selects a task row together with its assigned contacts via the task_contacts join table.
@@ -127,8 +132,10 @@ export class TaskService {
 
   /** Transactional update — updates the task and replaces its task_contacts rows in one RPC call. */
   async updateTask(id: string, dto: UpdateTaskDto): Promise<Task | null> {
-    const existing = this.tasksMap()[id];
-    if (!existing) return null;
+    if (!this.hasTask(id)) {
+      this.toast.error(TASK_GONE_MESSAGE);
+      return null;
+    }
     const userId = this.authService.authUserId();
     return withLoading(this.isSaving, async () => {
       try {
@@ -145,6 +152,12 @@ export class TaskService {
           'Task updated successfully.',
         );
       } catch (err) {
+        // The RPC says P0002 when someone else deleted the task: the board drops it too.
+        if ((err as { code?: unknown } | null)?.code === 'P0002' && this.isCurrentUser(userId)) {
+          this.removeOne(id);
+          this.toast.error(TASK_GONE_MESSAGE);
+          return null;
+        }
         const message = taskSaveErrorMessage(err, 'Failed to update task.');
         this.reportFailure(userId, 'updateTask', err, message);
         return null;
@@ -152,38 +165,47 @@ export class TaskService {
     });
   }
 
+  /** Whether the task is on the board; a page closes a dialog of a task that is gone. */
+  hasTask(id: string): boolean {
+    return !!this.tasksMap()[id];
+  }
+
   /** Moves a task to a new status, updating the UI optimistically before the server confirms. */
-  async moveTask(id: string, newStatus: TaskStatus): Promise<void> {
-    await this.applyOptimisticUpdate(
+  moveTask(id: string, newStatus: TaskStatus): Promise<WriteOutcome> {
+    return this.applyOptimisticUpdate(
       id,
       (task) => ({ ...task, status: newStatus }),
-      () => this.supabase.from('tasks').update({ status: newStatus }).eq('id', id),
+      () => this.supabase.from('tasks').update({ status: newStatus }).eq('id', id).select('id'),
       'moveTask',
       'Failed to move task.',
     );
   }
 
   /** Replaces a task's subtasks, updating the UI optimistically before the server confirms. */
-  async updateSubtasks(id: string, subtasks: Subtask[]): Promise<void> {
-    await this.applyOptimisticUpdate(
+  updateSubtasks(id: string, subtasks: Subtask[]): Promise<WriteOutcome> {
+    return this.applyOptimisticUpdate(
       id,
       (task) => ({ ...task, subtasks }),
       () =>
         this.supabase
           .from('tasks')
           .update({ subtasks: toJson(subtasks) })
-          .eq('id', id),
+          .eq('id', id)
+          .select('id'),
       'updateSubtasks',
       'Failed to update subtasks.',
     );
   }
 
-  /** Deletes a task; `task_contacts` rows cascade-delete automatically. */
+  /**
+   * Deletes a task; `task_contacts` rows cascade-delete automatically. A task that someone else
+   * deleted first counts as deleted: what the user wanted is done.
+   */
   async deleteTask(id: string): Promise<boolean> {
     const userId = this.authService.authUserId();
     return withLoading(this.isSaving, async () => {
       try {
-        const { error } = await this.supabase.from('tasks').delete().eq('id', id);
+        const { error } = await this.supabase.from('tasks').delete().eq('id', id).select('id');
         if (error) throw error;
         if (!this.isCurrentUser(userId)) return false;
         this.removeOne(id);
@@ -202,29 +224,39 @@ export class TaskService {
    * Applies a local update immediately (optimistic), persists it, and rolls back
    * to the previous value if the request fails. Used by field-only updates
    * (status, subtasks) that don't need the full create/update RPC round-trip.
+   * A write that changed no row means someone else deleted the task: it leaves the board with
+   * a message instead of a false success. A task the user deleted meanwhile is never brought
+   * back by a rollback, and gets no message.
    * @param updater - derives the new local task from the existing one
-   * @param persist - performs the actual write; only its `error` is checked
+   * @param persist - performs the actual write and returns the ids of the changed rows
    * @param operation - short label used in the console error log
    * @param userMessage - shown via a toast if `persist` fails
    */
   private async applyOptimisticUpdate(
     id: string,
     updater: (task: Task) => Task,
-    persist: () => PromiseLike<{ error: unknown }>,
+    persist: () => PromiseLike<{ data: unknown[] | null; error: unknown }>,
     operation: string,
     userMessage: string,
-  ): Promise<void> {
+  ): Promise<WriteOutcome> {
     const existing = this.tasksMap()[id];
-    if (!existing) return;
+    if (!existing) return 'gone';
     const userId = this.authService.authUserId();
     this.setOne(updater(existing));
     try {
-      const { error } = await persist();
+      const { data, error } = await persist();
       if (error) throw error;
+      if (data?.length) return 'ok';
+      if (this.isCurrentUser(userId) && this.hasTask(id)) {
+        this.removeOne(id);
+        this.toast.error(TASK_GONE_MESSAGE);
+      }
+      return 'gone';
     } catch (err) {
-      if (!this.isCurrentUser(userId)) return;
+      if (!this.isCurrentUser(userId) || !this.hasTask(id)) return 'failed';
       this.setOne(existing);
       logAndNotify(this.toast, operation, err, userMessage);
+      return 'failed';
     }
   }
 
@@ -277,7 +309,9 @@ export class TaskService {
     const { data, error } = await call();
     if (error || !data) throw error ?? new Error('The RPC returned no task');
     if (!this.isCurrentUser(userId)) return null;
-    const task = (await this.fetchOne(data.id)) ?? this.fromSavedRow(data, contactIds);
+    const task =
+      (await this.fetchOne(data.id)) ??
+      taskFromSavedRow(data, contactIds, this.contactService.contactsById());
     if (!this.isCurrentUser(userId)) return null;
     this.setOne(task);
     this.toast.success(successMessage);
@@ -296,15 +330,5 @@ export class TaskService {
     } catch {
       return null;
     }
-  }
-
-  /** The saved task from the RPC's row, with the assignees the user picked from the loaded contacts. */
-  private fromSavedRow(row: TaskRow, contactIds: string[]): Task {
-    const contactsById = this.contactService.contactsById();
-    const assigned = contactIds
-      .map((id) => contactsById[id])
-      .filter((contact) => contact !== undefined)
-      .map((contact) => ({ contact }));
-    return normalizeTask({ ...row, assigned_contacts: assigned });
   }
 }

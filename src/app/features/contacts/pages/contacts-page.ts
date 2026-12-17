@@ -101,7 +101,9 @@ export class ContactsPage {
       actions: {
         // The dialog closes only when the request worked; after an error the input stays.
         save: async (data: CreateContactDto) => {
-          if (await this.saveContact(mode, contact, data)) modal.close();
+          const saved = await this.saveContact(mode, contact, data);
+          const isGone = !!contact && !this.contactService.contactsById()[contact.id];
+          if (saved || isGone) modal.close();
         },
         delete: async (contact: Contact) => {
           if (await this.deleteContact(contact)) modal.close();

@@ -106,10 +106,12 @@ export class ContactService {
     });
   }
 
-  /** Updates an existing contact; no-op returning `null` if the id is unknown locally. */
+  /** Updates an existing contact; says so and returns `null` when it has left the list. */
   async updateContact(id: string, dto: UpdateContactDto): Promise<Contact | null> {
-    const existing = this.contactsMap()[id];
-    if (!existing) return null;
+    if (!this.contactsMap()[id]) {
+      this.toastService.error('This contact no longer exists.');
+      return null;
+    }
     const userId = this.authService.authUserId();
     return withLoading(this.isSaving, async () => {
       try {

@@ -103,8 +103,10 @@ export class BoardPage {
       inputs: { task },
       syncInputs: { task: liveTask, isSaving: this.taskService.isSaving },
       actions: {
-        subtaskToggled: ({ taskId, subtasks }: { taskId: string; subtasks: Subtask[] }) =>
-          this.taskService.updateSubtasks(taskId, subtasks),
+        // A task someone else deleted leaves the board; its detail must not stay open.
+        subtaskToggled: async ({ taskId, subtasks }: { taskId: string; subtasks: Subtask[] }) => {
+          if ((await this.taskService.updateSubtasks(taskId, subtasks)) === 'gone') modal.close();
+        },
         edit: (t: Task) => this.onEditTask(t),
         delete: async (id: string) => {
           // A second click before the button shows its pending state must not delete twice.
@@ -147,7 +149,8 @@ export class BoardPage {
           const saved = await (task
             ? this.taskService.updateTask(task.id, dto)
             : this.taskService.addTask(dto));
-          if (saved) modal.close();
+          const isGone = !!task && !this.taskService.hasTask(task.id);
+          if (saved || isGone) modal.close();
         },
         cancelled: () => modal.close(),
       },

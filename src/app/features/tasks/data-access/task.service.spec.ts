@@ -22,10 +22,12 @@ describe('TaskService when the user changes', () => {
       }),
   );
   const update = () => ({
-    eq: () =>
-      new Promise((resolve) => {
-        failUpdate = () => resolve({ error: new Error('offline') });
-      }),
+    eq: () => ({
+      select: () =>
+        new Promise((resolve) => {
+          failUpdate = () => resolve({ data: null, error: new Error('offline') });
+        }),
+    }),
   });
   const toast = { success: vi.fn(), error: vi.fn() };
 
@@ -170,5 +172,93 @@ describe('TaskService saving', () => {
     expect(service.tasks()).toHaveLength(1);
     expect(toast.success).toHaveBeenCalledWith('Task created successfully.');
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+// A quick change (move, subtask) must never report a success the database did not have.
+describe('TaskService quick changes', () => {
+  const toast = { success: vi.fn(), error: vi.fn() };
+  let answerUpdate: (result: { data: object[] | null; error: unknown }) => void;
+  let answerDelete: (result: { data: object[] | null; error: unknown }) => void;
+  let service: TaskService;
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const pending = (set: (answer: typeof answerUpdate) => void) => () =>
+      new Promise((resolve) => set(resolve));
+    const from = () => ({
+      select: () => Promise.resolve({ data: [{ id: 't1', status: 'todo' }], error: null }),
+      update: () => ({ eq: () => ({ select: pending((a) => (answerUpdate = a)) }) }),
+      delete: () => ({ eq: () => ({ select: pending((a) => (answerDelete = a)) }) }),
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SUPABASE, useValue: { from } },
+        { provide: ToastService, useValue: toast },
+        { provide: AuthService, useValue: { authUserId: signal('anna') } },
+      ],
+    });
+    service = TestBed.inject(TaskService);
+    await service.getAll();
+  });
+
+  it('keeps a move the database saved', async () => {
+    const move = service.moveTask('t1', 'done');
+    answerUpdate({ data: [{ id: 't1' }], error: null });
+
+    expect(await move).toBe('ok');
+    expect(service.doneTasks()).toHaveLength(1);
+  });
+
+  it('takes a task that someone else deleted off the board, with a message', async () => {
+    const move = service.moveTask('t1', 'done');
+    answerUpdate({ data: [], error: null });
+
+    expect(await move).toBe('gone');
+    expect(service.tasks()).toEqual([]);
+    expect(toast.error).toHaveBeenCalledWith('This task no longer exists.');
+  });
+
+  it('rolls a failed move back', async () => {
+    const move = service.moveTask('t1', 'done');
+    answerUpdate({ data: null, error: new Error('offline') });
+
+    expect(await move).toBe('failed');
+    expect(service.todoTasks()).toHaveLength(1);
+    expect(toast.error).toHaveBeenCalledWith('Failed to move task.');
+  });
+
+  it.each([
+    ['fails', { data: null, error: new Error('offline') }],
+    ['changes no row', { data: [], error: null }],
+  ])('does not bring back a task the user deleted while a move %s', async (_case, result) => {
+    const move = service.moveTask('t1', 'done');
+    const remove = service.deleteTask('t1');
+    answerDelete({ data: [{ id: 't1' }], error: null });
+    await remove;
+    answerUpdate(result);
+    await move;
+
+    expect(service.tasks()).toEqual([]);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('counts a task that someone else deleted first as deleted', async () => {
+    const remove = service.deleteTask('t1');
+    answerDelete({ data: [], error: null });
+
+    expect(await remove).toBe(true);
+    expect(service.tasks()).toEqual([]);
+  });
+
+  it('tells the user when the task to change has left the board', async () => {
+    const move = service.moveTask('t1', 'done');
+    answerUpdate({ data: [], error: null });
+    await move;
+    toast.error.mockClear();
+
+    expect(await service.updateTask('t1', { title: 'Too late' })).toBeNull();
+    expect(toast.error).toHaveBeenCalledWith('This task no longer exists.');
   });
 });
