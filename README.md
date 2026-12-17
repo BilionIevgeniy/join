@@ -69,7 +69,7 @@ The GitHub environments hold the secrets, never the repository ([ADR 0006](docs/
 
 Hosted auth settings are not pushed from `supabase/config.jsonc` (its URLs are local). Set them once in the dashboard of each project (Authentication → Sign In / Providers, Rate Limits, URL Configuration):
 
-- Anonymous sign-ins: on; manual linking: off (feature 9 turns it on; until then the database refuses to convert a demo user)
+- Anonymous sign-ins: on; manual linking: off (feature 25 turns it on); the database refuses to convert a demo user until feature 9
 - Password: at least 8 characters (the sign-up form asks for more); secure password change: on (a password change needs a recent sign-in)
 - Multi-factor authentication (TOTP): off until feature 9 builds it
 - Rate limit for anonymous users: 30 per hour per IP (no CAPTCHA until feature 9)
