@@ -31,6 +31,7 @@
   flex: 1;
   overflow-y: auto;
   background-color: var(--main-bg-color);
+  isolation: isolate; // a z-index inside a page never covers the user menu of the header
 }
 
 // === RESPONSIVE ab 1024px ===
