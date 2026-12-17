@@ -7,7 +7,7 @@ import {
   STATUS_LABELS,
   Task,
   TaskStatus,
-} from '@core/models/task.model';
+} from '../../domain/task.model';
 import { countRemaining, takeVisible } from '@shared/util/visible-items';
 import { Avatar } from '@shared/ui/avatar/avatar';
 

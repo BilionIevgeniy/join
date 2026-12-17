@@ -1,19 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SUPABASE } from '@core/supabase/supabase-client';
-import { AddTaskComponent } from './add-task';
+import { TaskForm } from './task-form';
 
 // The form mirrors the checks on `tasks` (supabase/migrations), so a save is not refused.
-describe('AddTaskComponent limits', () => {
-  let fixture: ComponentFixture<AddTaskComponent>;
-  let form: AddTaskComponent;
+describe('TaskForm limits', () => {
+  let fixture: ComponentFixture<TaskForm>;
+  let form: TaskForm;
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      imports: [AddTaskComponent],
-      providers: [{ provide: SUPABASE, useValue: {} }],
+      imports: [TaskForm],
     });
-    fixture = TestBed.createComponent(AddTaskComponent);
+    fixture = TestBed.createComponent(TaskForm);
     fixture.componentRef.setInput('contacts', []);
     form = fixture.componentInstance;
     form.subtasks.set([{ id: 's1', title: 'Estimate', done: false }]);

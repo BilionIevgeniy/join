@@ -26,7 +26,7 @@ import { formatFileSize } from '@shared/util/format-file-size';
   // Viewer.js appends its overlay as a sibling, outside this component's own
   // template — Angular's default emulated encapsulation wouldn't let our
   // .viewer-download rule (image-viewer.scss) reach it. Same pattern as
-  // TaskModal/Avatar elsewhere in this project.
+  // TaskDetail/Avatar elsewhere in this project.
   // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,

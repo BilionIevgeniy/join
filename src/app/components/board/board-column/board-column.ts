@@ -1,6 +1,6 @@
 import { Component, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
-import { Task, TaskStatus } from '@core/models/task.model';
-import { TaskCard } from '@components/task/task-card/task-card';
+import { Task, TaskStatus } from '@features/tasks';
+import { TaskCard } from '@features/tasks/ui';
 
 /** BoardColumn — one status column on the board, rendering its tasks and handling drag/drop. */
 @Component({

@@ -1,5 +1,5 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
-import { TaskFile } from '@core/models/task.model';
+import { TaskFile } from '../../domain/task.model';
 
 /**
  * TaskFileList — horizontally scrolling row of task attachment thumbnails,

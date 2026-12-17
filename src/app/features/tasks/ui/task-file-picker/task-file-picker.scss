@@ -1,5 +1,5 @@
 // Self-contained — Angular's emulated encapsulation doesn't share
-// add-task.scss's .add-task__field/.add-task__label styles with this
+// task-form.scss's .add-task__field/.add-task__label styles with this
 // component, so the equivalent layout/label rules are replicated here.
 .task-file-picker {
   display: flex;

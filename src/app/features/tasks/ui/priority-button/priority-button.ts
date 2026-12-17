@@ -5,7 +5,7 @@ import {
   output,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { TaskPriority } from '@core/models/task.model';
+import { TaskPriority } from '../../domain/task.model';
 
 const PRIORITY_CONFIG: Record<TaskPriority, { label: string; color: string }> = {
   urgent: { label: 'Urgent', color: '#FF3D00' },

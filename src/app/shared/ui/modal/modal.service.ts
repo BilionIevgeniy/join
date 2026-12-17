@@ -62,7 +62,7 @@ type ModalActions<T> = Partial<{
  * Configuration object passed to ModalService.open().
  *
  * @example
- * this.modalService.open(AddTaskComponent, {
+ * this.modalService.open(TaskForm, {
  *   inputs:      { initialStatus: status, isModal: true },
  *   syncInputs:  { isLoading: this.taskService.isLoading },   // pass the Signal, not its value
  *   actions: {
@@ -146,7 +146,7 @@ export class ModalService {
   isClosing = signal(false);
 
   /**
-   * The raw DOM node of the dynamically created component (e.g. <app-add-task-component>).
+   * The raw DOM node of the dynamically created component (e.g. <app-task-form>).
    * The Modal shell watches this signal and appends/removes the node from the page.
    */
   hostElement = signal<HTMLElement | null>(null);

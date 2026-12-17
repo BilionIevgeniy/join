@@ -6,7 +6,7 @@ import { ContactService } from '@features/contacts';
 import { Loader } from '@shared/ui/loader/loader';
 import { Modal } from '@shared/ui/modal/modal';
 import { ModalService } from '@shared/ui/modal/modal.service';
-import { TaskService } from '@core/services/task.service';
+import { TaskService } from '@features/tasks';
 
 /** MainLayout — shell for authenticated pages: sidebar, header, router outlet, and the app-wide modal/loader. */
 @Component({

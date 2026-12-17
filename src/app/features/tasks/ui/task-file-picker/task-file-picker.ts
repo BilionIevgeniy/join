@@ -1,8 +1,8 @@
 import { Component, inject, model, signal, ChangeDetectionStrategy } from '@angular/core';
-import { TaskFile } from '@core/models/task.model';
-import { TaskFileList } from '@components/task/task-file-list/task-file-list';
-import { MAX_FILES_PER_TASK, validateFile } from '@core/utils/validate-file';
-import { buildTaskFile } from '@core/utils/task-file.utils';
+import { TaskFile } from '../../domain/task.model';
+import { TaskFileList } from '../task-file-list/task-file-list';
+import { MAX_FILES_PER_TASK, validateFile } from '../../domain/validate-file';
+import { buildTaskFile } from '../../domain/build-task-file';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { ImageViewerService } from '@shared/ui/image-viewer/image-viewer.service';

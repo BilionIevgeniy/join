@@ -7,23 +7,22 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { TaskService } from '@core/services/task.service';
-import { ContactService } from '@features/contacts';
-import { ModalService } from '@shared/ui/modal/modal.service';
 import {
   BoardColumnConfig,
   CreateTaskDto,
   STATUS_LABELS,
   Subtask,
   Task,
+  TaskService,
   TaskStatus,
-} from '@core/models/task.model';
+} from '@features/tasks';
+import { ContactService } from '@features/contacts';
+import { ModalService } from '@shared/ui/modal/modal.service';
 import { RoutesEnum } from '@core/navigation/route-paths';
 import { Button } from '@shared/ui/button/button';
 import { SearchInput } from '@shared/ui/search-input/search-input';
 import { Board as BoardComponent } from '@components/board/board';
-import { AddTaskComponent } from '@components/add-task/add-task';
-import { TaskModal } from '@components/task/task-modal/task-modal';
+import { TaskForm, TaskDetail } from '@features/tasks/ui';
 
 /**
  * Board — page-level container wiring {@link TaskService} data to the presentational
@@ -100,7 +99,7 @@ export class Board {
   /** Opens the task-detail modal, keeping it in sync with live updates via a computed signal. */
   onTaskOpened(task: Task): void {
     const liveTask = computed(() => this.taskService.tasks().find((t) => t.id === task.id) ?? task);
-    this.modalService.open(TaskModal, {
+    this.modalService.open(TaskDetail, {
       inputs: { task },
       syncInputs: { task: liveTask },
       actions: {
@@ -128,12 +127,12 @@ export class Board {
   }
 
   /**
-   * Opens the AddTaskComponent modal in create or edit mode depending on which
+   * Opens the TaskForm modal in create or edit mode depending on which
    * option is passed, wiring the correct save handler (addTask vs updateTask) for each.
    */
   private openTaskFormModal(options: { status?: TaskStatus; task?: Task }): void {
     const { status, task } = options;
-    this.modalService.open(AddTaskComponent, {
+    this.modalService.open(TaskForm, {
       inputs: {
         ...(task ? { task, isEdit: true } : { initialStatus: status }),
         contacts: this.contactService.contacts(),

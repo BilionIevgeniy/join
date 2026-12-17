@@ -1,5 +1,5 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
-import { BoardColumnConfig, Task, TaskStatus } from '@core/models/task.model';
+import { BoardColumnConfig, Task, TaskStatus } from '@features/tasks';
 import { BoardColumn } from './board-column/board-column';
 
 /** Renders the kanban board's columns; all data flows in via `columns`, all actions flow out via outputs. */

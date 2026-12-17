@@ -27,10 +27,10 @@ import {
   Subtask,
   TaskFile,
   CreateTaskDto,
-} from '@core/models/task.model';
-import { PriorityButton } from '@components/shared/button/priority-button/priority-button';
+} from '../../domain/task.model';
+import { PriorityButton } from '../priority-button/priority-button';
 import { Avatar } from '@shared/ui/avatar/avatar';
-import { TaskFilePicker } from '@components/task/task-file-picker/task-file-picker';
+import { TaskFilePicker } from '../task-file-picker/task-file-picker';
 import { isFieldInvalid } from '@shared/util/form-validators';
 import { countRemaining, takeVisible } from '@shared/util/visible-items';
 
@@ -38,7 +38,7 @@ import { countRemaining, takeVisible } from '@shared/util/visible-items';
 const MAX_SUBTASKS = 50;
 
 /**
- * AddTaskComponent — create/edit form for a task.
+ * TaskForm — create/edit form for a task.
  *
  * Used both as a standalone page ({@link AddTaskPage}) and inside the app-wide
  * modal (opened via {@link ModalService} for the "add task" / "edit task" flows).
@@ -46,14 +46,14 @@ const MAX_SUBTASKS = 50;
  * calling {@link TaskService}.
  */
 @Component({
-  selector: 'app-add-task-component',
+  selector: 'app-task-form',
   imports: [ReactiveFormsModule, PriorityButton, Avatar, TaskFilePicker],
-  templateUrl: './add-task.html',
+  templateUrl: './task-form.html',
   // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './add-task.scss',
+  styleUrl: './task-form.scss',
 })
-export class AddTaskComponent implements OnInit {
+export class TaskForm implements OnInit {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private fb = inject(FormBuilder);
 

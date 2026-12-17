@@ -45,7 +45,8 @@ export const routes: Routes = [
       {
         path: RoutesEnum.ADD_TASK,
         canActivate: [authGuard],
-        loadComponent: () => import('./pages/add-task/add-task').then((m) => m.AddTaskPage),
+        loadComponent: () =>
+          import('./features/tasks/pages/add-task-page').then((m) => m.AddTaskPage),
       },
       {
         path: RoutesEnum.CONTACTS,

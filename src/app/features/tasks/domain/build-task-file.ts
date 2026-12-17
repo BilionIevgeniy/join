@@ -1,4 +1,4 @@
-import { TaskFile } from '@core/models/task.model';
+import { TaskFile } from './task.model';
 import { blobToBase64 } from '@shared/util/blob-to-base64';
 import { compressImage } from '@shared/util/compress-image';
 

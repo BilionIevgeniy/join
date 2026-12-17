@@ -11,15 +11,8 @@ import { Injectable, computed, inject, linkedSignal, signal } from '@angular/cor
 import { SUPABASE } from '@core/supabase/supabase-client';
 import { AuthService } from '@features/auth';
 import { ToastService } from '@shared/ui/toast/toast.service';
-import {
-  Task,
-  TaskStatus,
-  CreateTaskDto,
-  UpdateTaskDto,
-  Subtask,
-  normalizeTask,
-  toJson,
-} from '@core/models/task.model';
+import { Task, TaskStatus, CreateTaskDto, UpdateTaskDto, Subtask } from '../domain/task.model';
+import { normalizeTask, toJson } from './task-row';
 import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { withLoading } from '@shared/util/with-loading';
 import { saveErrorMessage } from '@features/contacts';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeTask, TaskRowWithContacts } from './task.model';
+import { normalizeTask, TaskRowWithContacts } from './task-row';
 
 const row: TaskRowWithContacts = {
   id: 't1',

@@ -15,24 +15,24 @@ import {
   Subtask,
   Task,
   TaskFile,
-} from '@core/models/task.model';
+} from '../../domain/task.model';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { Button } from '@shared/ui/button/button';
 import { CheckboxButton } from '@shared/ui/checkbox-button/checkbox-button';
-import { TaskFileList } from '@components/task/task-file-list/task-file-list';
+import { TaskFileList } from '../task-file-list/task-file-list';
 import { ImageViewerService } from '@shared/ui/image-viewer/image-viewer.service';
 
-/** TaskModal — read-only task detail view opened via the app-wide modal service. */
+/** TaskDetail — read-only task detail view opened via the app-wide modal service. */
 @Component({
-  selector: 'app-task-modal',
+  selector: 'app-task-detail',
   imports: [Avatar, Button, CheckboxButton, TaskFileList],
-  templateUrl: './task-modal.html',
-  styleUrl: './task-modal.scss',
+  templateUrl: './task-detail.html',
+  styleUrl: './task-detail.scss',
   // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
-export class TaskModal {
+export class TaskDetail {
   private imageViewer = inject(ImageViewerService);
 
   // ─── INPUTS ───────────────────────────────────────────────

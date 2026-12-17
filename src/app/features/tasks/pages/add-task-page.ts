@@ -2,19 +2,19 @@ import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
-import { TaskService } from '@core/services/task.service';
+import { TaskService } from '../data-access/task.service';
 import { ContactService } from '@features/contacts';
-import { ALL_TASK_STATUSES, CreateTaskDto, TaskStatus } from '@core/models/task.model';
-import { AddTaskComponent } from '@components/add-task/add-task';
+import { ALL_TASK_STATUSES, CreateTaskDto, TaskStatus } from '../domain/task.model';
+import { TaskForm } from '../ui';
 
-/** AddTaskPage — mobile-only standalone route wrapping {@link AddTaskComponent} (desktop uses the modal). */
+/** AddTaskPage — mobile-only standalone route wrapping {@link TaskForm} (desktop uses the modal). */
 @Component({
-  selector: 'app-add-task',
-  imports: [AddTaskComponent],
-  templateUrl: './add-task.html',
+  selector: 'app-add-task-page',
+  imports: [TaskForm],
+  templateUrl: './add-task-page.html',
   // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './add-task.scss',
+  styleUrl: './add-task-page.scss',
 })
 export class AddTaskPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
