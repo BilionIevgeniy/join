@@ -8,7 +8,6 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-  BoardColumnConfig,
   CreateTaskDto,
   STATUS_LABELS,
   Subtask,
@@ -21,22 +20,23 @@ import { ModalService } from '@shared/ui/modal/modal.service';
 import { RoutesEnum } from '@core/navigation/route-paths';
 import { Button } from '@shared/ui/button/button';
 import { SearchInput } from '@shared/ui/search-input/search-input';
-import { Board as BoardComponent } from '@components/board/board';
+import { BoardColumns } from '../ui/board-columns/board-columns';
 import { TaskForm, TaskDetail } from '@features/tasks/ui';
+import { BoardColumnConfig } from '../domain/board-column.model';
 
 /**
- * Board — page-level container wiring {@link TaskService} data to the presentational
- * {@link BoardComponent}, and driving the add/edit/open-task modal flows.
+ * BoardPage — page-level container wiring {@link TaskService} data to the presentational
+ * {@link BoardColumns}, and driving the add/edit/open-task modal flows.
  */
 @Component({
   selector: 'app-board-page',
-  imports: [Button, SearchInput, BoardComponent],
-  templateUrl: './board.html',
+  imports: [Button, SearchInput, BoardColumns],
+  templateUrl: './board-page.html',
   // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './board.scss',
+  styleUrl: './board-page.scss',
 })
-export class Board {
+export class BoardPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private taskService = inject(TaskService);
   private contactService = inject(ContactService);

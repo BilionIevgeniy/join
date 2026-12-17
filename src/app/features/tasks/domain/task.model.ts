@@ -124,15 +124,3 @@ export function getCategoryModifierClass(category: TaskCategory, block: string):
   const modifier = category === 'User Story' ? 'user-story' : 'technical-task';
   return `${block}__category--${modifier}`;
 }
-
-// ============================================================
-//  BOARD COLUMN CONFIG — one column's data, built by the Board page
-// ============================================================
-
-/** One board column's rendering data, assembled by the Board page and passed to {@link BoardColumn}. */
-export interface BoardColumnConfig {
-  title: string;
-  status: TaskStatus;
-  tasks: Task[];
-  showAddIcon: boolean;
-}

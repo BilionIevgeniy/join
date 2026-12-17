@@ -40,7 +40,7 @@ export const routes: Routes = [
       {
         path: RoutesEnum.BOARD,
         canActivate: [authGuard],
-        loadComponent: () => import('./pages/board/board').then((m) => m.Board),
+        loadComponent: () => import('./features/board/pages/board-page').then((m) => m.BoardPage),
       },
       {
         path: RoutesEnum.ADD_TASK,
