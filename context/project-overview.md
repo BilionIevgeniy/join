@@ -27,18 +27,18 @@ Avatar `color` and `initials` of a contact are generated once at registration an
 
 Today (schema in `supabase/migrations/`): `contacts` (one row per person, `auth_user_id` links an account, created by a trigger on sign-up), `tasks` (with `subtasks` and `files` as non-null jsonb), `task_contacts` (assignees, cascade delete); `owner_id` and `is_demo` on `contacts` and `tasks` keep demo rows apart (ADR 0005); RPCs `create_task_with_contacts` and `update_task_with_contacts` (`security invoker`); Edge Function `delete-user` (deletes only the caller); a nightly `pg_cron` job removes demo users after 7 days. RLS on every table: no access without a session, registered users share all non-demo rows until feature 8.
 
-Target (features 3, 8, 10, 14, 16, 17, 21): `profiles` (created by a trigger on `auth.users`), `workspaces`, `workspace_members` (owner | member), `workspace_invitations`, `contacts`, `tasks` (with `version` and `position`), `subtasks`, `task_contacts`, `labels`, `task_labels`, `task_files` (metadata; bytes in the private Storage bucket `task-files`), `task_comments`, `task_activity` (written only by triggers), `notifications`; all scoped by `workspace_id` and protected by RLS on membership.
+Target (features 3, 8, 10, 14, 16, 17, 21, 26, 27): `profiles` (created by a trigger on `auth.users`), `workspaces`, `workspace_members` (owner | member), `workspace_invitations`, `contacts`, `board_columns`, `tasks` (with `version`, `position`, `number` and `archived_at`), `subtasks`, `task_contacts`, `labels`, `task_labels`, `task_files` (metadata; bytes in the private Storage bucket `task-files`), `task_comments`, `comment_mentions`, `task_activity` (written only by triggers), `notifications`, and the outbox for emails in `private`; all scoped by `workspace_id` and protected by RLS on membership.
 
 ## Features (target, from the plan)
 
-On top of today's features: workspaces with invitations and an owner/member permission matrix (8); email confirmation, password reset, account settings, optional MFA, account deletion (9); filters in the URL and routed task dialogs (12); ordering inside columns and accessible drag and drop (14); labels (16); comments and an activity log (17); data export (18); realtime board (20); in-app notifications (21); English and German (22).
+On top of today's features: workspaces with invitations, ownership transfer and an owner/member permission matrix, task numbers (8); email confirmation, password reset, account settings, optional MFA, account deletion, CAPTCHA (9); sign-in with GitHub and Google (25); invitations by email (26); custom columns with WIP limits (27); filters in the URL and routed task dialogs (12); ordering inside columns, accessible drag and drop, archive (14); labels (16); comments with mentions and an activity log (17); data export (18); realtime board (20); in-app notifications (21) and by email (28); English and German (22).
 
 ## Tech stack
 
 | Layer      | Technology                                                                                                                                        |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Framework  | Angular 22, TypeScript 6.0, Node 24 (`.nvmrc`), standalone, zoneless, signals                                                                     |
-| State      | Signal-based services → NgRx SignalStore with `resource()` (feature 5)                                                                            |
+| State      | Signal-based services → NgRx SignalStore with `resource()` (feature 6)                                                                            |
 | Forms      | Reactive Forms → Signal Forms (feature 15)                                                                                                        |
 | UI         | SCSS + BEM, design tokens, own UI kit on Angular CDK + Angular Aria with harnesses (feature 11)                                                   |
 | Backend    | Supabase: Postgres + RLS, Auth (email/password, anonymous), Storage, Edge Functions (Deno), Realtime (feature 20)                                 |
@@ -49,4 +49,4 @@ On top of today's features: workspaces with invitations and an owner/member perm
 
 ## Status
 
-Course phase finished (PR #68). The production plan is in `context/features/plan/` (24 features, in order; what JOIN deliberately does not use is listed in its README with the reason); its table shows what is done.
+Course phase finished (PR #68). The production plan is in `context/features/plan/` (28 features, the order is the table in its README; what JOIN deliberately does not use is listed in its README with the reason); its table shows what is done.
