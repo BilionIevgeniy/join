@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
@@ -23,9 +23,10 @@ export class AddTaskPage {
   private contactService = inject(ContactService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  isLoading = this.taskService.isLoading;
+  isSaving = this.taskService.isSaving;
   contacts = this.contactService.contacts;
 
   initialStatus = toSignal(
@@ -40,10 +41,12 @@ export class AddTaskPage {
 
   // ─── PUBLIC API ───────────────────────────────────────────
 
+  /** After an error the page and its input stay, so the user can try again. */
   async onSave(dto: CreateTaskDto): Promise<void> {
+    if (this.isSaving()) return;
     const result = await this.taskService.addTask(dto);
-    // The user may have moved on while the request ran; a late answer must not pull them back.
-    const isStillHere = this.router.url.split('?')[0] === `/${RoutesEnum.ADD_TASK}`;
-    if (result && isStillHere) this.router.navigate(['/', RoutesEnum.BOARD]);
+    // The user may have moved on while the request ran, even to a new Add Task page:
+    // a late answer must not take them away from it.
+    if (result && !this.destroyRef.destroyed) this.router.navigate(['/', RoutesEnum.BOARD]);
   }
 }

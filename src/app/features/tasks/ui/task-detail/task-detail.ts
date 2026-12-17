@@ -37,6 +37,8 @@ export class TaskDetail {
 
   // ─── INPUTS ───────────────────────────────────────────────
   task = input.required<Task>();
+  /** True while a delete runs: the button stays disabled until its result. */
+  isSaving = input<boolean>(false);
 
   // ─── OUTPUTS ──────────────────────────────────────────────
   subtaskToggled = output<{ taskId: string; subtasks: Subtask[] }>();

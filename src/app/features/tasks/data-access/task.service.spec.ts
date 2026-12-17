@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SUPABASE } from '@core/supabase/supabase-client';
 import { AuthService } from '@features/auth';
+import { ContactService } from '@features/contacts';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { CreateTaskDto } from '../domain/task.model';
 import { TaskService } from './task.service';
@@ -97,5 +98,74 @@ describe('TaskService when the user changes', () => {
     expect(await save).toBeNull();
     expect(service.tasks()).toEqual([]);
     expect(toast.success).not.toHaveBeenCalled();
+  });
+});
+
+// A save runs while the page stays: only the first load may hide it behind the loader.
+describe('TaskService saving', () => {
+  const row = {
+    id: 't1',
+    title: 'Plan the sprint',
+    description: null,
+    status: 'todo',
+    priority: 'medium',
+    category: 'User Story',
+    subtasks: [],
+    files: [],
+    due_date: '2026-12-24',
+    created_at: null,
+    owner_id: null,
+    is_demo: false,
+  };
+  const emil = { id: 'c1', first_name: 'Emil', last_name: 'Erle', initials: 'EE' };
+  const toast = { success: vi.fn(), error: vi.fn() };
+  let finishRpc: () => void;
+  let readBack: () => Promise<unknown>;
+  let service: TaskService;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    const rpc = () =>
+      new Promise((resolve) => (finishRpc = () => resolve({ data: row, error: null })));
+    const select = () => ({ eq: () => ({ single: () => readBack() }) });
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SUPABASE, useValue: { from: () => ({ select }), rpc } },
+        { provide: ToastService, useValue: toast },
+        { provide: AuthService, useValue: { authUserId: signal('anna') } },
+        { provide: ContactService, useValue: { contacts: signal([emil]) } },
+      ],
+    });
+    service = TestBed.inject(TaskService);
+  });
+
+  const dto = { title: 'Plan the sprint', contact_ids: ['c1'] } as CreateTaskDto;
+
+  it('shows that it saves without showing the board loader', async () => {
+    readBack = () => Promise.resolve({ data: null, error: new Error('offline') });
+    const save = service.addTask(dto);
+
+    expect(service.isSaving()).toBe(true);
+    expect(service.isLoading()).toBe(false);
+    finishRpc();
+    await save;
+    expect(service.isSaving()).toBe(false);
+  });
+
+  it.each([
+    ['answers with an error', () => Promise.resolve({ data: null, error: new Error('offline') })],
+    ['fails', () => Promise.reject(new Error('offline'))],
+  ])('keeps a created task when reading it back %s', async (_case, failingRead) => {
+    readBack = failingRead;
+    const save = service.addTask(dto);
+    finishRpc();
+    const task = await save;
+
+    // Not null: the form closes, and a second click cannot create the task twice.
+    expect(task?.id).toBe('t1');
+    expect(task?.assigned_contacts).toEqual([{ contact: emil }]);
+    expect(service.tasks()).toHaveLength(1);
+    expect(toast.success).toHaveBeenCalledWith('Task created successfully.');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

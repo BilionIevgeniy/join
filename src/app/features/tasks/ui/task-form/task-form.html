@@ -347,23 +347,32 @@
         class="add-task__btn-save"
         type="button"
         [disabled]="!isFormValid() || isLoading() || !hasChanges()"
+        [attr.aria-busy]="isLoading() || null"
         (click)="onSave()"
       >
-        Ok <img src="assets/icons/check.svg" alt="" />
+        {{ isLoading() ? 'Saving…' : 'Ok' }} <img src="assets/icons/check.svg" alt="" />
       </button>
     } @else {
       <span class="add-task__hint">
         <span class="add-task__required">*</span> This field is required
       </span>
       <div class="add-task__action-buttons">
-        <button class="add-task__btn-clear" type="button" (click)="onClear()">Clear ✕</button>
+        <button
+          class="add-task__btn-clear"
+          type="button"
+          [disabled]="isLoading()"
+          (click)="onClear()"
+        >
+          Clear ✕
+        </button>
         <button
           class="add-task__btn-save"
           type="button"
           [disabled]="!isFormValid() || isLoading()"
+          [attr.aria-busy]="isLoading() || null"
           (click)="onSave()"
         >
-          {{ task() ? 'Save Task' : 'Create Task' }} <img src="assets/icons/check.svg" alt="" />
+          {{ saveLabel() }} <img src="assets/icons/check.svg" alt="" />
         </button>
       </div>
     }

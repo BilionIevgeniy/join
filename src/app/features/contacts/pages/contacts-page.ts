@@ -25,12 +25,16 @@ export class ContactsPage {
   private authService = inject(AuthService);
 
   // ─── STATE ────────────────────────────────────────────────
-  selectedContact = signal<Contact | null>(null);
+  /** The id, not a copy: the detail shows the contact as it is after an edit or a delete. */
+  private selectedId = signal<string | null>(null);
 
   // ─── COMPUTED ─────────────────────────────────────────────
   contacts = this.contactService.contacts;
   groupedContacts = this.contactService.groupedContacts;
-  isLoading = this.contactService.isLoading;
+  isSaving = this.contactService.isSaving;
+  selectedContact = computed(
+    () => this.contacts().find((contact) => contact.id === this.selectedId()) ?? null,
+  );
   /** Edit and Delete only where the database allows them (RLS stays the guard). */
   canEditSelected = computed(() => {
     const contact = this.selectedContact();
@@ -47,11 +51,11 @@ export class ContactsPage {
   // ─── PUBLIC API ───────────────────────────────────────────
 
   selectContact(contact: Contact): void {
-    this.selectedContact.set(contact);
+    this.selectedId.set(contact.id);
   }
 
   goBack(): void {
-    this.selectedContact.set(null);
+    this.selectedId.set(null);
   }
 
   openEditModal(contact: Contact): void {
@@ -62,10 +66,14 @@ export class ContactsPage {
     this.openModal('add', null);
   }
 
-  /** Deletes a contact without an account; the detail closes only when it worked. */
-  async deleteContact(contact: Contact): Promise<void> {
-    const isDeleted = await this.contactService.deleteContact(contact);
-    if (isDeleted) this.selectedContact.set(null);
+  /**
+   * Deletes a contact without an account. The detail closes by itself when the contact leaves
+   * the list, and stays on another contact the user opened meanwhile.
+   * @returns Whether the delete worked; a second click while one runs does nothing.
+   */
+  async deleteContact(contact: Contact): Promise<boolean> {
+    if (this.isSaving()) return false;
+    return this.contactService.deleteContact(contact);
   }
 
   /** The mobile FAB edits the selected contact when that is allowed, else adds a new one. */
@@ -89,30 +97,31 @@ export class ContactsPage {
   private openModal(mode: ContactMode, contact: Contact | null): void {
     const modal = this.modalService.open(ContactModal, {
       inputs: { mode, contact, canDelete: !!contact && canDeleteContact(contact) },
-      syncInputs: { isLoading: this.isLoading },
+      syncInputs: { isLoading: this.isSaving },
       actions: {
+        // The dialog closes only when the request worked; after an error the input stays.
         save: async (data: CreateContactDto) => {
-          await this.saveContact(mode, contact, data);
-          modal.close();
+          if (await this.saveContact(mode, contact, data)) modal.close();
         },
         delete: async (contact: Contact) => {
-          await this.deleteContact(contact);
-          modal.close();
+          if (await this.deleteContact(contact)) modal.close();
         },
         closed: () => modal.close(),
       },
     });
   }
 
+  /** @returns Whether the contact was saved; a second click while a save runs does nothing. */
   private async saveContact(
     mode: ContactMode,
     contact: Contact | null,
     data: CreateContactDto,
-  ): Promise<void> {
-    if (mode === 'add') {
-      await this.contactService.addContact(data);
-    } else if (contact?.id) {
-      await this.contactService.updateContact(contact.id, data);
-    }
+  ): Promise<boolean> {
+    if (this.isSaving()) return false;
+    const saved =
+      mode === 'add'
+        ? await this.contactService.addContact(data)
+        : contact && (await this.contactService.updateContact(contact.id, data));
+    return !!saved;
   }
 }

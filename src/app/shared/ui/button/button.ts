@@ -24,6 +24,8 @@ export class Button {
   weight = input<'regular' | 'medium' | 'bold'>('bold');
   fontSize = input<'small' | 'medium' | 'large'>('medium');
   disabled = input<boolean>(false);
+  /** True while the request the button started runs; screen readers announce it as busy. */
+  busy = input<boolean>(false);
   fullWidth = input<boolean>(false);
   type = input<'button' | 'submit' | 'reset'>('button');
 }

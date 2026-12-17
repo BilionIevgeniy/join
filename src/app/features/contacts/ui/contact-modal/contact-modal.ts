@@ -1,4 +1,4 @@
-import { Component, input, output, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, input, output, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, FormGroup, FormControl, Validators } from '@angular/forms';
 import { Contact, ContactMode, CreateContactDto } from '../../domain/contact.model';
 import { EMAIL_VALIDATORS, NAME_VALIDATORS } from '@shared/util/form-validators';
@@ -26,6 +26,12 @@ export class ContactModal implements OnInit {
   save = output<CreateContactDto>();
   delete = output<Contact>();
   closed = output<void>();
+
+  /** The save button says what it does, and that it is doing it while the request runs. */
+  saveLabel = computed(() => {
+    if (this.isLoading()) return 'Saving…';
+    return this.mode() === 'edit' ? 'Save' : 'Create contact';
+  });
 
   // ─── FORM ─────────────────────────────────────────────────
   form = new FormGroup({

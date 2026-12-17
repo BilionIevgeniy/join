@@ -12,10 +12,10 @@ import { SUPABASE } from '@core/supabase/supabase-client';
 import { AuthService } from '@features/auth';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { Task, TaskStatus, CreateTaskDto, UpdateTaskDto, Subtask } from '../domain/task.model';
-import { normalizeTask, toJson } from './task-row';
+import { normalizeTask, TaskRow, toJson } from './task-row';
 import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { withLoading } from '@shared/util/with-loading';
-import { saveErrorMessage } from '@features/contacts';
+import { ContactService, saveErrorMessage } from '@features/contacts';
 import { toMapById } from '@shared/util/to-map-by-id';
 
 // Selects a task row together with its assigned contacts via the task_contacts join table.
@@ -32,6 +32,7 @@ export class TaskService {
   private supabase = inject(SUPABASE);
   private toast = inject(ToastService);
   private authService = inject(AuthService);
+  private contactService = inject(ContactService);
 
   // ─── STATE ────────────────────────────────────────────────
   /**
@@ -42,7 +43,10 @@ export class TaskService {
     source: this.authService.authUserId,
     computation: () => ({}),
   });
+  /** True while the board loads; MainLayout shows its loader instead of the page. */
   isLoading = signal(false);
+  /** True while a task is created, changed or deleted; the page and its form stay. */
+  isSaving = signal(false);
 
   // ─── COMPUTED ─────────────────────────────────────────────
   // Array of all tasks — for search and general operations
@@ -92,7 +96,7 @@ export class TaskService {
   /** Transactional create — inserts the task and its task_contacts rows in one RPC call. */
   async addTask(dto: CreateTaskDto): Promise<Task | null> {
     const userId = this.authService.authUserId();
-    return withLoading(this.isLoading, async () => {
+    return withLoading(this.isSaving, async () => {
       try {
         const { contact_ids, ...taskData } = dto;
         return await this.saveTaskViaRpc(
@@ -102,6 +106,7 @@ export class TaskService {
               task_data: toJson(taskData),
               contact_ids: contact_ids ?? [],
             }),
+          contact_ids ?? [],
           'Task created successfully.',
         );
       } catch (err) {
@@ -117,7 +122,7 @@ export class TaskService {
     const existing = this.tasksMap()[id];
     if (!existing) return null;
     const userId = this.authService.authUserId();
-    return withLoading(this.isLoading, async () => {
+    return withLoading(this.isSaving, async () => {
       try {
         const { contact_ids, ...taskData } = dto;
         return await this.saveTaskViaRpc(
@@ -128,6 +133,7 @@ export class TaskService {
               task_data: toJson(taskData),
               contact_ids: contact_ids ?? [],
             }),
+          contact_ids ?? [],
           'Task updated successfully.',
         );
       } catch (err) {
@@ -167,7 +173,7 @@ export class TaskService {
   /** Deletes a task; `task_contacts` rows cascade-delete automatically. */
   async deleteTask(id: string): Promise<boolean> {
     const userId = this.authService.authUserId();
-    return withLoading(this.isLoading, async () => {
+    return withLoading(this.isSaving, async () => {
       try {
         const { error } = await this.supabase.from('tasks').delete().eq('id', id);
         if (error) throw error;
@@ -249,28 +255,48 @@ export class TaskService {
   /**
    * Calls a create/update RPC, then reloads the affected task with joined contacts.
    * Shared by {@link addTask} and {@link updateTask}, which only differ in the RPC call.
+   * Once the RPC has committed, the save counts as done even if the reload fails: the task is
+   * then built from the row the RPC returned, so the form closes and a second click cannot
+   * create the task twice.
    * @returns The saved task, or `null` when the user has changed meanwhile.
    */
   private async saveTaskViaRpc(
     userId: string | null,
-    call: () => PromiseLike<{ data: { id: string } | null; error: unknown }>,
+    call: () => PromiseLike<{ data: TaskRow | null; error: unknown }>,
+    contactIds: string[],
     successMessage: string,
   ): Promise<Task | null> {
     const { data, error } = await call();
     if (error || !data) throw error ?? new Error('The RPC returned no task');
-    if (this.isCurrentUser(userId)) await this.reloadOne(userId, data.id);
     if (!this.isCurrentUser(userId)) return null;
+    const task = (await this.fetchOne(data.id)) ?? this.fromSavedRow(data, contactIds);
+    if (!this.isCurrentUser(userId)) return null;
+    this.setOne(task);
     this.toast.success(successMessage);
-    return this.tasksMap()[data.id] ?? null;
+    return task;
   }
 
-  /** Reloads a single task with joined contacts after create/update. */
-  private async reloadOne(userId: string | null, id: string): Promise<void> {
-    const { data, error } = await this.supabase
-      .from('tasks')
-      .select(TASK_WITH_CONTACTS_SELECT)
-      .eq('id', id)
-      .single();
-    if (!error && data && this.isCurrentUser(userId)) this.setOne(normalizeTask(data));
+  /** One task with joined contacts, or `null` when it cannot be read right now. */
+  private async fetchOne(id: string): Promise<Task | null> {
+    try {
+      const { data, error } = await this.supabase
+        .from('tasks')
+        .select(TASK_WITH_CONTACTS_SELECT)
+        .eq('id', id)
+        .single();
+      return error || !data ? null : normalizeTask(data);
+    } catch {
+      return null;
+    }
+  }
+
+  /** The saved task from the RPC's row, with the assignees the user picked from the loaded contacts. */
+  private fromSavedRow(row: TaskRow, contactIds: string[]): Task {
+    const contacts = this.contactService.contacts();
+    const assigned = contactIds
+      .map((id) => contacts.find((contact) => contact.id === id))
+      .filter((contact) => contact !== undefined)
+      .map((contact) => ({ contact }));
+    return normalizeTask({ ...row, assigned_contacts: assigned });
   }
 }

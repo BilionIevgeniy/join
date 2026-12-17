@@ -159,10 +159,11 @@
             size="medium"
             weight="bold"
             fontSize="medium"
-            [label]="mode() === 'edit' ? 'Save' : 'Create contact'"
+            [label]="saveLabel()"
             icon="check.svg"
             type="submit"
             [disabled]="isLoading()"
+            [busy]="isLoading()"
           />
         </div>
       </form>

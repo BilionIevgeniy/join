@@ -132,6 +132,12 @@ export class TaskForm implements OnInit {
   // True only when the current form + subtasks actually differ in value
   // from the original snapshot — not just "something fired a change event".
   // Typing a character and deleting it again correctly stays "unchanged".
+  /** The save button says what it does, and that it is doing it while the request runs. */
+  saveLabel = computed(() => {
+    if (this.isLoading()) return 'Saving…';
+    return this.task() ? 'Save Task' : 'Create Task';
+  });
+
   hasChanges = computed(() => {
     if (this.originalSnapshot === null) return true;
     return (

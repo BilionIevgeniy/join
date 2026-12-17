@@ -106,6 +106,8 @@
                   label="Delete"
                   icon="delete-icon.svg"
                   hoverIcon="delete-blue.svg"
+                  [disabled]="isSaving()"
+                  [busy]="isSaving()"
                   (click)="deleteContact(contact)"
                 />
               }

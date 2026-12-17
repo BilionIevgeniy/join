@@ -39,7 +39,10 @@ export class ContactService {
     source: this.authService.authUserId,
     computation: () => ({}),
   });
+  /** True while the contacts load; MainLayout shows its loader instead of the page. */
   isLoading = signal(false);
+  /** True while a contact is created, changed or deleted; the page and its form stay. */
+  isSaving = signal(false);
 
   // ─── COMPUTED ─────────────────────────────────────────────
   contacts = computed(() => Object.values(this.contactsMap()));
@@ -76,7 +79,7 @@ export class ContactService {
   /** Creates a contact, deriving its initials/avatar color from the provided names. */
   async addContact(dto: CreateContactDto): Promise<Contact | null> {
     const userId = this.authService.authUserId();
-    return withLoading(this.isLoading, async () => {
+    return withLoading(this.isSaving, async () => {
       try {
         const query = this.supabase
           .from('contacts')
@@ -97,7 +100,7 @@ export class ContactService {
     const existing = this.contactsMap()[id];
     if (!existing) return null;
     const userId = this.authService.authUserId();
-    return withLoading(this.isLoading, async () => {
+    return withLoading(this.isSaving, async () => {
       try {
         const query = this.supabase
           .from('contacts')
@@ -121,7 +124,7 @@ export class ContactService {
    */
   async deleteContact(contact: Contact): Promise<boolean> {
     const userId = this.authService.authUserId();
-    return withLoading(this.isLoading, async () => {
+    return withLoading(this.isSaving, async () => {
       try {
         const { data, error } = await this.supabase
           .from('contacts')

@@ -18,8 +18,11 @@ export function toJson(value: object): NonNullable<Json> {
   return value as NonNullable<Json>;
 }
 
+/** A `tasks` row as the table and the task RPCs return it. */
+export type TaskRow = Database['public']['Tables']['tasks']['Row'];
+
 /** A `tasks` row as the board query returns it, with the assignees joined through `task_contacts`. */
-export type TaskRowWithContacts = Database['public']['Tables']['tasks']['Row'] & {
+export type TaskRowWithContacts = TaskRow & {
   assigned_contacts: { contact: Contact }[];
 };
 
