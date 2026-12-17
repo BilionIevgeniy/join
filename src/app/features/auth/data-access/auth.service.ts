@@ -138,6 +138,17 @@ export class AuthService {
     });
   }
 
+  /**
+   * Takes the name, initials and color of the user's own contact after it was edited, so the
+   * header and the greeting show them. Contacts depend on auth, so the contacts feature calls
+   * this; a contact of anyone else changes nothing.
+   */
+  applyOwnContact(contact: CurrentUser): void {
+    if (this.currentUser()?.id !== contact.id) return;
+    const { id, first_name, last_name, color, initials } = contact;
+    this.currentUser.set({ id, first_name, last_name, color, initials });
+  }
+
   // ─── PRIVATE ──────────────────────────────────────────────
 
   /** Forgets the user; the data loaded for them goes with {@link authUserId}. */

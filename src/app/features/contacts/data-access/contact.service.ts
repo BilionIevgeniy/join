@@ -186,6 +186,7 @@ export class ContactService {
     if (error || !data) throw error ?? new Error('No data returned');
     if (!this.isCurrentUser(userId)) return null;
     this.setOne(data);
+    this.authService.applyOwnContact(data);
     this.toastService.success(successMessage);
     return data;
   }
