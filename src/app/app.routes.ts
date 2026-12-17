@@ -60,15 +60,21 @@ export const routes: Routes = [
       {
         path: RoutesEnum.PRIVACY_POLICY,
         loadComponent: () =>
-          import('./pages/privacy-policy/privacy-policy').then((m) => m.PrivacyPolicy),
+          import('./features/legal/pages/privacy-policy/privacy-policy-page').then(
+            (m) => m.PrivacyPolicyPage,
+          ),
       },
       {
         path: RoutesEnum.LEGAL_NOTICE,
-        loadComponent: () => import('./pages/legal-notice/legal-notice').then((m) => m.LegalNotice),
+        loadComponent: () =>
+          import('./features/legal/pages/legal-notice/legal-notice-page').then(
+            (m) => m.LegalNoticePage,
+          ),
       },
       {
         path: RoutesEnum.HELP,
-        loadComponent: () => import('./pages/help/help').then((m) => m.Help),
+        loadComponent: () =>
+          import('./features/legal/pages/help/help-page').then((m) => m.HelpPage),
       },
 
       { path: '', redirectTo: RoutesEnum.SUMMARY, pathMatch: 'full' },

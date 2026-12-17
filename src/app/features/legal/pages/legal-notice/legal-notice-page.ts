@@ -5,14 +5,14 @@ import { BackButton } from '@shared/ui/back-button/back-button';
 
 /** Static legal-notice page, reachable both from the auth flow and from within the logged-in app. */
 @Component({
-  selector: 'app-legal-notice',
+  selector: 'app-legal-notice-page',
   imports: [BackButton],
-  templateUrl: './legal-notice.html',
+  templateUrl: './legal-notice-page.html',
   // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './legal-notice.scss',
+  styleUrl: './legal-notice-page.scss',
 })
-export class LegalNotice {
+export class LegalNoticePage {
   private authService = inject(AuthService);
 
   backRoute = computed(() => loggedInAwareBackRoute(this.authService));
