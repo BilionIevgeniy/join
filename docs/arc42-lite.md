@@ -30,7 +30,7 @@ Solid lines exist today (Storage from feature 10), dashed lines are planned (Rea
 
 ## 5. Building block view
 
-Target layout after feature 5 (the rules are in `context/architecture-rules.md`):
+The layout (the rules are in `context/architecture-rules.md`, the reasons in [ADR 0009](adr/0009-feature-folders-and-sheriff.md)). Until feature 6, one `*.service.ts` per feature holds the state and calls Supabase in place of the store and the repository:
 
 ```text
 app.routes.ts ─ lazy routes ─▶ features/*/pages   (containers)
@@ -42,6 +42,8 @@ app.routes.ts ─ lazy routes ─▶ features/*/pages   (containers)
                              features/*/data-access/*.repository.ts ─▶ core/supabase ─▶ Supabase
 pages ─ inputs/outputs ─▶ features/*/ui, shared/ui   (presentational)
 ```
+
+Around the features: `core/` (Supabase client, configuration, route paths), `shared/ui` and `shared/util` (no feature knowledge) and `shell/` with two layouts. `PublicLayout` serves the login, sign-up, help and the legal pages and loads no data; `MainLayout` serves the signed-in pages with the sidebar, the header and the app-wide dialog. Features depend on each other in one direction (`board → tasks → contacts → workspaces → auth`) and only through their `index.ts` or `ui/index.ts`; Sheriff checks this in `npm run lint`.
 
 | Feature         | Owns                                                                                       |
 | --------------- | ------------------------------------------------------------------------------------------ |
@@ -56,7 +58,7 @@ pages ─ inputs/outputs ─▶ features/*/ui, shared/ui   (presentational)
 
 ## 6. Runtime view
 
-Today: on startup `main.ts` loads and validates `config.json` (a failure shows a static error page), then starts Angular with `APP_CONFIG`; `provideAppInitializer` restores the session (a session whose contact is gone is dropped on the device); "Guest log in" signs in anonymously, and a trigger on `auth.users` creates the Guest contact and a private demo board, as it creates the contact of every sign-up; `MainLayout` loads all contacts and tasks; creating or editing a task calls one RPC (task and assignees in one transaction) and reloads that task; moving a task or toggling a subtask updates the UI first and rolls back on error.
+Today: on startup `main.ts` loads and validates `config.json` (a failure shows a static error page), then starts Angular with `APP_CONFIG`; `provideAppInitializer` restores the session (a session whose contact is gone is dropped on the device); "Guest log in" signs in anonymously, and a trigger on `auth.users` creates the Guest contact and a private demo board, as it creates the contact of every sign-up; `MainLayout` loads all contacts and tasks, which are keyed by the signed-in user, so a sign-out empties them (the public pages use `PublicLayout` and load nothing); creating or editing a task calls one RPC (task and assignees in one transaction) and reloads that task; moving a task or toggling a subtask updates the UI first and rolls back on error.
 
 The flows of later features (invitations, uploads to Storage, realtime) are added here by the feature that builds them.
 

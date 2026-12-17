@@ -72,7 +72,7 @@ Hosted auth settings are not pushed from `supabase/config.jsonc` (its URLs are l
 - Anonymous sign-ins: on; manual linking: off (feature 9 turns it on; until then the database refuses to convert a demo user)
 - Password: at least 8 characters (the sign-up form asks for more); secure password change: on (a password change needs a recent sign-in)
 - Multi-factor authentication (TOTP): off until feature 9 builds it
-- Rate limit for anonymous users: 30 per hour per IP (no CAPTCHA yet: `context/todo-before-live.md`)
+- Rate limit for anonymous users: 30 per hour per IP (no CAPTCHA until feature 9)
 - Site URL and redirect URLs: `https://join.ievgenbilion.de` for `join`; the Vercel preview domain pattern (`https://*-<team>.vercel.app`) for `join-dev`
 - Email confirmation: unchanged until feature 9 builds the confirmation flow; the app handles both (without a session after sign-up it asks to confirm the email)
 

@@ -6,10 +6,10 @@ Rules for every line of JOIN. Check Angular APIs against the installed version (
 
 - `strict` stays on (with `strictTemplates`, `strictInjectionParameters`, `noPropertyAccessFromIndexSignature`)
 - No `any`; use `unknown` and narrow. Errors in `catch` are `unknown`
-- The generated `database.types.ts` (`Row`/`Insert`/`Update`) is the data contract; domain models are camelCase types in `data-access/*.model.ts`, mapped by pure, tested mappers next to the repository; snake_case and `Json` never reach components (ADR from feature 5)
+- The generated `database.types.ts` (`Row`/`Insert`/`Update`) is the data contract; domain models are camelCase types in `domain/*.model.ts`, mapped by pure, tested mappers next to the repository in `data-access/`; snake_case and `Json` never reach components (ADR from feature 6)
 - Dates without time are `date` columns and plain `YYYY-MM-DD` strings in the model; "now" comes from the `CLOCK` token, never `new Date()` in domain code; display through `Intl`/`DatePipe` with the locale
 - Prefer `type` unions and `as const` objects over `enum` for new code
-- Path aliases (`@core/*`, `@shared/*`, `@features/*`) instead of long relative paths; another feature only through `@features/<name>` (its `index.ts`)
+- Path aliases (`@core/*`, `@shared/*`, `@features/*`) instead of long relative paths; another feature only through `@features/<name>` (its `index.ts`) or `@features/<name>/ui` (its public components)
 
 ## Angular
 
@@ -26,7 +26,7 @@ Rules for every line of JOIN. Check Angular APIs against the installed version (
 
 - State is signals. Derive with `computed()`; a writable value that resets when its source changes is `linkedSignal()`
 - `effect()` only for side effects outside the signal graph (DOM, storage, logging, a third-party widget), never to copy one signal into another
-- Feature state lives in an NgRx SignalStore in the feature's `data-access/` (`withState`, `withComputed`, `withMethods`, `withEntities` for lists); loads use `resource()` inside the store (ADR from feature 5)
+- Feature state lives in an NgRx SignalStore in the feature's `data-access/` (`withState`, `withComputed`, `withMethods`, `withEntities` for lists); loads use `resource()` inside the store (ADR from feature 6)
 - RxJS only where it fits better (event streams, debounce of input): bridge with `toSignal`/`toObservable`; every `subscribe` ends with `takeUntilDestroyed()`
 - Optimistic updates only where the rollback is cheap and the result is known (moving a task, toggling a subtask); not where the server decides the data (ids, dates)
 

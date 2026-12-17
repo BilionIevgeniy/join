@@ -1,0 +1,35 @@
+<div class="public-layout-wrapper">
+  <div class="public-layout" [class.public-layout--animating]="animating()">
+    <a
+      class="public-layout__logo"
+      [class.public-layout__logo--animating]="animating()"
+      routerLink="/"
+      aria-label="Join, to the start page"
+    >
+      <img class="public-layout__logo-image" src="assets/img/join-logo-dark.svg" alt="" />
+    </a>
+
+    <header class="public-layout__top-bar">
+      @if (page() === 'login') {
+        <app-signup-hint />
+      }
+    </header>
+
+    <main class="public-layout__content" [class.public-layout__content--text]="page() === 'text'">
+      <router-outlet />
+    </main>
+
+    @if (page() === 'login') {
+      <div class="public-layout__mobile-signup-hint">
+        <app-signup-hint />
+      </div>
+    }
+
+    <footer class="public-layout__footer">
+      <nav class="public-layout__footer-nav" aria-label="Legal information">
+        <a class="public-layout__footer-link" routerLink="/privacy-policy">Privacy Policy</a>
+        <a class="public-layout__footer-link" routerLink="/legal-notice">Legal Notice</a>
+      </nav>
+    </footer>
+  </div>
+</div>

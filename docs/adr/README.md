@@ -12,8 +12,9 @@ One short file per decision that shapes the structure of the code, in the [MADR]
 | [0006](0006-environments-previews-and-migrations.md) | Supabase environments, pull request previews and migrations from CI  | accepted |
 | [0007](0007-ci-tokens-scoped-to-one-project.md)      | CI access tokens scoped to one Supabase project                      | accepted |
 | [0008](0008-closed-default-privileges.md)            | New database objects are closed for client roles                     | accepted |
+| [0009](0009-feature-folders-and-sheriff.md)          | Feature folders with public entries, boundaries checked by Sheriff   | accepted |
 
-Planned records (written by the feature that makes the decision): feature folders and Sheriff boundaries (5), NgRx SignalStore with `resource()` (6), data contract and mapping (6), workspaces, invitations and permissions (8), files in Storage and subtasks as rows (10), the UI kit and design tokens (11), error monitoring (13), ordering (14), Signal Forms (15), activity by triggers (17), no consent banner (18), realtime (20), the i18n library (22).
+Planned records (written by the feature that makes the decision): NgRx SignalStore with `resource()` (6), data contract and mapping (6), workspaces, invitations and permissions (8), files in Storage and subtasks as rows (10), the UI kit and design tokens (11), error monitoring (13), ordering (14), Signal Forms (15), activity by triggers (17), no consent banner (18), realtime (20), the i18n library (22).
 
 ## How to add one
 

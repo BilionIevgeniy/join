@@ -1,0 +1,52 @@
+.layout {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  border-right: 1px solid var(--header-border);
+  box-shadow: 4px 0 4px rgb(0 0 0 / 10%);
+}
+
+.sidebar {
+  flex-shrink: 0;
+  width: 232px;
+}
+
+.layout__content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.header {
+  position: relative;
+  z-index: 5;
+  flex-shrink: 0;
+}
+
+.main {
+  position: relative;
+  flex: 1;
+  overflow-y: auto;
+  background-color: var(--main-bg-color);
+  isolation: isolate; // a z-index inside a page never covers the user menu of the header
+}
+
+// === RESPONSIVE ab 1024px ===
+@media (width <= 1025px) {
+  .layout {
+    flex-direction: column;
+  }
+
+  // Sidebar-Platzhalter oben entfernen
+  .sidebar {
+    width: 100%;
+  }
+
+  // Platz unten lassen für die fixierte Bottom-Navigation
+  .main {
+    padding-bottom: 80px;
+  }
+}

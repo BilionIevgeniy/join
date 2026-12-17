@@ -4,8 +4,16 @@ const { defineConfig } = require('eslint/config');
 const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
 const eslintComments = require('@eslint-community/eslint-plugin-eslint-comments/configs');
+const sheriff = require('@sheriff-arch/eslint-plugin-sheriff');
 const prettier = require('eslint-config-prettier');
 const globals = require('globals');
+
+const noStandaloneTrue = {
+  selector: "Property[key.name='standalone'][value.value=true]",
+  message: 'Components are standalone by default in Angular 22; remove `standalone: true`.',
+};
+const ONLY_REPOSITORIES =
+  'Only a *.repository.ts talks to Supabase (rule 1 of architecture-rules.md).';
 
 // Each rule here has its line in "What the lint enforces" in context/architecture-rules.md.
 module.exports = defineConfig([
@@ -41,13 +49,7 @@ module.exports = defineConfig([
       'no-console': 'error',
       // OnPush is the default; ChangeDetectionStrategy.Eager only with a disable comment that says why.
       '@angular-eslint/prefer-on-push-component-change-detection': 'error',
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "Property[key.name='standalone'][value.value=true]",
-          message: 'Components are standalone by default in Angular 22; remove `standalone: true`.',
-        },
-      ],
+      'no-restricted-syntax': ['error', noStandaloneTrue],
       // Size limits from "Size limits" in context/coding-standards.md.
       'max-lines': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
       'max-lines-per-function': ['error', { max: 40, skipBlankLines: true, skipComments: true }],
@@ -57,6 +59,48 @@ module.exports = defineConfig([
   {
     // Generated from the database schema by `npm run db:types`; never edited by hand.
     ignores: ['src/app/core/supabase/database.types.ts'],
+  },
+  {
+    // The boundaries between folders (sheriff.config.ts).
+    files: ['src/**/*.ts'],
+    extends: [sheriff.configs.all],
+  },
+  {
+    // Only repositories talk to Supabase. Sheriff sees folders, not single files or npm packages.
+    files: ['src/app/**/*.ts'],
+    ignores: [
+      'src/app/core/supabase/**',
+      '**/*.repository.ts',
+      '**/*.spec.ts',
+      // Until feature 6 splits them into stores and repositories
+      // (context/features/plan/6.stores-repositories-data-contract.md).
+      'src/app/features/auth/data-access/auth.service.ts',
+      'src/app/features/contacts/data-access/contact.service.ts',
+      'src/app/features/tasks/data-access/task.service.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@supabase/*', '**/supabase-client'],
+              message: ONLY_REPOSITORIES,
+            },
+          ],
+        },
+      ],
+      // The rule above does not see `import()`. This replaces the options of the general block,
+      // so the ban on `standalone: true` is repeated.
+      'no-restricted-syntax': [
+        'error',
+        noStandaloneTrue,
+        {
+          selector: 'ImportExpression[source.value=/^@supabase\\u002F|supabase-client$/]',
+          message: ONLY_REPOSITORIES,
+        },
+      ],
+    },
   },
   {
     // Tests may be long and may log; the size limits and no-console do not apply.

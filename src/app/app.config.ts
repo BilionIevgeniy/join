@@ -1,11 +1,12 @@
 import { ApplicationConfig, inject, provideAppInitializer } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { routes } from './app.routes';
-import { AuthService } from './core/services/auth.service';
+import { AuthService } from '@features/auth';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideRouter(routes),
+    // The public pages scroll the window: a new page starts at its top, Back returns to the place.
+    provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled' })),
     // provideAppInitializer - for initial data loading, called before app starts
     provideAppInitializer(() => {
       const auth = inject(AuthService);

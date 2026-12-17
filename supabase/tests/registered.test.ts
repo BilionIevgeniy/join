@@ -1,5 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { generateAvatarColor, generateInitials } from '../../src/app/core/utils/contact.utils';
+import {
+  generateAvatarColor,
+  generateInitials,
+} from '../../src/app/features/contacts/domain/contact-avatar';
 import {
   adminClient,
   contactOf,

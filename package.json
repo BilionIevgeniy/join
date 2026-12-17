@@ -50,6 +50,8 @@
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.0",
+    "@sheriff-arch/eslint-plugin-sheriff": "0.21.1",
+    "@sheriff-arch/sheriff-core": "0.21.1",
     "@types/node": "^24.19.5",
     "angular-eslint": "22.8.0",
     "eslint": "^10.17.0",
@@ -70,7 +72,7 @@
     "vitest": "^5.1.2"
   },
   "lint-staged": {
-    "{src/**/*.{ts,html},e2e/**/*.ts,playwright.config.ts,scripts/**/*.mjs,*.{js,mjs}}": [
+    "{src/**/*.{ts,html},e2e/**/*.ts,{playwright,sheriff}.config.ts,scripts/**/*.mjs,*.{js,mjs}}": [
       "eslint --fix",
       "prettier --write"
     ],

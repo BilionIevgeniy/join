@@ -2,13 +2,9 @@
 
 The short rulebook: where code goes and which way dependencies point. The newcomer description is `docs/arc42-lite.md`; why the rules are the way they are is in `docs/adr/`. A rule changes only with an ADR.
 
-## Status
+## Layout
 
-Feature 5 of the plan moves the code into the target layout below (feature 6 adds the stores and repositories). Until it is merged, `src/app` still has the course layout (`core/`, `components/`, `pages/`, `layout/`); new code in that period follows the target rules as far as the old layout allows, and feature 5 moves it with the rest. Delete this section when feature 5 is merged.
-
-Why this layout: the Angular style guide asks to organise by feature, not by type (`components/`, `services/`), with one concept per file and tests next to the code; the roles inside a feature (`pages`/`ui`/`data-access`/`domain`) are the feature/ui/data-access/util split common in enterprise Angular codebases, here as folders with lint-enforced boundaries instead of Nx libraries (ADR from feature 5).
-
-## Layout (target)
+Why this layout: the Angular style guide asks to organise by feature, not by type (`components/`, `services/`), with one concept per file and tests next to the code; the roles inside a feature (`pages`/`ui`/`data-access`/`domain`) are the feature/ui/data-access/util split common in enterprise Angular codebases, here as folders with lint-enforced boundaries instead of Nx libraries (ADR 0009).
 
 ```text
 src/app/
@@ -17,6 +13,7 @@ src/app/
     supabase/                             the Supabase client (InjectionToken), generated database.types.ts
     config/                               APP_CONFIG token, loader and schema of config.json (feature 2)
     error/                                global ErrorHandler, logger
+    navigation/                           the route paths
     time/                                 CLOCK token
     i18n/ …                               (later features)
   shell/                                  main layout (signed-in), public layout (login, sign-up, legal, help — no data loads), header, sidebar
@@ -24,12 +21,12 @@ src/app/
     ui/                                   the UI kit (feature 11): presentational, CDK/Angular Aria based, each with a harness (button, dialog, confirm, menu, combobox, form field, toast, skeleton, empty/error state…)
     util/                                 pure helpers with no feature knowledge (collection, file, image, date), each with its test
   features/
-    auth/        data-access/ (auth.store, auth.repository), guards/, pages/ (login, signup…), index.ts
+    auth/        data-access/ (auth.store, auth.repository), domain/, guards/, pages/ (login, signup…), index.ts
     workspaces/  data-access/, ui/, pages/, index.ts        (feature 8)
-    contacts/    data-access/ (contacts.store, contact.repository, contact.model), ui/, pages/, index.ts
-    tasks/       data-access/ (tasks.store, task.repository, task.model, mappers), domain/, ui/ (task-form, task-detail, file-picker, comments, activity…), pages/ (incl. labels), index.ts
+    contacts/    data-access/ (contacts.store, contact.repository), domain/ (contact.model), ui/, pages/, index.ts
+    tasks/       data-access/ (tasks.store, task.repository, mappers), domain/ (task.model), ui/ (task-form, task-detail, file-picker, comments, activity…), pages/ (incl. labels), index.ts
     notifications/ data-access/, ui/ (bell, list), index.ts  (feature 21)
-    board/       domain/ (filters), ui/ (board-column, task-card), pages/ (board-page), index.ts
+    board/       domain/ (column model, filters), ui/ (board-columns, board-column), pages/ (board-page)
     summary/     ui/, pages/
     legal/       pages/ (privacy, legal notice, help, accessibility statement)
 supabase/                                 config.toml, migrations/, functions/delete-user/, seed.sql, tests
@@ -38,20 +35,20 @@ e2e/                                      Playwright journeys
 
 ## Roles inside a feature
 
-| Role           | What it holds                                                                                                                                                       | May use                                                                               |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `pages/`       | Routed container components: read route params, inject the store, pass data to `ui/`, handle outputs                                                                | the feature's store, `ui/`, `domain/`, other features' `index.ts`, `shared/`, `core/` |
-| `ui/`          | Presentational components: `input()`/`output()`/`model()` only, no store, no repository, no router navigation                                                       | `domain/`, `shared/`                                                                  |
-| `data-access/` | `*.store.ts` (NgRx SignalStore: state, computed, methods, `resource()` loads, optimistic updates) and `*.repository.ts` (the only code that calls Supabase), models | `domain/`, `core/supabase`, `shared/util`                                             |
-| `domain/`      | Pure functions and types of the feature's rules (validation, sorting, status rules), each with a test                                                               | `shared/util` only                                                                    |
-| `guards/`      | Functional route guards and resolvers                                                                                                                               | the feature's store                                                                   |
-| `index.ts`     | The feature's public API: what other features and the routes may import                                                                                             | —                                                                                     |
+| Role           | What it holds                                                                                                                                                                      | May use                                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `pages/`       | Routed container components: read route params, inject the store, pass data to `ui/`, handle outputs                                                                               | the feature's store, `ui/`, `domain/`, lower features' `index.ts` and `ui/index.ts`, `shared/`, `core/` |
+| `ui/`          | Presentational components: `input()`/`output()`/`model()` only, no store, no repository, no router navigation                                                                      | `domain/`, lower features' `index.ts` (types and pure rules only) and `ui/index.ts`, `shared/`          |
+| `data-access/` | `*.store.ts` (NgRx SignalStore: state, computed, methods, `resource()` loads, optimistic updates) and `*.repository.ts` (the only code that calls Supabase), row types and mappers | `domain/`, lower features' `index.ts`, `core/`, `shared/util`, the toast service of `shared/ui`         |
+| `domain/`      | The feature's models (`*.model.ts`) and pure functions of its rules (validation, sorting, status rules), each function with a test                                                 | lower features' `index.ts` (types and pure rules only), `shared/util`                                   |
+| `guards/`      | Functional route guards and resolvers                                                                                                                                              | the feature's store, `core/navigation`                                                                  |
+| `index.ts`     | The feature's public API for other features, the shell and the app config; `ui/index.ts` is the same for components. The feature itself never imports its own `index.ts`           | the feature's `data-access/`, `domain/`, `guards/`, never `ui/` or `pages/`                             |
 
 ## Rules
 
 1. Only `*.repository.ts` files and `core/supabase` touch the Supabase client. Stores call repositories; components never do.
-2. A feature imports another feature only through its `index.ts`, never a deep path.
-3. Dependencies between features point one way: `board → tasks → contacts → workspaces → auth`, `summary → tasks`, `notifications → tasks`, `legal` depends on nothing. No cycles. `shell` may import features' `index.ts`; no feature imports `shell`.
+2. A feature imports another feature only through its public entries, never a deep path: `index.ts` (services, guards, types, pure rules) and, where another feature renders its components, `ui/index.ts`. Pages are in no entry: only `app.routes.ts` imports them, lazily and by their path (ADR 0009).
+3. Dependencies between features point one way: `board → tasks → contacts → workspaces → auth`, `summary → tasks, auth`, `notifications → tasks`, `legal` depends on nothing. No cycles. `shell` may import features' `index.ts`; no feature imports `shell`.
    3a. Stores never call each other's reset or load methods: a store's `resource()` is keyed by the context it depends on (`currentUserId()`, `currentWorkspaceId()`), so a sign-out or a workspace switch empties it by itself.
 4. `shared/` and `core/` never import from `features/` or `shell/`.
 5. Every feature's pages are lazy-loaded (`loadComponent`/`loadChildren`); a store with per-page state is provided at route level, a store with app-wide state (`auth`, the current workspace) in root.
@@ -87,7 +84,7 @@ e2e/                                      Playwright journeys
 
 ## What the lint enforces
 
-Filled by feature 2 (angular-eslint, template accessibility, size limits) and feature 5 (module boundaries: rules 1–4). Each rule the lint enforces gets a line here with the rule name. The config is `eslint.config.js`; `npm run lint` runs it, and so do lint-staged on commit and the `ci` check.
+Each rule the lint enforces gets a line here with the rule name. The config is `eslint.config.js`; `npm run lint` runs it, and so do lint-staged on commit and the `ci` check.
 
 - Recommended sets: `@eslint/js` recommended, `typescript-eslint` recommended and stylistic, `angular-eslint` `tsRecommended` (`.ts`) and `templateRecommended` + `templateAccessibility` (`.html`, inline templates through `processInlineTemplates`)
 - Selectors: `@angular-eslint/component-selector` (`app-`, kebab-case), `@angular-eslint/directive-selector` (`app`, camelCase)
@@ -100,4 +97,6 @@ Filled by feature 2 (angular-eslint, template accessibility, size limits) and fe
 - Every disable has a reason: `@eslint-community/eslint-comments/require-description` (`// eslint-disable-next-line <rule> -- <why, and the spec that removes it>`); a disable that suppresses nothing fails (`reportUnusedDisableDirectives: 'error'`)
 - No forgotten `await` in the browser tests (`e2e/`, `playwright.config.ts`): `@typescript-eslint/no-floating-promises`, with type information from `tsconfig.e2e.json`
 - Node scripts (`scripts/**/*.mjs`, the deploy path) and the tool configs in the repo root: `@eslint/js` recommended with Node globals (`globals`); `console` is allowed there (CLI output)
+- Boundaries between folders (rules 1–4 and the role table): `@sheriff-arch/sheriff/dependency-rule`, `encapsulation` and `deep-import`, configured in `sheriff.config.ts` with one tag per feature and per role. A new feature needs its `feature:` line there, and a feature with public components its `componentsOf(…)` in the features that render them, or the lint fails. What Sheriff cannot see stays for the review: a `ui/` component that injects a service of another feature, and a page that `app.routes.ts` imports without `loadComponent`
+- Only repositories use the Supabase client (rule 1): `no-restricted-imports`, and `no-restricted-syntax` for `import()`, for `@supabase/*` and `supabase-client` in `src/app`; `core/supabase`, `*.repository.ts` and specs are exempt, and by name the three services that feature 6 replaces
 - No rule that fights Prettier: `eslint-config-prettier`, last in the config

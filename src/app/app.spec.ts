@@ -7,11 +7,10 @@ import {
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './app';
-import { ImageViewerService } from '@core/services/image-viewer.service';
-import { ToastService } from '@core/services/toast.service';
-import { TaskFile } from '@core/models/task.model';
+import { ImageViewerService, ViewerImage } from '@shared/ui/image-viewer/image-viewer.service';
+import { ToastService } from '@shared/ui/toast/toast.service';
 
-const files = [{ name: 'photo.png' }] as TaskFile[];
+const files = [{ name: 'photo.png' }] as ViewerImage[];
 
 describe('App image viewer when its chunk fails to load', () => {
   let imageViewer: ImageViewerService;

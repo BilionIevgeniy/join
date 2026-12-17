@@ -1,9 +1,9 @@
 import { Component, signal, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { ToastContainer } from './components/global/toast-container/toast-container';
-import { ImageViewer } from './components/global/image-viewer/image-viewer';
-import { ImageViewerLoadError } from './components/global/image-viewer-load-error/image-viewer-load-error';
-import { ImageViewerService } from '@core/services/image-viewer.service';
+import { ToastContainer } from '@shared/ui/toast/toast-container/toast-container';
+import { ImageViewer } from '@shared/ui/image-viewer/image-viewer';
+import { ImageViewerLoadError } from '@shared/ui/image-viewer/image-viewer-load-error';
+import { ImageViewerService } from '@shared/ui/image-viewer/image-viewer.service';
 
 @Component({
   selector: 'app-root',
