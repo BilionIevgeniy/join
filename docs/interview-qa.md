@@ -25,6 +25,17 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 
 ## 2. Routing, layouts and guards
 
+### Why do the public pages have their own layout?
+
+**Answer:** The legal pages used to sit in the main layout, which loads all tasks and contacts when it starts, so a visitor without an account triggered requests for data they may not see. Now two layouts split the routes: the public one for login, sign-up, help and the legal pages loads nothing, and the main one holds only guarded pages. One route has one layout, so signed-in users see the legal pages in the public layout too. The price is that coming back creates the main layout again and reloads the board.
+
+**Code:** `src/app/app.routes.ts`, `src/app/shell/public-layout/public-layout.ts`, `src/app/shell/main-layout/main-layout.ts`, `e2e/public-pages.spec.ts`
+
+**Follow-ups:**
+
+- _How does the back button know whether there is a page to go back to?_ It asks `navigation.canGoBack` of the Navigation API and otherwise opens the start page. The router's `previousNavigation` is also set after a browser Back, when nothing is left behind you.
+- _What broke when the layout started to be destroyed?_ The dialog service lives in the root injector and outlives the layout, so an open dialog kept the page locked behind browser Forward. The layout now dismisses it in `onDestroy`.
+
 ## 3. Authentication
 
 ### How does "Try the demo" work without an account?
@@ -50,6 +61,17 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 - _Why `security definer`?_ GoTrue inserts the user without a request JWT, so the function runs with its owner's rights, with `search_path = ''`, in the unexposed schema `private`, not executable by any client role.
 
 ## 4. Data flow: Supabase, repositories, stores
+
+### What happens to the loaded data when a user signs out?
+
+**Answer:** The contact and task data sits in a `linkedSignal` whose source is the id of the signed-in user, so it resets to empty by itself when the id changes. Before, the auth service called `clear()` on the other services, which made auth depend on every feature with data, and a new feature could be forgotten. A request that is still running remembers the user who started it, and its answer is dropped when somebody else is signed in. RLS cannot help there, because the rows were fetched with the first user's token.
+
+**Code:** `src/app/features/tasks/data-access/task.service.ts`, `src/app/features/contacts/data-access/contact.service.ts`, `src/app/features/auth/data-access/auth.service.ts`
+
+**Follow-ups:**
+
+- _Why not an `effect()` that clears the data?_ An effect runs later, so there is a moment with the new user and the old data. A `linkedSignal` is already reset at the first read.
+- _Why does the auth service read the `contacts` table itself?_ It needs only the user's own row. Going through the contacts feature would be a cycle, since contacts depends on auth.
 
 ## 5. Components and communication
 
@@ -133,5 +155,27 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 - _Why 403 instead of ignoring the id?_ An old browser tab still sends a contact's id; ignoring it would delete the caller by surprise.
 
 ## 13. Decisions and trade-offs
+
+### How is the app structured, and why by feature?
+
+**Answer:** Code that changes together lives together: each feature has its own folder, and inside it four roles. Pages connect data and components, `ui` only displays and emits, `data-access` holds the state and talks to Supabase, and `domain` has the types and pure rules. Features depend on each other in one direction, from board to tasks to contacts to auth. The old structure by file type spread one feature over four folders and had no boundary to check.
+
+**Code:** `src/app/features/`, `context/architecture-rules.md`, `docs/adr/0009-feature-folders-and-sheriff.md`
+
+**Follow-ups:**
+
+- _Why not Nx?_ Its libraries and cached builds pay off with several apps or teams. This is one app and one deployable, so folders with lint rules give the same boundaries for less configuration.
+- _Why does the tasks feature have two public files?_ The bundler keeps everything behind one `index.ts` in the same chunk. With one file, every signed-in page would download the task form.
+
+### How do you enforce the boundaries between features?
+
+**Answer:** With Sheriff, an ESLint plugin: every folder gets tags for its feature and its role, and a config says which tag may import which. A deep import, a wrong direction or a shared component that imports a feature fails the lint, locally on commit and in CI. I proved it with fifteen deliberate violations, and that was worth it: in a first test the obvious configuration let a deep import into another feature's `domain` folder through.
+
+**Code:** `sheriff.config.ts`, `eslint.config.js`
+
+**Follow-ups:**
+
+- _What can it not see?_ Single files, npm packages and injection. Plain ESLint rules keep the Supabase client to the repositories, and a component that injects another feature's service is left to the code review.
+- _What happens with a new feature?_ The lint fails until the feature has its own line in the config, so its dependencies are a conscious decision.
 
 ## 14. How the project was built
