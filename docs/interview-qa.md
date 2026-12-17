@@ -73,6 +73,17 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 - _Why not an `effect()` that clears the data?_ An effect runs later, so there is a moment with the new user and the old data. A `linkedSignal` is already reset at the first read.
 - _Why does the auth service read the `contacts` table itself?_ It needs only the user's own row. Going through the contacts feature would be a cycle, since contacts depends on auth.
 
+### How does the board load more than the 1000 rows the server returns?
+
+**Answer:** PostgREST answers at most `max_rows` rows and cuts the rest without an error, so the board used to show only the first 1000 tasks. The services now load in keyset pages: each page asks for rows with an id after the last one it got, ordered by id, and the load ends on an empty page. Keyset instead of offset, because a row deleted during the load would shift an offset and hide another row; an empty page instead of a short one, because a project with a lower `max_rows` returns short pages that are not the last.
+
+**Code:** `src/app/shared/util/fetch-all-pages.ts`, `src/app/features/tasks/data-access/task.service.ts`, `supabase/tests/paged-load.test.ts`
+
+**Follow-ups:**
+
+- _What does that cost?_ One extra small request per list on every load, which buys not having to trust the server's limit.
+- _Then the cards come in id order?_ Yes, random for UUIDs, so each column sorts oldest first on the client until feature 14 adds a position.
+
 ## 5. Components and communication
 
 ## 6. Forms and validation
@@ -81,7 +92,29 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 
 ## 8. Board: drag and drop, ordering, realtime
 
+### How does an optimistic move roll back when it fails?
+
+**Answer:** The card moves at once and the write runs in the background. A failure does not put the old value back on its own, because a later move of the same task may still be pending or may already have saved. A small registry counts the writes per task and field; when the last one has answered, the field shows the value of the latest write that saved, or the value before the first write if none did. A write that changed no row means someone else deleted the task, so it leaves the board with a message instead of a false success.
+
+**Code:** `src/app/features/tasks/data-access/pending-writes.ts`, `src/app/features/tasks/data-access/task.service.ts`
+
+**Follow-ups:**
+
+- _Why not read the task again after a failure?_ The usual failure is a lost connection, and then that read fails too.
+- _What stays open?_ A full load that finishes after a quick change overwrites it; the store of feature 6 fixes that.
+
 ## 9. Loading, error and empty states
+
+### What happens when a save fails?
+
+**Answer:** The form stays open with everything the user typed and a toast says why, so they can try again. That needed two changes: the layout used to replace the page with a loader for every request, which destroyed the form, so the loader now covers the first load only and a save shows "Saving…" on its button; and the dialogs close only when the service reports success. When the create RPC committed but reading the task back failed, the save still counts as done, built from the row the RPC returned, so a second click cannot create the task twice.
+
+**Code:** `src/app/shell/main-layout/main-layout.ts`, `src/app/features/board/pages/board-page.ts`, `src/app/features/tasks/data-access/task.service.ts`, `e2e/failed-save.spec.ts`
+
+**Follow-ups:**
+
+- _How do you test it?_ A browser journey answers the write with HTTP 500, checks that the input is still there, then saves again and proves by a reload that there is exactly one row.
+- _And if the answer is lost although the server saved?_ Then a retry creates a duplicate; an idempotency key in feature 13 closes that.
 
 ## 10. Styling, accessibility, i18n
 
