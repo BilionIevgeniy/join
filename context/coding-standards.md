@@ -6,10 +6,10 @@ Rules for every line of JOIN. Check Angular APIs against the installed version (
 
 - `strict` stays on (with `strictTemplates`, `strictInjectionParameters`, `noPropertyAccessFromIndexSignature`)
 - No `any`; use `unknown` and narrow. Errors in `catch` are `unknown`
-- The generated `database.types.ts` (`Row`/`Insert`/`Update`) is the data contract; domain models are camelCase types in `data-access/*.model.ts`, mapped by pure, tested mappers next to the repository; snake_case and `Json` never reach components (ADR from feature 5)
+- The generated `database.types.ts` (`Row`/`Insert`/`Update`) is the data contract; domain models are camelCase types in `domain/*.model.ts`, mapped by pure, tested mappers next to the repository in `data-access/`; snake_case and `Json` never reach components (ADR from feature 6)
 - Dates without time are `date` columns and plain `YYYY-MM-DD` strings in the model; "now" comes from the `CLOCK` token, never `new Date()` in domain code; display through `Intl`/`DatePipe` with the locale
 - Prefer `type` unions and `as const` objects over `enum` for new code
-- Path aliases (`@core/*`, `@shared/*`, `@features/*`) instead of long relative paths; another feature only through `@features/<name>` (its `index.ts`)
+- Path aliases (`@core/*`, `@shared/*`, `@features/*`) instead of long relative paths; another feature only through `@features/<name>` (its `index.ts`) or `@features/<name>/ui` (its public components)
 
 ## Angular
 
