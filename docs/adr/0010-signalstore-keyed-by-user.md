@@ -29,6 +29,7 @@ Not used: `@ngrx/signals/resource` (experimental) and the route resources of the
 - `withLinkedEntities` reads its key and the value of the resource and nothing else. Any other signal read there would throw away the local changes when it changes; joins with other stores belong in a `computed()` behind it
 - `resource.value()` throws after a failed load, so `hasValue()` is asked first: a failed first load leaves the list empty, a failed reload keeps it, and the store exposes `loadError` for the error state of feature 13
 - A move or a subtask toggle that is pending, or was saved after the load had started, is put on top of the loaded rows. A task or contact created or deleted during a load is not: it can be missing or come back until the next load, as before this record
+- "Keyed by the user" holds within one tab. auth-js shares the session between tabs, so a tab whose user was changed in another one keeps showing the old data until feature 9 listens to `onAuthStateChange`; the database judges each request by the real session
 - The stores live as long as the tab, so `MainLayout` reloads them when the user comes back from a public page
 - `ContactsStore` tells `AuthStore` when the user's own contact was edited, so the header shows the new name. This is a write into a lower feature, not a reset or a load
 - `@ngrx/signals` is part of the initial bundle, because the session is restored before the first route; its major version follows Angular's
