@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthStore } from '@features/auth';
-import { ContactService } from '@features/contacts';
+import { ContactsStore } from '@features/contacts';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { DataError } from '@shared/util/data-error';
 import { Task, TaskDraft } from '../domain/task.model';
@@ -67,8 +67,8 @@ describe('TaskService', () => {
         { provide: ToastService, useValue: toast },
         { provide: AuthStore, useValue: { currentUserId } },
         {
-          provide: ContactService,
-          useValue: { contactsById, deletedContactIds: signal(new Set()) },
+          provide: ContactsStore,
+          useValue: { entityMap: contactsById, deletedIds: signal([]) },
         },
       ],
     });

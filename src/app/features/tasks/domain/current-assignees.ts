@@ -14,10 +14,10 @@ import { Task } from './task.model';
 export function withCurrentAssignees(
   task: Task,
   contactsById: Readonly<Record<string, Contact>>,
-  deletedIds: ReadonlySet<string>,
+  deletedIds: readonly string[],
 ): Task {
   const current = task.assignees
-    .filter((contact) => !deletedIds.has(contact.id))
+    .filter((contact) => !deletedIds.includes(contact.id))
     .map((contact) => currentContact(contact, contactsById[contact.id]));
   const isUnchanged =
     current.length === task.assignees.length &&

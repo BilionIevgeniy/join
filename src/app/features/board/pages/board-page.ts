@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { TaskDraft, STATUS_LABELS, Subtask, Task, TaskService, TaskStatus } from '@features/tasks';
-import { ContactService } from '@features/contacts';
+import { ContactsStore } from '@features/contacts';
 import { ModalService } from '@shared/ui/modal/modal.service';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { RoutesEnum } from '@core/navigation/route-paths';
@@ -34,7 +34,7 @@ import { BoardColumnConfig } from '../domain/board-column.model';
 export class BoardPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private taskService = inject(TaskService);
-  private contactService = inject(ContactService);
+  private contactsStore = inject(ContactsStore);
   private modalService = inject(ModalService);
   private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);
@@ -137,7 +137,7 @@ export class BoardPage {
     const modal = this.modalService.open(TaskForm, {
       inputs: {
         ...(task ? { task, isEdit: true } : { initialStatus: status }),
-        contacts: this.contactService.contacts(),
+        contacts: this.contactsStore.entities(),
         today: this.today(),
         isModal: true,
       },

@@ -9,7 +9,7 @@ import {
 import { RouterOutlet } from '@angular/router';
 import { Header } from './header/header';
 import { Sidebar } from './sidebar/sidebar';
-import { ContactService } from '@features/contacts';
+import { ContactsStore } from '@features/contacts';
 import { Loader } from '@shared/ui/loader/loader';
 import { ImageViewerService } from '@shared/ui/image-viewer/image-viewer.service';
 import { Modal } from '@shared/ui/modal/modal';
@@ -27,13 +27,13 @@ import { TaskService } from '@features/tasks';
 })
 export class MainLayout implements OnInit {
   // ─── DEPENDENCIES ───────────────────────────────────────────
-  private contactService = inject(ContactService);
+  private contactsStore = inject(ContactsStore);
   private taskService = inject(TaskService);
   /** Read by the template to drive the app-wide modal shell. */
   modalService = inject(ModalService);
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  isLoading = computed(() => this.contactService.isLoading() || this.taskService.isLoading());
+  isLoading = computed(() => this.contactsStore.isLoading() || this.taskService.isLoading());
 
   // ─── LIFECYCLE ────────────────────────────────────────────
 
@@ -46,7 +46,7 @@ export class MainLayout implements OnInit {
   }
 
   ngOnInit(): void {
-    this.contactService.getAll();
+    this.contactsStore.reload();
     this.taskService.getAll();
   }
 }

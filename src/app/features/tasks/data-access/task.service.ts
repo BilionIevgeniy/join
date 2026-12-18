@@ -9,7 +9,7 @@ import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { withLoading } from '@shared/util/with-loading';
 import { toMapById } from '@shared/util/to-map-by-id';
 import { injectToday } from '@core/time/inject-today';
-import { ContactService } from '@features/contacts';
+import { ContactsStore } from '@features/contacts';
 import { withCurrentAssignees } from '../domain/current-assignees';
 import { byCreation } from '../domain/task-order';
 import { countOpenUrgent, nextOpenDeadline } from '../domain/summary-rules';
@@ -27,7 +27,7 @@ export class TaskService {
   private repository = inject(TASK_REPOSITORY);
   private toast = inject(ToastService);
   private authStore = inject(AuthStore);
-  private contactService = inject(ContactService);
+  private contactsStore = inject(ContactsStore);
   private today = injectToday();
 
   // ─── STATE ────────────────────────────────────────────────
@@ -48,8 +48,8 @@ export class TaskService {
   // ─── COMPUTED ─────────────────────────────────────────────
   /** All tasks, with their assignees as the contact list knows them now. */
   tasks = computed(() => {
-    const contactsById = this.contactService.contactsById();
-    const deletedIds = this.contactService.deletedContactIds();
+    const contactsById = this.contactsStore.entityMap();
+    const deletedIds = this.contactsStore.deletedIds();
     return Object.values(this.tasksMap()).map((task) =>
       withCurrentAssignees(task, contactsById, deletedIds),
     );
@@ -92,7 +92,7 @@ export class TaskService {
     const userId = this.authStore.currentUserId();
     return withLoading(this.isSaving, async () => {
       try {
-        const task = await this.repository.add(draft, this.contactService.contactsById());
+        const task = await this.repository.add(draft, this.contactsStore.entityMap());
         return this.showSaved(userId, task);
       } catch (err) {
         const message = taskSaveErrorMessage(err, 'Failed to create task.');
@@ -111,7 +111,7 @@ export class TaskService {
     const userId = this.authStore.currentUserId();
     return withLoading(this.isSaving, async () => {
       try {
-        const task = await this.repository.update(id, draft, this.contactService.contactsById());
+        const task = await this.repository.update(id, draft, this.contactsStore.entityMap());
         return this.showSaved(userId, task);
       } catch (err) {
         if (isGone(err) && this.isCurrentUser(userId)) {

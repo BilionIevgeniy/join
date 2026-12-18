@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { ContactService } from '../data-access/contact.service';
+import { ContactsStore } from '../data-access/contacts.store';
 import { Contact, ContactMode, ContactDraft } from '../domain/contact.model';
 import { ModalService } from '@shared/ui/modal/modal.service';
 import { ToastService } from '@shared/ui/toast/toast.service';
@@ -20,7 +20,7 @@ import { canDeleteContact, canEditContact } from '../domain/contact-permissions'
 })
 export class ContactsPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
-  private contactService = inject(ContactService);
+  private contactsStore = inject(ContactsStore);
   private modalService = inject(ModalService);
   private toast = inject(ToastService);
   private authStore = inject(AuthStore);
@@ -30,9 +30,9 @@ export class ContactsPage {
   private selectedId = signal<string | null>(null);
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  contacts = this.contactService.contacts;
-  groupedContacts = this.contactService.groupedContacts;
-  isSaving = this.contactService.isSaving;
+  contacts = this.contactsStore.entities;
+  groupedContacts = this.contactsStore.groups;
+  isSaving = this.contactsStore.isSaving;
   selectedContact = computed(
     () => this.contacts().find((contact) => contact.id === this.selectedId()) ?? null,
   );
@@ -76,7 +76,7 @@ export class ContactsPage {
     contact: Contact,
     whenDeleted: () => Promise<void> = () => Promise.resolve(),
   ): Promise<void> {
-    if (this.isSaving() || !(await this.contactService.deleteContact(contact))) return;
+    if (this.isSaving() || !(await this.contactsStore.delete(contact.id))) return;
     await whenDeleted();
     this.toast.success('Contact deleted successfully.');
   }
@@ -98,7 +98,7 @@ export class ContactsPage {
         // The dialog closes only when the request worked; after an error the input stays.
         save: async (data: ContactDraft) => {
           const saved = await this.saveContact(mode, contact, data);
-          const isGone = !!contact && !this.contactService.contactsById()[contact.id];
+          const isGone = !!contact && !this.contactsStore.entityMap()[contact.id];
           if (!saved && !isGone) return;
           await modal.close();
           if (saved) {
@@ -120,8 +120,8 @@ export class ContactsPage {
     if (this.isSaving()) return false;
     const saved =
       mode === 'add'
-        ? await this.contactService.addContact(data)
-        : contact && (await this.contactService.updateContact(contact.id, data));
+        ? await this.contactsStore.add(data)
+        : contact && (await this.contactsStore.update(contact.id, data));
     return !!saved;
   }
 }

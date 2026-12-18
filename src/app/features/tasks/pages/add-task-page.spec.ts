@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ContactService } from '@features/contacts';
+import { ContactsStore } from '@features/contacts';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { TaskService } from '../data-access/task.service';
 import { TaskDraft, Task } from '../domain/task.model';
@@ -23,7 +23,7 @@ describe('AddTaskPage after a save', () => {
         { provide: ToastService, useValue: toast },
         { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } },
         { provide: TaskService, useValue: { isSaving: signal(false), addTask } },
-        { provide: ContactService, useValue: { contacts: signal([]) } },
+        { provide: ContactsStore, useValue: { entities: signal([]) } },
       ],
     });
     // Only the page's logic is under test, not the task form it renders.

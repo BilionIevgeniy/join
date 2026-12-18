@@ -9,12 +9,15 @@ import { toContact, toContactInsert, toContactUpdate } from './contact.mapper';
 export class ContactRepository {
   constructor(private readonly client: JoinSupabaseClient) {}
 
-  async loadAll(): Promise<Contact[]> {
+  async loadAll(signal: AbortSignal): Promise<Contact[]> {
     try {
-      const rows = await fetchAllPages((afterId) => {
-        const query = this.client.from('contacts').select('*');
-        return (afterId ? query.gt('id', afterId) : query).order('id').limit(PAGE_SIZE);
-      });
+      const rows = await fetchAllPages(
+        (afterId) => {
+          const query = this.client.from('contacts').select('*').abortSignal(signal);
+          return (afterId ? query.gt('id', afterId) : query).order('id').limit(PAGE_SIZE);
+        },
+        () => !signal.aborted,
+      );
       return rows.map(toContact);
     } catch (err) {
       throw toDataError(err);

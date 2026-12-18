@@ -6,7 +6,7 @@ import { ToastService } from '@shared/ui/toast/toast.service';
 import { RoutesEnum } from '@core/navigation/route-paths';
 import { injectToday } from '@core/time/inject-today';
 import { TaskService } from '../data-access/task.service';
-import { ContactService } from '@features/contacts';
+import { ContactsStore } from '@features/contacts';
 import { ALL_TASK_STATUSES, TaskDraft, TaskStatus } from '../domain/task.model';
 import { TaskForm } from '../ui';
 
@@ -22,7 +22,7 @@ import { TaskForm } from '../ui';
 export class AddTaskPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private taskService = inject(TaskService);
-  private contactService = inject(ContactService);
+  private contactsStore = inject(ContactsStore);
   private toast = inject(ToastService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -31,7 +31,7 @@ export class AddTaskPage {
   // ─── COMPUTED ─────────────────────────────────────────────
   isSaving = this.taskService.isSaving;
   today = injectToday();
-  contacts = this.contactService.contacts;
+  contacts = this.contactsStore.entities;
 
   initialStatus = toSignal(
     this.route.queryParamMap.pipe(
