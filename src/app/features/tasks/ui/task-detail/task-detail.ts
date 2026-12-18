@@ -1,12 +1,4 @@
-import {
-  Component,
-  ViewEncapsulation,
-  computed,
-  inject,
-  input,
-  output,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { Component, ViewEncapsulation, computed, inject, input, output } from '@angular/core';
 import {
   getCategoryModifierClass,
   getPriorityIconUrl,
@@ -28,8 +20,6 @@ import { ImageViewerService } from '@shared/ui/image-viewer/image-viewer.service
   imports: [Avatar, Button, CheckboxButton, LongDatePipe, TaskFileList],
   templateUrl: './task-detail.html',
   styleUrl: './task-detail.scss',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class TaskDetail {
