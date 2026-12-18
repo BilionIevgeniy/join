@@ -22,7 +22,9 @@ export default function setup(project) {
   }
 
   // Every run starts demo boards, and the database refuses new ones above 200.
-  execFileSync('npm', ['run', '--silent', 'db:clean-demo'], { stdio: 'ignore' });
+  execFileSync('npm', ['run', '--silent', 'db:clean-demo'], {
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
 
   project.provide('supabase', {
     url: status.API_URL,

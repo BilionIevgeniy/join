@@ -22,7 +22,9 @@ export default async function globalSetup(): Promise<void> {
     throw new Error('The local Supabase stack is not running: start it with `npm run db:start`.');
   }
   // Every run starts demo boards, and the database refuses new ones above 200.
-  execFileSync('npm', ['run', '--silent', 'db:clean-demo'], { stdio: 'ignore' });
+  execFileSync('npm', ['run', '--silent', 'db:clean-demo'], {
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
 }
 
 async function isAuthHealthy(config: LocalConfig): Promise<boolean> {
