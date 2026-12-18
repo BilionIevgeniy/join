@@ -5,13 +5,13 @@ import { canDeleteContact, canEditContact } from './contact-permissions';
 function contact(authUserId: string | null): Contact {
   return {
     id: 'c1',
-    first_name: 'Anna',
-    last_name: 'Arendt',
+    firstName: 'Anna',
+    lastName: 'Arendt',
     email: 'anna@example.com',
     phone: null,
     color: '#FF7A00',
     initials: 'AA',
-    auth_user_id: authUserId,
+    authUserId,
   };
 }
 

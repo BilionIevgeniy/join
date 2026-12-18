@@ -1,5 +1,5 @@
 import { Database, Json } from '@core/supabase/database.types';
-import { Contact } from '@features/contacts';
+import { Contact, ContactRow, toContact } from '@features/contacts';
 import {
   Subtask,
   Task,
@@ -23,7 +23,7 @@ export type TaskRow = Database['public']['Tables']['tasks']['Row'];
 
 /** A `tasks` row as the board query returns it, with the assignees joined through `task_contacts`. */
 export type TaskRowWithContacts = TaskRow & {
-  assigned_contacts: { contact: Contact }[];
+  assigned_contacts: { contact: ContactRow }[];
 };
 
 /**
@@ -34,6 +34,13 @@ export type TaskRowWithContacts = TaskRow & {
  * mappers per repository (context/features/plan/6.stores-repositories-data-contract.md).
  */
 export function normalizeTask(row: TaskRowWithContacts): Task {
+  return toTask(
+    row,
+    row.assigned_contacts.map(({ contact }) => toContact(contact)),
+  );
+}
+
+function toTask(row: TaskRow, assignees: Contact[]): Task {
   return {
     id: row.id,
     title: row.title,
@@ -45,7 +52,7 @@ export function normalizeTask(row: TaskRowWithContacts): Task {
     files: row.files as unknown as TaskFile[],
     due_date: row.due_date ?? '',
     created_at: row.created_at ?? '',
-    assigned_contacts: row.assigned_contacts,
+    assigned_contacts: assignees.map((contact) => ({ contact })),
   };
 }
 
@@ -62,7 +69,6 @@ export function taskFromSavedRow(
 ): Task {
   const assigned = contactIds
     .map((id) => contactsById[id])
-    .filter((contact) => contact !== undefined)
-    .map((contact) => ({ contact }));
-  return normalizeTask({ ...row, assigned_contacts: assigned });
+    .filter((contact) => contact !== undefined);
+  return toTask(row, assigned);
 }

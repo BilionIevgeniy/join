@@ -1,36 +1,22 @@
-/**
- * ContactService — CRUD over Supabase `contacts` table.
- *
- * Supabase query-builder cheatsheet (used in this file):
- *
- *  .from('table')           — select the target table
- *  .select('*')             — SELECT all columns
- *  .insert(payload)         — INSERT a single row or array of rows
- *  .update(patch)           — UPDATE; always chain .eq() to avoid full-table update
- *  .delete()                — DELETE; always chain .eq() to avoid full-table delete
- *  .eq('col', value)        — WHERE col = value
- *  .select() after mutation — returns persisted rows
- *  .single()                — unwraps [{...}] → {...}
- */
 import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
-import { SUPABASE } from '@core/supabase/supabase-client';
 import { AuthService } from '@features/auth';
 import { ToastService } from '@shared/ui/toast/toast.service';
-import { Contact, CreateContactDto, UpdateContactDto } from '../domain/contact.model';
-import { generateAvatarColor, generateInitials } from '../domain/contact-avatar';
+import { DataError } from '@shared/util/data-error';
+import { Contact, ContactDraft } from '../domain/contact.model';
 import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { withLoading } from '@shared/util/with-loading';
 import { saveErrorMessage } from '../domain/save-error-message';
-import { groupLetter } from '../domain/group-letter';
+import { groupContacts } from '../domain/group-contacts';
 import { toMapById } from '@shared/util/to-map-by-id';
-import { fetchAllPages, PAGE_SIZE } from '@shared/util/fetch-all-pages';
+import { CONTACT_REPOSITORY } from './contact.repository';
 
 const CONTACT_GONE_MESSAGE = 'This contact no longer exists.';
 
+/** The contacts of the signed-in user: their state, and the messages after a change. */
 @Injectable({ providedIn: 'root' })
 export class ContactService {
   // ─── DEPENDENCIES ───────────────────────────────────────────
-  private supabase = inject(SUPABASE);
+  private repository = inject(CONTACT_REPOSITORY);
   private toastService = inject(ToastService);
   private authService = inject(AuthService);
 
@@ -61,18 +47,7 @@ export class ContactService {
   /** The loaded contacts by id. */
   contactsById = this.contactsMap.asReadonly();
   deletedContactIds = this.deletedIds.asReadonly();
-  sortedContacts = computed(() =>
-    [...this.contacts()].sort((a, b) => a.first_name.localeCompare(b.first_name)),
-  );
-  groupedContacts = computed(() => {
-    const groups: Record<string, Contact[]> = {};
-    this.sortedContacts().forEach((contact) => {
-      const letter = groupLetter(contact.first_name);
-      if (!groups[letter]) groups[letter] = [];
-      groups[letter].push(contact);
-    });
-    return groups;
-  });
+  groupedContacts = computed(() => groupContacts(this.contacts()));
 
   // ─── CRUD ──────────────────────────────────────────────────────
 
@@ -81,32 +56,21 @@ export class ContactService {
     const userId = this.authService.authUserId();
     await withLoading(this.isLoading, async () => {
       try {
-        const rows = await fetchAllPages(
-          (afterId) => {
-            const query = this.supabase.from('contacts').select('*');
-            return (afterId ? query.gt('id', afterId) : query).order('id').limit(PAGE_SIZE);
-          },
-          () => this.isCurrentUser(userId),
-        );
+        const contacts = await this.repository.loadAll();
         if (!this.isCurrentUser(userId)) return;
-        this.contactsMap.set(toMapById(rows));
+        this.contactsMap.set(toMapById(contacts));
       } catch (err) {
         this.reportFailure(userId, 'getAll contacts', err, 'Failed to load contacts.');
       }
     });
   }
 
-  /** Creates a contact, deriving its initials/avatar color from the provided names. */
-  async addContact(dto: CreateContactDto): Promise<Contact | null> {
+  async addContact(draft: ContactDraft): Promise<Contact | null> {
     const userId = this.authService.authUserId();
     return withLoading(this.isSaving, async () => {
       try {
-        const query = this.supabase
-          .from('contacts')
-          .insert(this.buildCreatePayload(dto))
-          .select()
-          .single();
-        return await this.persistAndNotify(userId, query, 'Contact added successfully.');
+        const saved = await this.repository.add(draft);
+        return this.showSaved(userId, saved, 'Contact added successfully.');
       } catch (err) {
         const message = saveErrorMessage(err, 'Failed to add contact.');
         this.reportFailure(userId, 'addContact', err, message);
@@ -116,7 +80,7 @@ export class ContactService {
   }
 
   /** Updates an existing contact; says so and returns `null` when it has left the list. */
-  async updateContact(id: string, dto: UpdateContactDto): Promise<Contact | null> {
+  async updateContact(id: string, draft: ContactDraft): Promise<Contact | null> {
     if (!this.contactsMap()[id]) {
       this.toastService.error(CONTACT_GONE_MESSAGE);
       return null;
@@ -124,17 +88,12 @@ export class ContactService {
     const userId = this.authService.authUserId();
     return withLoading(this.isSaving, async () => {
       try {
-        const query = this.supabase
-          .from('contacts')
-          .update(this.buildUpdatePatch(dto))
-          .eq('id', id)
-          .select()
-          .single();
-        return await this.persistAndNotify(userId, query, 'Contact updated successfully.');
+        const saved = await this.repository.update(id, draft);
+        return this.showSaved(userId, saved, 'Contact updated successfully.');
       } catch (err) {
-        // No row changed (PostgREST PGRST116 for `.single()`): someone else deleted the contact.
-        // The page offers Edit only where the update policy allows it, so it is not a refusal.
-        if ((err as { code?: unknown } | null)?.code === 'PGRST116' && this.isCurrentUser(userId)) {
+        // The page offers Edit only where the update policy allows it, so a contact that is
+        // gone was deleted by someone else, not refused.
+        if (err instanceof DataError && err.code === 'gone' && this.isCurrentUser(userId)) {
           this.removeOne(id);
           this.toastService.error(CONTACT_GONE_MESSAGE);
           return null;
@@ -155,13 +114,7 @@ export class ContactService {
     const userId = this.authService.authUserId();
     return withLoading(this.isSaving, async () => {
       try {
-        const { data, error } = await this.supabase
-          .from('contacts')
-          .delete()
-          .eq('id', contact.id)
-          .select('id');
-        if (error) throw error;
-        if (data.length === 0) throw new Error('The contact was not deleted');
+        await this.repository.delete(contact.id);
         if (!this.isCurrentUser(userId)) return false;
 
         this.removeOne(contact.id);
@@ -178,46 +131,22 @@ export class ContactService {
   // ─── PRIVATE ───────────────────────────────────────────────────
 
   /**
-   * Awaits an insert/update query, updates local state, and shows a success toast.
-   * Shared by {@link addContact} and {@link updateContact}, which only differ in
-   * how the query itself is built.
-   * @returns The saved contact, or `null` when the user has changed meanwhile.
+   * Shows a saved contact in the list, and in the header when it is the user's own.
+   * @returns The contact, or `null` when the user has changed meanwhile.
    */
-  private async persistAndNotify(
-    userId: string | null,
-    query: PromiseLike<{ data: Contact | null; error: unknown }>,
-    successMessage: string,
-  ): Promise<Contact | null> {
-    const { data, error } = await query;
-    if (error || !data) throw error ?? new Error('No data returned');
+  private showSaved(userId: string | null, contact: Contact, message: string): Contact | null {
     if (!this.isCurrentUser(userId)) return null;
-    this.setOne(data);
-    this.authService.applyOwnContact(data);
-    this.toastService.success(successMessage);
-    return data;
-  }
-
-  /** Builds the insert payload for a new contact, deriving initials and avatar color. */
-  private buildCreatePayload(dto: CreateContactDto): CreateContactDto & {
-    initials: string;
-    color: string;
-  } {
-    return {
-      ...dto,
-      initials: generateInitials(dto.first_name, dto.last_name),
-      color: generateAvatarColor(dto.first_name),
-    };
-  }
-
-  /** Builds an update patch, recalculating initials only when both name fields are provided. */
-  private buildUpdatePatch(dto: UpdateContactDto): UpdateContactDto & { initials?: string } {
-    return {
-      ...dto,
-      ...(dto.first_name &&
-        dto.last_name && {
-          initials: generateInitials(dto.first_name, dto.last_name),
-        }),
-    };
+    this.setOne(contact);
+    const { id, firstName, lastName, color, initials } = contact;
+    this.authService.applyOwnContact({
+      id,
+      first_name: firstName,
+      last_name: lastName,
+      color,
+      initials,
+    });
+    this.toastService.success(message);
+    return contact;
   }
 
   /** Whether the user who started a request is still signed in; a late answer is dropped. */

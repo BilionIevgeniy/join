@@ -50,7 +50,7 @@ describe('normalizeTask', () => {
 
 describe('taskFromSavedRow', () => {
   it('takes the assignees the user picked from the loaded contacts', () => {
-    const emil = { id: 'c1', first_name: 'Emil' } as Contact;
+    const emil = { id: 'c1', firstName: 'Emil' } as Contact;
     // The RPC returns the plain row; the joined assignees come from the picked ids.
     const task = taskFromSavedRow({ ...row }, ['c1', 'not-loaded'], { c1: emil });
 

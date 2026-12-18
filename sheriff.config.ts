@@ -37,7 +37,7 @@ export const config: SheriffConfig = {
     root: ['core:*', 'shared:*', 'shell', 'role:api', 'role:pages'],
     noTag: [],
 
-    'core:*': [sameTag, 'core:config'],
+    'core:*': [sameTag, 'core:config', 'shared:util'],
     'shared:util': [],
     'shared:ui': ['shared:util'],
     shell: ['shared:*', ...CORE_WITHOUT_SUPABASE, 'role:api'],

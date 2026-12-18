@@ -36,4 +36,4 @@ function currentContact(copy: Contact, listed: Contact | undefined): Contact {
   return isShownTheSame ? copy : listed;
 }
 
-const SHOWN_FIELDS = ['first_name', 'last_name', 'initials', 'color'] as const;
+const SHOWN_FIELDS = ['firstName', 'lastName', 'initials', 'color'] as const;

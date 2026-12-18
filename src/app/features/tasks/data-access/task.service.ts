@@ -10,6 +10,7 @@
  */
 import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
 import { SUPABASE } from '@core/supabase/supabase-client';
+import { toDataError } from '@core/supabase/to-data-error';
 import { AuthService } from '@features/auth';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { Task, TaskStatus, CreateTaskDto, UpdateTaskDto, Subtask } from '../domain/task.model';
@@ -129,7 +130,7 @@ export class TaskService {
           'Task created successfully.',
         );
       } catch (err) {
-        const message = taskSaveErrorMessage(err, 'Failed to create task.');
+        const message = taskSaveErrorMessage(toDataError(err), 'Failed to create task.');
         this.reportFailure(userId, 'addTask', err, message);
         return null;
       }
@@ -158,13 +159,13 @@ export class TaskService {
           'Task updated successfully.',
         );
       } catch (err) {
-        // The RPC says P0002 when someone else deleted the task: the board drops it too.
-        if ((err as { code?: unknown } | null)?.code === 'P0002' && this.isCurrentUser(userId)) {
+        // Someone else deleted the task: the board drops it too.
+        if (toDataError(err).code === 'gone' && this.isCurrentUser(userId)) {
           this.removeOne(id);
           this.toast.error(TASK_GONE_MESSAGE);
           return null;
         }
-        const message = taskSaveErrorMessage(err, 'Failed to update task.');
+        const message = taskSaveErrorMessage(toDataError(err), 'Failed to update task.');
         this.reportFailure(userId, 'updateTask', err, message);
         return null;
       }

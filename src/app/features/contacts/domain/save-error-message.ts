@@ -1,10 +1,8 @@
-/**
- * The message for a refused save. The database stops a demo board at its quota and names the
- * reason; every other error gets the caller's general message, never the raw one.
- */
+import { DataError } from '@shared/util/data-error';
+
+/** The message for a refused save: a full demo board says what to do, the rest is `fallback`. */
 export function saveErrorMessage(err: unknown, fallback: string): string {
-  const message = (err as { message?: unknown } | null)?.message;
-  return typeof message === 'string' && message.startsWith('The demo board is full')
+  return err instanceof DataError && err.code === 'demo-quota'
     ? 'The demo board is full. Delete a task, a file or a contact to add more.'
     : fallback;
 }

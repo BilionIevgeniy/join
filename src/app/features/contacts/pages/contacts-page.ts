@@ -1,7 +1,6 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { ContactService } from '../data-access/contact.service';
-import { Contact, ContactMode, CreateContactDto } from '../domain/contact.model';
+import { Contact, ContactMode, ContactDraft } from '../domain/contact.model';
 import { ModalService } from '@shared/ui/modal/modal.service';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { Button } from '@shared/ui/button/button';
@@ -12,7 +11,7 @@ import { canDeleteContact, canEditContact } from '../domain/contact-permissions'
 /** ContactsPage — page listing all contacts grouped alphabetically, with add/edit/delete via modal. */
 @Component({
   selector: 'app-contacts-page',
-  imports: [CommonModule, Avatar, Button],
+  imports: [Avatar, Button],
   templateUrl: './contacts-page.html',
   // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -83,15 +82,6 @@ export class ContactsPage {
     else this.openAddModal();
   }
 
-  /** Alphabet section headers present in the currently grouped contacts. */
-  getLetters(): string[] {
-    return Object.keys(this.groupedContacts()).sort();
-  }
-
-  getFullName(contact: Contact): string {
-    return contact.last_name ? `${contact.first_name} ${contact.last_name}` : contact.first_name;
-  }
-
   // ─── PRIVATE ──────────────────────────────────────────────
 
   private openModal(mode: ContactMode, contact: Contact | null): void {
@@ -100,7 +90,7 @@ export class ContactsPage {
       syncInputs: { isLoading: this.isSaving },
       actions: {
         // The dialog closes only when the request worked; after an error the input stays.
-        save: async (data: CreateContactDto) => {
+        save: async (data: ContactDraft) => {
           const saved = await this.saveContact(mode, contact, data);
           const isGone = !!contact && !this.contactService.contactsById()[contact.id];
           if (saved || isGone) modal.close();
@@ -117,7 +107,7 @@ export class ContactsPage {
   private async saveContact(
     mode: ContactMode,
     contact: Contact | null,
-    data: CreateContactDto,
+    data: ContactDraft,
   ): Promise<boolean> {
     if (this.isSaving()) return false;
     const saved =

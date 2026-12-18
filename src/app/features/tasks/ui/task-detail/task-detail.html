@@ -31,7 +31,7 @@
             @for (contact of assignedContacts(); track contact.id) {
               <div class="task-modal__contact">
                 <app-avatar size="small" [initials]="contact.initials" [color]="contact.color" />
-                <span>{{ contact.first_name }} {{ contact.last_name }}</span>
+                <span>{{ contact.firstName }} {{ contact.lastName }}</span>
               </div>
             }
           </div>

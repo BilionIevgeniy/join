@@ -124,9 +124,7 @@ export class TaskForm implements OnInit {
     const q = this.searchQuery().toLowerCase().trim();
     if (!q) return this.contacts();
     return this.contacts().filter(
-      (c) =>
-        c.first_name.toLowerCase().includes(q) ||
-        (c.last_name && c.last_name.toLowerCase().includes(q)),
+      (c) => c.firstName.toLowerCase().includes(q) || c.lastName.toLowerCase().includes(q),
     );
   });
 

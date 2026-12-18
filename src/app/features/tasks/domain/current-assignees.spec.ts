@@ -3,16 +3,16 @@ import { Contact } from '@features/contacts';
 import { Task } from './task.model';
 import { withCurrentAssignees } from './current-assignees';
 
-function contact(id: string, first_name: string): Contact {
+function contact(id: string, firstName: string): Contact {
   return {
     id,
-    first_name,
-    last_name: 'Tester',
+    firstName,
+    lastName: 'Tester',
     email: null,
     phone: null,
     color: '#FF7A00',
-    initials: first_name[0],
-    auth_user_id: null,
+    initials: firstName[0],
+    authUserId: null,
   };
 }
 
@@ -28,7 +28,7 @@ describe('withCurrentAssignees', () => {
   });
 
   it('shows a contact as the list knows it now', () => {
-    const renamed = { ...anna, first_name: 'Annabel', initials: 'AT' };
+    const renamed = { ...anna, firstName: 'Annabel', initials: 'AT' };
     const result = withCurrentAssignees(task, { a: renamed, b: ben }, new Set());
 
     expect(result.assigned_contacts).toEqual([{ contact: renamed }, { contact: ben }]);

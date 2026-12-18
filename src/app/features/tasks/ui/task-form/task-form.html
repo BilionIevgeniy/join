@@ -194,11 +194,11 @@
                       [color]="contact.color"
                       size="small"
                     />
-                    <span>{{ contact.first_name }} {{ contact.last_name }}</span>
+                    <span>{{ contact.firstName }} {{ contact.lastName }}</span>
                     <input
                       type="checkbox"
                       [checked]="isContactSelected(contact.id!)"
-                      [attr.aria-label]="contact.first_name + ' ' + contact.last_name"
+                      [attr.aria-label]="contact.firstName + ' ' + contact.lastName"
                       (click)="toggleContact(contact.id!); $event.stopPropagation()"
                     />
                   </div>

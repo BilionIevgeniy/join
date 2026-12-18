@@ -93,7 +93,7 @@ describe('TaskForm assignee list', () => {
     fixture = TestBed.createComponent(TaskForm);
     fixture.componentRef.setInput('today', '2026-12-18');
     fixture.componentRef.setInput('contacts', [
-      { id: 'c1', first_name: 'Emil', last_name: 'Erle', initials: 'EE', color: '#FF7A00' },
+      { id: 'c1', firstName: 'Emil', lastName: 'Erle', initials: 'EE', color: '#FF7A00' },
     ]);
     await fixture.whenStable();
   });

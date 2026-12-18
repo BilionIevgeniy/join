@@ -65,7 +65,7 @@ describe('TaskService when the user changes', () => {
 
   it('shows the loaded tasks to the user who loaded them', async () => {
     const load = service.getAll();
-    answer([{ id: 'of-anna' }]);
+    answer([{ id: 'of-anna', assigned_contacts: [] }]);
     await load;
 
     expect(service.tasks()).toHaveLength(1);
@@ -73,7 +73,7 @@ describe('TaskService when the user changes', () => {
 
   it('forgets the tasks on sign-out', async () => {
     const load = service.getAll();
-    answer([{ id: 'of-anna' }]);
+    answer([{ id: 'of-anna', assigned_contacts: [] }]);
     await load;
 
     authUserId.set(null);
@@ -85,7 +85,7 @@ describe('TaskService when the user changes', () => {
     const load = service.getAll();
     authUserId.set(null);
     authUserId.set('demo-visitor');
-    answer([{ id: 'of-anna' }]);
+    answer([{ id: 'of-anna', assigned_contacts: [] }]);
     await load;
 
     expect(service.tasks()).toEqual([]);
@@ -93,7 +93,7 @@ describe('TaskService when the user changes', () => {
 
   it('does not roll a failed move back into the list of the next user', async () => {
     const load = service.getAll();
-    answer([{ id: 'of-anna', status: 'todo' }]);
+    answer([{ id: 'of-anna', status: 'todo', assigned_contacts: [] }]);
     await load;
     const move = service.moveTask('of-anna', 'done');
     authUserId.set('demo-visitor');
@@ -131,7 +131,7 @@ describe('TaskService saving', () => {
     owner_id: null,
     is_demo: false,
   };
-  const emil = { id: 'c1', first_name: 'Emil', last_name: 'Erle', initials: 'EE' };
+  const emil = { id: 'c1', firstName: 'Emil', lastName: 'Erle', initials: 'EE' };
   const toast = { success: vi.fn(), error: vi.fn() };
   let finishRpc: () => void;
   let readBack: () => Promise<unknown>;
@@ -201,7 +201,10 @@ describe('TaskService quick changes', () => {
       new Promise((resolve) => set(resolve));
     const from = () => ({
       select: pagedSelect(() =>
-        Promise.resolve({ data: [{ id: 't1', status: 'todo' }], error: null }),
+        Promise.resolve({
+          data: [{ id: 't1', status: 'todo', assigned_contacts: [] }],
+          error: null,
+        }),
       ),
       update: () => ({ eq: () => ({ select: pending((a) => (answerUpdate = a)) }) }),
       delete: () => ({ eq: () => ({ select: pending((a) => (answerDelete = a)) }) }),
