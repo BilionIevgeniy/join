@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ContactsStore } from '../data-access/contacts.store';
 import { Contact, ContactMode, ContactDraft } from '../domain/contact.model';
 import { ModalService } from '@shared/ui/modal/modal.service';
@@ -14,8 +14,6 @@ import { canDeleteContact, canEditContact } from '../domain/contact-permissions'
   selector: 'app-contacts-page',
   imports: [Avatar, Button],
   templateUrl: './contacts-page.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './contacts-page.scss',
 })
 export class ContactsPage {
