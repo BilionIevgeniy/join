@@ -1,11 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { DataError } from '@shared/util/data-error';
 import { CurrentUser } from '../domain/current-user.model';
 import { AUTH_REPOSITORY } from './auth.repository';
-import { AuthService } from './auth.service';
+import { AuthStore } from './auth.store';
 
 const anna: CurrentUser = {
   id: 'c-anna',
@@ -23,7 +22,7 @@ const draft = {
   password: 'Secret-1!',
 };
 
-describe('AuthService', () => {
+describe('AuthStore', () => {
   const repository = {
     storedAccount: vi.fn(),
     signUp: vi.fn(),
@@ -33,9 +32,8 @@ describe('AuthService', () => {
     forgetSession: vi.fn(),
     findOwnContact: vi.fn(),
   };
-  const toast = { success: vi.fn(), error: vi.fn() };
-  let navigate: ReturnType<typeof vi.spyOn>;
-  let service: AuthService;
+  const toast = { error: vi.fn() };
+  let store: AuthStore;
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -43,80 +41,75 @@ describe('AuthService', () => {
     repository.findOwnContact.mockResolvedValue(anna);
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
         { provide: AUTH_REPOSITORY, useValue: repository },
         { provide: ToastService, useValue: toast },
       ],
     });
-    navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    service = TestBed.inject(AuthService);
+    store = TestBed.inject(AuthStore);
   });
 
   describe('signInAsGuest', () => {
     it('starts a demo session and loads its contact', async () => {
       repository.startDemo.mockResolvedValue(demoAccount);
 
-      expect(await service.signInAsGuest()).toBe(true);
+      expect(await store.signInAsGuest()).toBe(true);
       expect(repository.findOwnContact).toHaveBeenCalledWith('u-anon');
-      expect(service.currentUser()).toEqual(anna);
-      expect(service.isGuest()).toBe(true);
+      expect(store.currentUser()).toEqual(anna);
+      expect(store.isGuest()).toBe(true);
     });
 
     it('says in plain words when the demo rate limit is reached', async () => {
       repository.startDemo.mockRejectedValue(new DataError('rate-limited', null));
 
-      expect(await service.signInAsGuest()).toBe(false);
+      expect(await store.signInAsGuest()).toBe(false);
       expect(toast.error).toHaveBeenCalledWith(
         'Too many demo sessions from this network. Please try again later.',
       );
-      expect(service.isLoggedIn()).toBe(false);
+      expect(store.isLoggedIn()).toBe(false);
     });
 
     it('is pending while the request runs', async () => {
       let fail!: (err: unknown) => void;
       repository.startDemo.mockReturnValue(new Promise((_resolve, reject) => (fail = reject)));
 
-      const result = service.signInAsGuest();
-      expect(service.isLoading()).toBe(true);
+      const result = store.signInAsGuest();
+      expect(store.isLoading()).toBe(true);
       fail(new DataError('unknown', null));
       await result;
-      expect(service.isLoading()).toBe(false);
+      expect(store.isLoading()).toBe(false);
     });
   });
 
-  it('stays on the login page and says why when the sign-in is refused', async () => {
+  it('says why a sign-in was refused', async () => {
     repository.signIn.mockRejectedValue(new DataError('invalid-credentials', null));
 
-    expect(await service.signIn('anna@example.com', 'wrong')).toBe(false);
+    expect(await store.signIn('anna@example.com', 'wrong')).toBe(false);
     expect(toast.error).toHaveBeenCalledWith('Email or password is incorrect.');
-    expect(navigate).not.toHaveBeenCalled();
+    expect(store.currentUserId()).toBeNull();
   });
 
   describe('signUp', () => {
     it('signs the new user in', async () => {
       repository.signUp.mockResolvedValue(account);
 
-      expect(await service.signUp(draft)).toBe(true);
-      expect(service.currentUser()).toEqual(anna);
-      expect(service.isGuest()).toBe(false);
-      expect(navigate).toHaveBeenCalledWith(['summary']);
+      expect(await store.signUp(draft)).toBe('signed-in');
+      expect(store.currentUser()).toEqual(anna);
+      expect(store.isGuest()).toBe(false);
+      expect(store.currentUserId()).toBe('u-anna');
     });
 
-    it('asks to confirm the email when there is no session yet', async () => {
+    it('signs nobody in while the email address has to be confirmed', async () => {
       repository.signUp.mockResolvedValue(null);
 
-      await service.signUp(draft);
-
+      expect(await store.signUp(draft)).toBe('confirm-email');
       expect(repository.findOwnContact).not.toHaveBeenCalled();
-      expect(toast.success).toHaveBeenCalledWith(
-        'Almost done: please confirm your email address, then log in.',
-      );
+      expect(store.isLoggedIn()).toBe(false);
     });
 
     it('says that the email address already has an account', async () => {
       repository.signUp.mockRejectedValue(new DataError('email-taken', null));
 
-      expect(await service.signUp(draft)).toBe(false);
+      expect(await store.signUp(draft)).toBe('failed');
       expect(toast.error).toHaveBeenCalledWith('This email is already registered.');
     });
   });
@@ -124,19 +117,19 @@ describe('AuthService', () => {
   describe('applyOwnContact', () => {
     beforeEach(async () => {
       repository.storedAccount.mockResolvedValue(account);
-      await service.loadSession();
+      await store.loadSession();
     });
 
     it('shows the new name of the own contact in the header and the greeting', () => {
-      service.applyOwnContact({ ...anna, firstName: 'Annabel' });
+      store.applyOwnContact({ ...anna, firstName: 'Annabel' });
 
-      expect(service.currentUser()?.firstName).toBe('Annabel');
+      expect(store.currentUser()?.firstName).toBe('Annabel');
     });
 
     it('ignores the contact of someone else', () => {
-      service.applyOwnContact({ ...anna, id: 'c-ben', firstName: 'Ben' });
+      store.applyOwnContact({ ...anna, id: 'c-ben', firstName: 'Ben' });
 
-      expect(service.currentUser()).toEqual(anna);
+      expect(store.currentUser()).toEqual(anna);
     });
   });
 
@@ -145,23 +138,25 @@ describe('AuthService', () => {
       repository.storedAccount.mockResolvedValue(demoAccount);
       repository.findOwnContact.mockResolvedValue(null);
 
-      await service.loadSession();
+      await store.loadSession();
 
       expect(repository.forgetSession).toHaveBeenCalled();
       expect(toast.error).toHaveBeenCalledWith('Your session has ended. Please log in again.');
-      expect(service.isLoggedIn()).toBe(false);
-      expect(service.isGuest()).toBe(false);
+      expect(store.isLoggedIn()).toBe(false);
+      expect(store.isGuest()).toBe(false);
     });
 
     it('keeps the session when loading the contact fails', async () => {
       repository.storedAccount.mockResolvedValue(demoAccount);
       repository.findOwnContact.mockRejectedValue(new DataError('unknown', null));
 
-      await service.loadSession();
+      await store.loadSession();
 
       expect(repository.forgetSession).not.toHaveBeenCalled();
       expect(toast.error).toHaveBeenCalledWith('Could not load your data. Please try again.');
-      expect(service.isLoggedIn()).toBe(false);
+      expect(store.isLoggedIn()).toBe(false);
+      // The stores of other features load by this id: nothing may load behind the login page.
+      expect(store.currentUserId()).toBeNull();
     });
   });
 
@@ -169,23 +164,19 @@ describe('AuthService', () => {
     it('forgets a demo user too', async () => {
       repository.startDemo.mockResolvedValue(demoAccount);
       repository.signOut.mockResolvedValue('everywhere');
-      await service.signInAsGuest();
+      await store.signInAsGuest();
 
-      await service.signOut();
-
-      expect(service.authUserId()).toBeNull();
-      expect(service.currentUser()).toBeNull();
-      expect(service.isGuest()).toBe(false);
-      expect(toast.success).toHaveBeenCalledWith('You have been signed out.');
+      expect(await store.signOut()).toBe('everywhere');
+      expect(store.currentUserId()).toBeNull();
+      expect(store.currentUser()).toBeNull();
+      expect(store.isGuest()).toBe(false);
     });
 
     it('says when only this device is signed out', async () => {
       repository.signOut.mockResolvedValue('this-device');
 
-      await service.signOut();
-
-      expect(service.isLoggedIn()).toBe(false);
-      expect(toast.success).toHaveBeenCalledWith('You have been signed out on this device.');
+      expect(await store.signOut()).toBe('this-device');
+      expect(store.isLoggedIn()).toBe(false);
     });
   });
 });

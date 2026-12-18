@@ -1,6 +1,6 @@
 import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService } from '@features/auth';
+import { AuthStore } from '@features/auth';
 import { TaskService } from '@features/tasks';
 import { RoutesEnum } from '@core/navigation/route-paths';
 import { CLOCK } from '@core/time/clock';
@@ -17,7 +17,7 @@ import { SummaryDashboard } from '../ui/summary-dashboard/summary-dashboard';
 })
 export class SummaryPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
-  private authService = inject(AuthService);
+  private authStore = inject(AuthStore);
   private taskService = inject(TaskService);
   private router = inject(Router);
 
@@ -30,7 +30,7 @@ export class SummaryPage {
   })();
 
   userName = computed(() => {
-    const user = this.authService.currentUser();
+    const user = this.authStore.currentUser();
     return user ? `${user.firstName} ${user.lastName}`.trim() : '';
   });
 

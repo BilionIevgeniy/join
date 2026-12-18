@@ -1,7 +1,9 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { AuthService } from '../../data-access/auth.service';
+import { Router } from '@angular/router';
+import { RoutesEnum } from '@core/navigation/route-paths';
+import { AuthStore } from '../../data-access/auth.store';
 import {
   EMAIL_VALIDATORS,
   PASSWORD_VALIDATORS,
@@ -21,7 +23,8 @@ import { Button } from '@shared/ui/button/button';
 export class LoginPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private fb = inject(FormBuilder);
-  private authService = inject(AuthService);
+  private authStore = inject(AuthStore);
+  private router = inject(Router);
 
   // ─── STATE ────────────────────────────────────────────────
   showPassword = signal(false);
@@ -36,7 +39,7 @@ export class LoginPage {
   private formValue = toSignal(this.form.valueChanges, { initialValue: this.form.value });
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  isLoading = this.authService.isLoading;
+  isLoading = this.authStore.isLoading;
   hasPasswordInput = computed(() => !!this.formValue().password);
 
   // ─── PUBLIC API ───────────────────────────────────────────
@@ -53,16 +56,22 @@ export class LoginPage {
     this.showPassword.update((v) => !v);
   }
 
-  onLogin(): void {
+  async onLogin(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
     const { email, password } = this.form.value;
-    this.authService.signIn(email!, password!);
+    if (await this.authStore.signIn(email!, password!)) this.openSummary();
   }
 
-  onGuestLogin(): void {
-    void this.authService.signInAsGuest();
+  async onGuestLogin(): Promise<void> {
+    if (await this.authStore.signInAsGuest()) this.openSummary();
+  }
+
+  // ─── PRIVATE ──────────────────────────────────────────────
+
+  private openSummary(): void {
+    void this.router.navigate(['/', RoutesEnum.SUMMARY]);
   }
 }

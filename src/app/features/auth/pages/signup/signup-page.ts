@@ -7,14 +7,16 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { AuthService } from '../../data-access/auth.service';
+import { Router, RouterLink } from '@angular/router';
+import { RoutesEnum } from '@core/navigation/route-paths';
+import { AuthStore } from '../../data-access/auth.store';
 import {
   EMAIL_VALIDATORS,
   NAME_VALIDATORS,
   PASSWORD_VALIDATORS,
   isFieldInvalid,
 } from '@shared/util/form-validators';
+import { ToastService } from '@shared/ui/toast/toast.service';
 import { Button } from '@shared/ui/button/button';
 import { CheckboxButton } from '@shared/ui/checkbox-button/checkbox-button';
 import { BackButton } from '@shared/ui/back-button/back-button';
@@ -42,7 +44,9 @@ function passwordsMatchValidator(control: AbstractControl): ValidationErrors | n
 export class SignupPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private fb = inject(FormBuilder);
-  private authService = inject(AuthService);
+  private authStore = inject(AuthStore);
+  private router = inject(Router);
+  private toast = inject(ToastService);
 
   // ─── STATE ────────────────────────────────────────────────
   showPassword = signal(false);
@@ -66,7 +70,7 @@ export class SignupPage {
   private formValue = toSignal(this.form.valueChanges, { initialValue: this.form.value });
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  isLoading = this.authService.isLoading;
+  isLoading = this.authStore.isLoading;
   hasPasswordInput = computed(() => !!this.formValue().password);
   hasConfirmPasswordInput = computed(() => !!this.formValue().confirmPassword);
 
@@ -99,18 +103,25 @@ export class SignupPage {
     this.acceptedPolicy.update((v) => !v);
   }
 
-  onSubmit(): void {
+  async onSubmit(): Promise<void> {
     this.policyTouched.set(true);
     if (this.form.invalid || !this.acceptedPolicy()) {
       this.form.markAllAsTouched();
       return;
     }
     const { firstName, lastName, email, password } = this.form.value;
-    this.authService.signUp({
+    const outcome = await this.authStore.signUp({
       firstName: firstName!,
       lastName: lastName!,
       email: email!,
       password: password!,
     });
+    if (outcome === 'signed-in') {
+      await this.router.navigate(['/', RoutesEnum.SUMMARY]);
+      this.toast.success('You signed up successfully!');
+    } else if (outcome === 'confirm-email') {
+      await this.router.navigate(['/', RoutesEnum.LOGIN]);
+      this.toast.success('Almost done: please confirm your email address, then log in.');
+    }
   }
 }

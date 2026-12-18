@@ -7,9 +7,11 @@ import {
   signal,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { RoutesEnum } from '@core/navigation/route-paths';
+import { ToastService } from '@shared/ui/toast/toast.service';
 import { Avatar } from '@shared/ui/avatar/avatar';
-import { AuthService } from '@features/auth';
+import { AuthStore } from '@features/auth';
 
 /** Header — top bar with the user avatar and its account/logout dropdown menu. */
 @Component({
@@ -22,16 +24,18 @@ import { AuthService } from '@features/auth';
 })
 export class Header {
   // ─── DEPENDENCIES ───────────────────────────────────────────
-  private authService = inject(AuthService);
+  private authStore = inject(AuthStore);
+  private router = inject(Router);
+  private toast = inject(ToastService);
 
   // ─── STATE ────────────────────────────────────────────────
   isDropdownOpen = signal(false);
   isDropdownClosing = signal(false);
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  isLoggedIn = this.authService.isLoggedIn;
-  userInitials = computed(() => this.authService.currentUser()?.initials ?? '');
-  userColor = computed(() => this.authService.currentUser()?.color ?? '');
+  isLoggedIn = this.authStore.isLoggedIn;
+  userInitials = computed(() => this.authStore.currentUser()?.initials ?? '');
+  userColor = computed(() => this.authStore.currentUser()?.color ?? '');
 
   private elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -64,6 +68,13 @@ export class Header {
   }
 
   async logout(): Promise<void> {
-    await this.authService.signOut();
+    const outcome = await this.authStore.signOut();
+    if (outcome === 'failed') return;
+    await this.router.navigate(['/', RoutesEnum.LOGIN]);
+    this.toast.success(
+      outcome === 'everywhere'
+        ? 'You have been signed out.'
+        : 'You have been signed out on this device.',
+    );
   }
 }

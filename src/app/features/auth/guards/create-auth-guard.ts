@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { AuthService } from '../data-access/auth.service';
+import { AuthStore } from '../data-access/auth.store';
 import { RoutesEnum } from '@core/navigation/route-paths';
 
 /**
@@ -9,12 +9,12 @@ import { RoutesEnum } from '@core/navigation/route-paths';
  * {@link guestGuard}, which only differ in the condition and redirect target.
  */
 export function createAuthGuard(
-  condition: (authService: AuthService) => boolean,
+  condition: (authStore: AuthStore) => boolean,
   redirectTo: RoutesEnum,
 ): CanActivateFn {
   return () => {
-    const authService = inject(AuthService);
+    const authStore = inject(AuthStore);
     const router = inject(Router);
-    return condition(authService) ? true : router.createUrlTree([redirectTo]);
+    return condition(authStore) ? true : router.createUrlTree([redirectTo]);
   };
 }

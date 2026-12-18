@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
-import { AuthService } from '@features/auth';
+import { AuthStore } from '@features/auth';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { DataError } from '@shared/util/data-error';
 import { Contact, ContactDraft } from '../domain/contact.model';
@@ -18,7 +18,7 @@ export class ContactService {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private repository = inject(CONTACT_REPOSITORY);
   private toastService = inject(ToastService);
-  private authService = inject(AuthService);
+  private authStore = inject(AuthStore);
 
   // ─── STATE ────────────────────────────────────────────────
   /**
@@ -26,7 +26,7 @@ export class ContactService {
    * session in the same tab never shows the previous user's contacts (architecture rule 3a).
    */
   private contactsMap = linkedSignal<string | null, Record<string, Contact>>({
-    source: this.authService.authUserId,
+    source: this.authStore.currentUserId,
     computation: () => ({}),
   });
   /**
@@ -34,7 +34,7 @@ export class ContactService {
    * assignees; with this they drop a deleted one at once, without reloading the board.
    */
   private deletedIds = linkedSignal<string | null, ReadonlySet<string>>({
-    source: this.authService.authUserId,
+    source: this.authStore.currentUserId,
     computation: () => new Set(),
   });
   /** True while the contacts load; MainLayout shows its loader instead of the page. */
@@ -53,7 +53,7 @@ export class ContactService {
 
   /** Loads all contacts from Supabase into local state. */
   async getAll(): Promise<void> {
-    const userId = this.authService.authUserId();
+    const userId = this.authStore.currentUserId();
     await withLoading(this.isLoading, async () => {
       try {
         const contacts = await this.repository.loadAll();
@@ -66,7 +66,7 @@ export class ContactService {
   }
 
   async addContact(draft: ContactDraft): Promise<Contact | null> {
-    const userId = this.authService.authUserId();
+    const userId = this.authStore.currentUserId();
     return withLoading(this.isSaving, async () => {
       try {
         const saved = await this.repository.add(draft);
@@ -85,7 +85,7 @@ export class ContactService {
       this.toastService.error(CONTACT_GONE_MESSAGE);
       return null;
     }
-    const userId = this.authService.authUserId();
+    const userId = this.authStore.currentUserId();
     return withLoading(this.isSaving, async () => {
       try {
         const saved = await this.repository.update(id, draft);
@@ -111,7 +111,7 @@ export class ContactService {
    * @returns Whether the delete succeeded — errors are already reported via {@link ToastService}.
    */
   async deleteContact(contact: Contact): Promise<boolean> {
-    const userId = this.authService.authUserId();
+    const userId = this.authStore.currentUserId();
     return withLoading(this.isSaving, async () => {
       try {
         await this.repository.delete(contact.id);
@@ -136,13 +136,13 @@ export class ContactService {
   private showSaved(userId: string | null, contact: Contact): Contact | null {
     if (!this.isCurrentUser(userId)) return null;
     this.setOne(contact);
-    this.authService.applyOwnContact(contact);
+    this.authStore.applyOwnContact(contact);
     return contact;
   }
 
   /** Whether the user who started a request is still signed in; a late answer is dropped. */
   private isCurrentUser(userId: string | null): boolean {
-    return this.authService.authUserId() === userId;
+    return this.authStore.currentUserId() === userId;
   }
 
   /** Reports a failed request to the user who started it, and to nobody else. */

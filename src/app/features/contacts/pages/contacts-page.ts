@@ -6,7 +6,7 @@ import { ToastService } from '@shared/ui/toast/toast.service';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { Button } from '@shared/ui/button/button';
 import { ContactModal } from '../ui/contact-modal/contact-modal';
-import { AuthService } from '@features/auth';
+import { AuthStore } from '@features/auth';
 import { canDeleteContact, canEditContact } from '../domain/contact-permissions';
 
 /** ContactsPage — page listing all contacts grouped alphabetically, with add/edit/delete via modal. */
@@ -23,7 +23,7 @@ export class ContactsPage {
   private contactService = inject(ContactService);
   private modalService = inject(ModalService);
   private toast = inject(ToastService);
-  private authService = inject(AuthService);
+  private authStore = inject(AuthStore);
 
   // ─── STATE ────────────────────────────────────────────────
   /** The id, not a copy: the detail shows the contact as it is after an edit or a delete. */
@@ -40,8 +40,7 @@ export class ContactsPage {
   canEditSelected = computed(() => {
     const contact = this.selectedContact();
     return (
-      !!contact &&
-      canEditContact(contact, this.authService.authUserId(), this.authService.isGuest())
+      !!contact && canEditContact(contact, this.authStore.currentUserId(), this.authStore.isGuest())
     );
   });
   canDeleteSelected = computed(() => {

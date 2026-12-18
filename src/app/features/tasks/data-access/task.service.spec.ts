@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthService } from '@features/auth';
+import { AuthStore } from '@features/auth';
 import { ContactService } from '@features/contacts';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { DataError } from '@shared/util/data-error';
@@ -30,7 +30,7 @@ function answeredByHand<T>() {
 }
 
 describe('TaskService', () => {
-  const authUserId = signal<string | null>(null);
+  const currentUserId = signal<string | null>(null);
   const contactsById = signal({ c1: { id: 'c1' } });
   const toast = { error: vi.fn() };
   let load: ReturnType<typeof answeredByHand<Task[]>>;
@@ -44,7 +44,7 @@ describe('TaskService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    authUserId.set('anna');
+    currentUserId.set('anna');
     load = answeredByHand();
     add = answeredByHand();
     move = answeredByHand();
@@ -65,7 +65,7 @@ describe('TaskService', () => {
           },
         },
         { provide: ToastService, useValue: toast },
-        { provide: AuthService, useValue: { authUserId } },
+        { provide: AuthStore, useValue: { currentUserId } },
         {
           provide: ContactService,
           useValue: { contactsById, deletedContactIds: signal(new Set()) },
@@ -92,15 +92,15 @@ describe('TaskService', () => {
     it('forgets the tasks on sign-out', async () => {
       await loadTask();
 
-      authUserId.set(null);
+      currentUserId.set(null);
 
       expect(service.tasks()).toEqual([]);
     });
 
     it('drops an answer that arrives after the next user has signed in', async () => {
       const loading = service.getAll();
-      authUserId.set(null);
-      authUserId.set('demo-visitor');
+      currentUserId.set(null);
+      currentUserId.set('demo-visitor');
       load.requests[0].resolve([task]);
       await loading;
 
@@ -110,7 +110,7 @@ describe('TaskService', () => {
     it('does not roll a failed move back into the list of the next user', async () => {
       await loadTask();
       const moving = service.moveTask('t1', 'done');
-      authUserId.set('demo-visitor');
+      currentUserId.set('demo-visitor');
       move.requests[0].reject(offline);
       await moving;
 
@@ -120,7 +120,7 @@ describe('TaskService', () => {
 
     it('says nothing to the next user when a save finishes late', async () => {
       const saving = service.addTask(draft);
-      authUserId.set('demo-visitor');
+      currentUserId.set('demo-visitor');
       add.requests[0].resolve(task);
 
       expect(await saving).toBeNull();

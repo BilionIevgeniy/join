@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLOCK } from '@core/time/clock';
-import { AuthService, GREETING_INTRO_SESSION_KEY } from '@features/auth';
+import { AuthStore, GREETING_INTRO_SESSION_KEY } from '@features/auth';
 import { TaskService } from '@features/tasks';
 import { SummaryPage } from './summary-page';
 
@@ -16,7 +16,7 @@ describe('SummaryPage', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: CLOCK, useValue: () => new Date(2026, 11, 18, hour) },
-        { provide: AuthService, useValue: { currentUser: signal(null) } },
+        { provide: AuthStore, useValue: { currentUser: signal(null) } },
         {
           provide: TaskService,
           useValue: {

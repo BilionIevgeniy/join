@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
 import { DataError } from '@shared/util/data-error';
-import { AuthService } from '@features/auth';
+import { AuthStore } from '@features/auth';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { Subtask, Task, TaskDraft, TaskStatus } from '../domain/task.model';
 import { TASK_REPOSITORY } from './task.repository';
@@ -26,7 +26,7 @@ export class TaskService {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private repository = inject(TASK_REPOSITORY);
   private toast = inject(ToastService);
-  private authService = inject(AuthService);
+  private authStore = inject(AuthStore);
   private contactService = inject(ContactService);
   private today = injectToday();
 
@@ -36,7 +36,7 @@ export class TaskService {
    * session in the same tab never shows the previous user's tasks (architecture rule 3a).
    */
   private tasksMap = linkedSignal<string | null, Record<string, Task>>({
-    source: this.authService.authUserId,
+    source: this.authStore.currentUserId,
     computation: () => ({}),
   });
   /** True while the board loads; MainLayout shows its loader instead of the page. */
@@ -76,7 +76,7 @@ export class TaskService {
 
   /** Loads all tasks (with joined assigned contacts) from Supabase into local state. */
   async getAll(): Promise<void> {
-    const userId = this.authService.authUserId();
+    const userId = this.authStore.currentUserId();
     await withLoading(this.isLoading, async () => {
       try {
         const tasks = await this.repository.loadAll();
@@ -89,7 +89,7 @@ export class TaskService {
   }
 
   async addTask(draft: TaskDraft): Promise<Task | null> {
-    const userId = this.authService.authUserId();
+    const userId = this.authStore.currentUserId();
     return withLoading(this.isSaving, async () => {
       try {
         const task = await this.repository.add(draft, this.contactService.contactsById());
@@ -108,7 +108,7 @@ export class TaskService {
       this.toast.error(TASK_GONE_MESSAGE);
       return null;
     }
-    const userId = this.authService.authUserId();
+    const userId = this.authStore.currentUserId();
     return withLoading(this.isSaving, async () => {
       try {
         const task = await this.repository.update(id, draft, this.contactService.contactsById());
@@ -160,7 +160,7 @@ export class TaskService {
    * is done.
    */
   async deleteTask(id: string): Promise<boolean> {
-    const userId = this.authService.authUserId();
+    const userId = this.authStore.currentUserId();
     return withLoading(this.isSaving, async () => {
       try {
         await this.repository.delete(id);
@@ -203,7 +203,7 @@ export class TaskService {
     if (!existing) return 'gone';
     const key = `${id}:${field}`;
     const seq = this.pendingWrites.start(key, existing[field]);
-    const userId = this.authService.authUserId();
+    const userId = this.authStore.currentUserId();
     this.setOne({ ...existing, [field]: value });
     try {
       await persist();
@@ -244,7 +244,7 @@ export class TaskService {
 
   /** Whether the user who started a request is still signed in; a late answer is dropped. */
   private isCurrentUser(userId: string | null): boolean {
-    return this.authService.authUserId() === userId;
+    return this.authStore.currentUserId() === userId;
   }
 
   /** Reports a failed request to the user who started it, and to nobody else. */

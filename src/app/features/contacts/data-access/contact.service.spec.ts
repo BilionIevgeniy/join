@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthService } from '@features/auth';
+import { AuthStore } from '@features/auth';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { DataError } from '@shared/util/data-error';
 import { Contact, ContactDraft } from '../domain/contact.model';
@@ -17,7 +17,7 @@ const draft: ContactDraft = {
 };
 
 describe('ContactService', () => {
-  const authUserId = signal<string | null>(null);
+  const currentUserId = signal<string | null>(null);
   const applyOwnContact = vi.fn();
   const toast = { error: vi.fn() };
   const repository = { loadAll: vi.fn(), add: vi.fn(), update: vi.fn() };
@@ -26,13 +26,13 @@ describe('ContactService', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    authUserId.set('anna');
+    currentUserId.set('anna');
     repository.loadAll.mockResolvedValue([anna]);
     TestBed.configureTestingModule({
       providers: [
         { provide: CONTACT_REPOSITORY, useValue: repository },
         { provide: ToastService, useValue: toast },
-        { provide: AuthService, useValue: { authUserId, applyOwnContact } },
+        { provide: AuthStore, useValue: { currentUserId, applyOwnContact } },
       ],
     });
     service = TestBed.inject(ContactService);
@@ -49,15 +49,15 @@ describe('ContactService', () => {
     it('forgets the contacts on sign-out', async () => {
       await service.getAll();
 
-      authUserId.set(null);
+      currentUserId.set(null);
 
       expect(service.contacts()).toEqual([]);
     });
 
     it('drops an answer that arrives after the next user has signed in', async () => {
       const load = service.getAll();
-      authUserId.set(null);
-      authUserId.set('demo-visitor');
+      currentUserId.set(null);
+      currentUserId.set('demo-visitor');
       await load;
 
       expect(service.contacts()).toEqual([]);
@@ -69,7 +69,7 @@ describe('ContactService', () => {
     ])('keeps a contact that is %s late away from the next user', async (_case, answer) => {
       repository.add.mockImplementation(answer);
       const save = service.addContact(draft);
-      authUserId.set('demo-visitor');
+      currentUserId.set('demo-visitor');
 
       expect(await save).toBeNull();
       expect(service.contacts()).toEqual([]);
