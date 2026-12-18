@@ -1,4 +1,4 @@
-import { Component, OnInit, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, input, output, signal } from '@angular/core';
 import { GREETING_INTRO_SESSION_KEY } from '@features/auth';
 import { SummaryTile } from '../summary-tile/summary-tile';
 import { SummaryDeadlineTile } from '../summary-deadline-tile/summary-deadline-tile';
@@ -14,8 +14,6 @@ export const GREETING_INTRO_TRANSITION_MS = 400;
   selector: 'app-summary-dashboard',
   imports: [SummaryTile, SummaryDeadlineTile],
   templateUrl: './summary-dashboard.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './summary-dashboard.scss',
 })
 export class SummaryDashboard implements OnInit {

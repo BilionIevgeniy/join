@@ -1,4 +1,4 @@
-import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthStore } from '@features/auth';
 import { TasksStore } from '@features/tasks';
@@ -11,8 +11,6 @@ import { SummaryDashboard } from '../ui/summary-dashboard/summary-dashboard';
   selector: 'app-summary-page',
   imports: [SummaryDashboard],
   templateUrl: './summary-page.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './summary-page.scss',
 })
 export class SummaryPage {

@@ -1,4 +1,4 @@
-import { Component, input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 /** Avatar — renders initials on a colored badge, or a default person icon when there are none. */
 @Component({
@@ -27,8 +27,6 @@ import { Component, input, ChangeDetectionStrategy } from '@angular/core';
       </div>
     }
   `,
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './avatar.scss',
 })
 export class Avatar {
