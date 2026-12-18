@@ -1,11 +1,4 @@
-import {
-  Component,
-  computed,
-  inject,
-  signal,
-  DestroyRef,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { TaskDraft, STATUS_LABELS, Subtask, Task, TasksStore, TaskStatus } from '@features/tasks';
 import { ContactsStore } from '@features/contacts';
@@ -27,8 +20,6 @@ import { BoardColumnConfig } from '../domain/board-column.model';
   selector: 'app-board-page',
   imports: [Button, SearchInput, BoardColumns],
   templateUrl: './board-page.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './board-page.scss',
 })
 export class BoardPage {
