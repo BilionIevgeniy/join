@@ -1,11 +1,4 @@
-import {
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  OnInit,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { Component, DestroyRef, computed, inject, OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Header } from './header/header';
 import { Sidebar } from './sidebar/sidebar';
@@ -21,8 +14,6 @@ import { TasksStore } from '@features/tasks';
   selector: 'app-main-layout',
   imports: [RouterOutlet, Sidebar, Header, Loader, Modal],
   templateUrl: './main-layout.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './main-layout.scss',
 })
 export class MainLayout implements OnInit {
