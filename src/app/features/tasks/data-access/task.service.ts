@@ -19,7 +19,7 @@ import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { withLoading } from '@shared/util/with-loading';
 import { toMapById } from '@shared/util/to-map-by-id';
 import { fetchAllPages, PAGE_SIZE } from '@shared/util/fetch-all-pages';
-import { localDate } from '@shared/util/local-date';
+import { injectToday } from '@core/time/inject-today';
 import { ContactService } from '@features/contacts';
 import { withCurrentAssignees } from '../domain/current-assignees';
 import { byCreation } from '../domain/task-order';
@@ -46,6 +46,7 @@ export class TaskService {
   private toast = inject(ToastService);
   private authService = inject(AuthService);
   private contactService = inject(ContactService);
+  private today = injectToday();
 
   // ─── STATE ────────────────────────────────────────────────
   /**
@@ -87,7 +88,7 @@ export class TaskService {
   doneCount = computed(() => this.doneTasks().length);
 
   /** Nearest due date of an open task, from today on (for the Summary page). */
-  upcomingDeadline = computed(() => nextOpenDeadline(this.tasks(), localDate(new Date())));
+  upcomingDeadline = computed(() => nextOpenDeadline(this.tasks(), this.today()));
 
   // ─── CRUD ──────────────────────────────────────────────────────
 

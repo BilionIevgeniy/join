@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { AuthService } from '@features/auth';
 import { TaskService } from '@features/tasks';
 import { RoutesEnum } from '@core/navigation/route-paths';
+import { CLOCK } from '@core/time/clock';
 import { SummaryDashboard } from '../ui/summary-dashboard/summary-dashboard';
 
 /** SummaryPage — page-level container wiring auth/task data into the presentational summary view. */
@@ -22,7 +23,7 @@ export class SummaryPage {
 
   // ─── COMPUTED ─────────────────────────────────────────────
   // Computed once per page load, based on the time the user opened Summary
-  greeting = ((hour = new Date().getHours()) => {
+  greeting = ((hour = inject(CLOCK)().getHours()) => {
     if (hour >= 5 && hour < 12) return 'Good morning';
     if (hour >= 12 && hour < 19) return 'Good afternoon';
     return 'Good night';
@@ -40,15 +41,7 @@ export class SummaryPage {
   inProgressCount = this.taskService.inProgressCount;
   awaitingCount = this.taskService.awaitingCount;
 
-  deadlineLabel = computed(() => {
-    const dueDate = this.taskService.upcomingDeadline();
-    if (!dueDate) return null;
-    return new Date(dueDate).toLocaleDateString('en-US', {
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  });
+  deadline = this.taskService.upcomingDeadline;
 
   // ─── PUBLIC API ───────────────────────────────────────────
 

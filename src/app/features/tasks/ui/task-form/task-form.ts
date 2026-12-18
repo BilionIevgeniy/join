@@ -33,7 +33,6 @@ import { Avatar } from '@shared/ui/avatar/avatar';
 import { TaskFilePicker } from '../task-file-picker/task-file-picker';
 import { isFieldInvalid } from '@shared/util/form-validators';
 import { countRemaining, takeVisible } from '@shared/util/visible-items';
-import { localDate } from '@shared/util/local-date';
 
 /** The database refuses more (`tasks_subtasks_valid`). */
 const MAX_SUBTASKS = 50;
@@ -65,6 +64,8 @@ export class TaskForm implements OnInit {
   task = input<Task | null>(null);
   /** Full contact list, used to populate the "assigned to" dropdown. */
   contacts = input.required<Contact[]>();
+  /** The local date as `YYYY-MM-DD`; a new due date must not be before it. */
+  today = input.required<string>();
   /** Disables the save button / shows a spinner while a save request is in flight. */
   isLoading = input<boolean>(false);
   /** True when rendered inside the app-wide modal, as opposed to the standalone page. */
@@ -79,7 +80,6 @@ export class TaskForm implements OnInit {
   cancelled = output<void>();
 
   // ─── STATE ────────────────────────────────────────────────
-  today = localDate(new Date());
   subtasks = signal<Subtask[]>([]);
   files = signal<TaskFile[]>([]);
   subtaskInput = signal('');
@@ -351,7 +351,7 @@ export class TaskForm implements OnInit {
     return (control: AbstractControl) => {
       if (!control.value) return null;
       if (this.originalDueDate && control.value === this.originalDueDate) return null;
-      return control.value < this.today ? { minDate: true } : null;
+      return control.value < this.today() ? { minDate: true } : null;
     };
   }
 

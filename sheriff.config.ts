@@ -21,7 +21,7 @@ function componentsOf(feature: string): RuleMatcherFn {
   return ({ to, toTags }) => toTags.includes('role:ui') && to === `feature:${feature}`;
 }
 
-const CORE_WITHOUT_SUPABASE = ['core:config', 'core:navigation'];
+const CORE_WITHOUT_SUPABASE = ['core:config', 'core:navigation', 'core:time'];
 
 export const config: SheriffConfig = {
   enableBarrelLess: true,

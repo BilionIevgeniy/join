@@ -18,6 +18,7 @@ import {
 import { ContactService } from '@features/contacts';
 import { ModalService } from '@shared/ui/modal/modal.service';
 import { RoutesEnum } from '@core/navigation/route-paths';
+import { injectToday } from '@core/time/inject-today';
 import { Button } from '@shared/ui/button/button';
 import { SearchInput } from '@shared/ui/search-input/search-input';
 import { BoardColumns } from '../ui/board-columns/board-columns';
@@ -43,6 +44,7 @@ export class BoardPage {
   private modalService = inject(ModalService);
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
+  private today = injectToday();
 
   // ─── STATE ────────────────────────────────────────────────
   searchQuery = signal('');
@@ -139,9 +141,10 @@ export class BoardPage {
       inputs: {
         ...(task ? { task, isEdit: true } : { initialStatus: status }),
         contacts: this.contactService.contacts(),
+        today: this.today(),
         isModal: true,
       },
-      syncInputs: { isLoading: this.taskService.isSaving },
+      syncInputs: { isLoading: this.taskService.isSaving, today: this.today },
       actions: {
         // The dialog closes only when the save worked; after an error the input stays to retry.
         save: async (dto: CreateTaskDto) => {

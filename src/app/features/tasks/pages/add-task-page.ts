@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { RoutesEnum } from '@core/navigation/route-paths';
+import { injectToday } from '@core/time/inject-today';
 import { TaskService } from '../data-access/task.service';
 import { ContactService } from '@features/contacts';
 import { ALL_TASK_STATUSES, CreateTaskDto, TaskStatus } from '../domain/task.model';
@@ -27,6 +28,7 @@ export class AddTaskPage {
 
   // ─── COMPUTED ─────────────────────────────────────────────
   isSaving = this.taskService.isSaving;
+  today = injectToday();
   contacts = this.contactService.contacts;
 
   initialStatus = toSignal(

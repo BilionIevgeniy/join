@@ -60,7 +60,7 @@
             [class.add-task__input--error]="isFieldInvalid('due_date')"
             formControlName="due_date"
             type="date"
-            min="{{ today }}"
+            min="{{ today() }}"
             placeholder="dd/mm/yyyy"
             (click)="dueDateInput.showPicker()"
           />

@@ -85,7 +85,7 @@ export class TaskFilePicker {
       return;
     }
     try {
-      const taskFile = await buildTaskFile(file);
+      const taskFile = await buildTaskFile(file, new Date());
       if (this.files().length >= MAX_FILES_PER_TASK) {
         this.toast.error(`${file.name}: a task can have at most ${MAX_FILES_PER_TASK} files.`);
         return;

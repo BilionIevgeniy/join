@@ -26,7 +26,8 @@ export class SummaryDashboard implements OnInit {
   todoCount = input<number>(0);
   doneCount = input<number>(0);
   urgentCount = input<number>(0);
-  deadlineLabel = input<string | null>(null);
+  /** A date as `YYYY-MM-DD`. */
+  deadline = input<string | null>(null);
   boardCount = input<number>(0);
   inProgressCount = input<number>(0);
   awaitingCount = input<number>(0);
