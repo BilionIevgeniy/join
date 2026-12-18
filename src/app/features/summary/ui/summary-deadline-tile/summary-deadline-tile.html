@@ -13,7 +13,7 @@
 
   <div class="deadline-tile__deadline">
     @if (deadline(); as date) {
-      <span class="deadline-tile__date">{{ date | date: 'longDate' }}</span>
+      <span class="deadline-tile__date">{{ date | longDate }}</span>
       <span class="deadline-tile__date-label">Upcoming Deadline</span>
     } @else {
       <span class="deadline-tile__no-deadline">No upcoming deadline</span>

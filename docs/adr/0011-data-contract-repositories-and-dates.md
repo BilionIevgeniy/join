@@ -20,7 +20,7 @@ Option 2.
 - **Contract**: the generated `Row`, `Insert` and `Update` types of `database.types.ts`. The models are camelCase types in `domain/`. Pure, tested mappers next to the repository translate between them; snake_case and `Json` never leave `data-access/`.
 - **Repository**: a plain class that takes the Supabase client in its constructor, with an `InjectionToken` that creates it with the app's client. The integration tests create it with their own client, without Angular's injector, and a store test provides a fake for the token. An `@Injectable` class with `inject()` would be the more common form, but then every test needs an injection context.
 - **Errors**: a repository throws a `DataError` with a code from a closed list. The type is in `shared/util`, because `domain/` and the pages read it and may not import `core/supabase`. `toDataError()` in `core/supabase` is the only code that knows how Supabase reports an error, including the quota of the demo board, which only its message names.
-- **Dates**: a due date is a `YYYY-MM-DD` string without a time zone, compared as text. "Now" comes from the `CLOCK` token in `core/time`, and `injectToday()` gives the local date as a signal that moves on to the next day while the tab stays open. `DatePipe` reads a date-only string as a local date, so templates pass the string directly.
+- **Dates**: a due date is a `YYYY-MM-DD` string without a time zone, compared as text. "Now" comes from the `CLOCK` token in `core/time`, and `injectToday()` gives the local date as a signal that moves on to the next day while the tab stays open. Templates show it through `LongDatePipe`, a few lines around `Intl`: Angular's `DatePipe` would add 12 kB to the initial bundle.
 
 ## Consequences
 
