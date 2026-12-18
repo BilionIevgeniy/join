@@ -14,6 +14,7 @@ export type WriteOutcome = 'ok' | 'gone' | 'failed';
 /** What the feature needs from the store it is added to. */
 interface TaskHost extends WritableStateSource<EntityState<Task>> {
   entityMap: Signal<EntityMap<Task>>;
+  _pendingWrites: PendingWrites;
   _repository: TaskRepository;
   _toast: ToastService;
   _writeAsUser: <T>(write: UserWrite<T>) => Promise<T | null>;
@@ -35,11 +36,10 @@ interface QuickChange<Field extends 'status' | 'subtasks'> {
  * ({@link PendingWrites}): a later move or toggle that worked stays.
  */
 export function withQuickWrites(store: TaskHost) {
-  const pendingWrites = new PendingWrites();
   return signalStoreFeature(
     withMethods(() => ({
       move: (id: string, status: TaskStatus): Promise<WriteOutcome> =>
-        applyChange(store, pendingWrites, {
+        applyChange(store, {
           id,
           field: 'status',
           value: status,
@@ -47,7 +47,7 @@ export function withQuickWrites(store: TaskHost) {
           errorMessage: 'Failed to move task.',
         }),
       updateSubtasks: (id: string, subtasks: Subtask[]): Promise<WriteOutcome> =>
-        applyChange(store, pendingWrites, {
+        applyChange(store, {
           id,
           field: 'subtasks',
           value: subtasks,
@@ -56,6 +56,19 @@ export function withQuickWrites(store: TaskHost) {
         }),
     })),
   );
+}
+
+/** A loaded task with the quick changes that the load can have missed. */
+export function withPendingWrites(task: Task, writes: PendingWrites, loadStart: number): Task {
+  const status = writes.afterLoad(writeKey(task.id, 'status'), task.status, loadStart);
+  const subtasks = writes.afterLoad(writeKey(task.id, 'subtasks'), task.subtasks, loadStart);
+  return status === task.status && subtasks === task.subtasks
+    ? task
+    : { ...task, status, subtasks };
+}
+
+function writeKey(id: string, field: 'status' | 'subtasks'): string {
+  return `${id}:${field}`;
 }
 
 export function isGone(err: unknown): boolean {
@@ -78,13 +91,12 @@ export function dropGone(
 
 async function applyChange<Field extends 'status' | 'subtasks'>(
   store: TaskHost,
-  pendingWrites: PendingWrites,
   { id, field, value, send, errorMessage }: QuickChange<Field>,
 ): Promise<WriteOutcome> {
   const task = store.entityMap()[id];
   if (!task) return 'gone';
-  const key = `${id}:${field}`;
-  const seq = pendingWrites.start(key, task[field]);
+  const key = writeKey(id, field);
+  const seq = store._pendingWrites.start(key, task[field], value);
   show(store, id, field, value);
 
   let outcome: WriteOutcome = 'ok';
@@ -97,9 +109,9 @@ async function applyChange<Field extends 'status' | 'subtasks'>(
     write: async () => {
       try {
         await send();
-        settled = pendingWrites.settle(key, seq, { value });
+        settled = store._pendingWrites.settle(key, seq, { value });
       } catch (err) {
-        settled = pendingWrites.settle(key, seq, null);
+        settled = store._pendingWrites.settle(key, seq, null);
         outcome = isGone(err) ? 'gone' : 'failed';
         throw err;
       }

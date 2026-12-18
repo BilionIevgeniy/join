@@ -1,32 +1,45 @@
 interface Entry {
-  /** The value the server holds: the one before the first write, or the latest that saved. */
+  /** What the screen shows while writes are pending: the value of the latest one. */
+  shown: unknown;
+  /** The value the server holds: the latest that saved, or else the one before the writes. */
   confirmed: unknown;
   confirmedSeq: number;
+  /** When `confirmed` was saved, on the clock of {@link PendingWrites}; 0 for never. */
+  savedAt: number;
   lastSeq: number;
   pending: number;
 }
 
 /**
- * Quick writes (move, subtask toggle) that are on their way, per task and field. A failed write
- * cannot roll its field back on its own: a later write may still be pending, or may already
- * have saved. So the field is settled once, when the last write for it has answered: it then
- * shows the value of the latest write that saved, or the value before the first one if none did.
+ * Quick writes (move, subtask toggle) that are on their way, per task and field.
+ * - A failed write cannot roll its field back on its own: a later write may still be pending, or
+ *   may already have saved. So the field is settled once, when the last write for it has
+ *   answered: it then shows the latest write that saved, or the value before the first one.
+ * - A load cannot replace the field either: its rows may have been read before the write was
+ *   saved. So a write that is pending, or was saved after the load started, wins over the row.
  */
 export class PendingWrites {
   private entries = new Map<string, Entry>();
+  /** Counts saved writes: tells which of them a load can have missed. */
+  private clock = 0;
 
   /**
    * Registers a write before it is sent.
-   * @param shown - The field's value on screen before this write.
+   * @param before - The field's value on screen before this write.
+   * @param value - The value this write sends.
    * @returns The write's number, to pass to {@link settle}.
    */
-  start(key: string, shown: unknown): number {
+  start(key: string, before: unknown, value: unknown): number {
     const entry = this.entries.get(key) ?? {
-      confirmed: shown,
+      shown: before,
+      confirmed: before,
       confirmedSeq: 0,
+      savedAt: 0,
       lastSeq: 0,
       pending: 0,
     };
+    if (entry.pending === 0) entry.confirmed = before;
+    entry.shown = value;
     entry.pending++;
     entry.lastSeq++;
     this.entries.set(key, entry);
@@ -49,9 +62,33 @@ export class PendingWrites {
     if (saved && seq > entry.confirmedSeq) {
       entry.confirmed = saved.value;
       entry.confirmedSeq = seq;
+      entry.savedAt = ++this.clock;
     }
-    if (entry.pending > 0) return undefined;
-    this.entries.delete(key);
-    return { value: entry.confirmed };
+    return entry.pending > 0 ? undefined : { value: entry.confirmed };
+  }
+
+  /**
+   * Call it before a load sends its first request. It forgets the writes that have answered: the
+   * load reads what they saved.
+   * @returns The start of the load, to pass to {@link afterLoad}.
+   */
+  loadStarts(): number {
+    for (const [key, entry] of this.entries) {
+      if (entry.pending === 0) this.entries.delete(key);
+    }
+    return this.clock;
+  }
+
+  /**
+   * The value a field must show after a load.
+   * @param loaded - The value in the loaded row.
+   * @param loadStart - What {@link loadStarts} returned for this load.
+   */
+  afterLoad<T>(key: string, loaded: T, loadStart: number): T {
+    const entry = this.entries.get(key);
+    if (!entry) return loaded;
+    // No write saved since the load started: the row is the newest the server is known to hold.
+    if (entry.savedAt <= loadStart) entry.confirmed = loaded;
+    return (entry.pending > 0 ? entry.shown : entry.confirmed) as T;
   }
 }

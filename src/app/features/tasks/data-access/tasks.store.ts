@@ -17,8 +17,9 @@ import { countOpenUrgent, nextOpenDeadline } from '../domain/summary-rules';
 import { Task, TaskDraft, TaskStatus } from '../domain/task.model';
 import { byCreation } from '../domain/task-order';
 import { taskSaveErrorMessage } from '../domain/task-save-error-message';
+import { PendingWrites } from './pending-writes';
 import { TASK_REPOSITORY } from './task.repository';
-import { dropGone, isGone, sayGone, withQuickWrites } from './with-quick-writes';
+import { dropGone, isGone, sayGone, withPendingWrites, withQuickWrites } from './with-quick-writes';
 
 /**
  * The tasks of the signed-in user. A method shows its error and returns its result; the page
@@ -30,13 +31,18 @@ export const TasksStore = signalStore(
     _repository: inject(TASK_REPOSITORY),
     _contacts: inject(ContactsStore),
     _today: injectToday(),
+    _pendingWrites: new PendingWrites(),
   })),
   withUserWrites(),
-  withFeature(({ _repository, _auth, _report }) =>
+  withFeature(({ _repository, _pendingWrites, _auth, _report }) =>
     withLinkedEntities({
       key: _auth.currentUserId,
-      load: (signal) => _repository.loadAll(signal),
-      toEntities: (tasks: Task[]) => tasks,
+      load: async (signal) => {
+        const start = _pendingWrites.loadStarts();
+        return { tasks: await _repository.loadAll(signal), start };
+      },
+      toEntities: ({ tasks, start }): Task[] =>
+        tasks.map((task) => withPendingWrites(task, _pendingWrites, start)),
       onLoadError: (err) => _report('load tasks', err, 'Failed to load tasks.'),
     }),
   ),

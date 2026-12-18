@@ -280,4 +280,44 @@ describe('TasksStore', () => {
       expect(toast.error).toHaveBeenCalledWith('This task no longer exists.');
     });
   });
+
+  // The board loads in pages, so a user can move a card while a load still runs.
+  describe('a load that finishes after a quick change', () => {
+    async function reloadWith(tasks: Task[]): Promise<void> {
+      load.requests[1].resolve(tasks);
+      await settled();
+    }
+
+    beforeEach(async () => {
+      await loadTask();
+      store.reload();
+      await settled();
+    });
+
+    it('does not undo a move that is still on its way', async () => {
+      const moving = store.move('t1', 'done');
+      await reloadWith([{ ...task }]);
+
+      expect(store.doneTasks()).toHaveLength(1);
+      move.requests[0].resolve();
+      await moving;
+      expect(store.doneTasks()).toHaveLength(1);
+    });
+
+    it('does not undo a move that was saved meanwhile', async () => {
+      const moving = store.move('t1', 'done');
+      move.requests[0].resolve();
+      await moving;
+      await reloadWith([{ ...task }]);
+
+      expect(store.doneTasks()).toHaveLength(1);
+    });
+
+    it('shows the rest of the loaded task', async () => {
+      void store.move('t1', 'done');
+      await reloadWith([{ ...task, title: 'Renamed by Ben' }]);
+
+      expect(store.tasks()[0]).toMatchObject({ title: 'Renamed by Ben', status: 'done' });
+    });
+  });
 });
