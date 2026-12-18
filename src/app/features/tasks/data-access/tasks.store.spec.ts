@@ -125,6 +125,32 @@ describe('TasksStore', () => {
       expect(toast.error).not.toHaveBeenCalled();
     });
 
+    // Registered users share the tasks, so both have loaded the same one.
+    it('shows the next user the loaded column, not the move that is still on its way', async () => {
+      await loadTask();
+      const moving = store.move('t1', 'done');
+      currentUserId.set('ben');
+      await settled();
+      load.requests[1].resolve([{ ...task }]);
+      await settled();
+      expect(store.todoTasks()).toHaveLength(1);
+
+      move.requests[0].reject(offline);
+      await moving;
+      expect(store.todoTasks()).toHaveLength(1);
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it('does not block the next user with a save that hangs', async () => {
+      await loadTask();
+      void store.add(draft);
+      expect(store.isSaving()).toBe(true);
+
+      currentUserId.set('ben');
+
+      expect(store.isSaving()).toBe(false);
+    });
+
     it('says nothing to the next user when a save finishes late', async () => {
       const saving = store.add(draft);
       currentUserId.set('demo-visitor');

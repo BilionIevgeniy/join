@@ -1,4 +1,4 @@
-import { inject, signal } from '@angular/core';
+import { computed, inject, signal } from '@angular/core';
 import { signalStoreFeature, withMethods, withProps } from '@ngrx/signals';
 import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { ToastService } from '@shared/ui/toast/toast.service';
@@ -18,13 +18,18 @@ export interface UserWrite<T> {
 export function withUserWrites() {
   return signalStoreFeature(
     withProps(() => {
-      const isSaving = signal(false);
+      const auth = inject(AuthStore);
+      // One flag per user: a save of the last user that hangs must not block the next one.
+      const flag = computed(() => {
+        auth.currentUserId();
+        return signal(false);
+      });
       return {
-        _auth: inject(AuthStore),
+        _auth: auth,
         _toast: inject(ToastService),
-        _isSaving: isSaving,
+        _isSaving: flag,
         /** True while something is created, changed or deleted; the page and its form stay. */
-        isSaving: isSaving.asReadonly(),
+        isSaving: computed(() => flag()()),
       };
     }),
     withMethods(({ _auth, _toast }) => ({
@@ -47,7 +52,7 @@ export function withUserWrites() {
     })),
     withMethods(({ _isSaving, _writeAsUser }) => ({
       /** Like `_writeAsUser`, with `isSaving` set: for a change the user waits for. */
-      _save: <T>(write: UserWrite<T>) => withLoading(_isSaving, () => _writeAsUser(write)),
+      _save: <T>(write: UserWrite<T>) => withLoading(_isSaving(), () => _writeAsUser(write)),
     })),
   );
 }

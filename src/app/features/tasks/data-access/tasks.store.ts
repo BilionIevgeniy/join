@@ -31,18 +31,25 @@ export const TasksStore = signalStore(
     _repository: inject(TASK_REPOSITORY),
     _contacts: inject(ContactsStore),
     _today: injectToday(),
-    _pendingWrites: new PendingWrites(),
   })),
   withUserWrites(),
+  withProps(({ _auth }) => ({
+    /** Per user: registered users share the tasks, but not their changes on the way. */
+    _pendingWrites: computed(() => {
+      _auth.currentUserId();
+      return new PendingWrites();
+    }),
+  })),
   withFeature(({ _repository, _pendingWrites, _auth, _report }) =>
     withLinkedEntities({
       key: _auth.currentUserId,
       load: async (signal) => {
-        const start = _pendingWrites.loadStarts();
-        return { tasks: await _repository.loadAll(signal), start };
+        const writes = _pendingWrites();
+        const start = writes.loadStarts();
+        return { tasks: await _repository.loadAll(signal), writes, start };
       },
-      toEntities: ({ tasks, start }): Task[] =>
-        tasks.map((task) => withPendingWrites(task, _pendingWrites, start)),
+      toEntities: ({ tasks, writes, start }): Task[] =>
+        tasks.map((task) => withPendingWrites(task, writes, start)),
       onLoadError: (err) => _report('load tasks', err, 'Failed to load tasks.'),
     }),
   ),

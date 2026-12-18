@@ -14,7 +14,7 @@ export type WriteOutcome = 'ok' | 'gone' | 'failed';
 /** What the feature needs from the store it is added to. */
 interface TaskHost extends WritableStateSource<EntityState<Task>> {
   entityMap: Signal<EntityMap<Task>>;
-  _pendingWrites: PendingWrites;
+  _pendingWrites: Signal<PendingWrites>;
   _repository: TaskRepository;
   _toast: ToastService;
   _writeAsUser: <T>(write: UserWrite<T>) => Promise<T | null>;
@@ -96,7 +96,9 @@ async function applyChange<Field extends 'status' | 'subtasks'>(
   const task = store.entityMap()[id];
   if (!task) return 'gone';
   const key = writeKey(id, field);
-  const seq = store._pendingWrites.start(key, task[field], value);
+  // Kept for the answer: by then another user may have signed in, with writes of their own.
+  const writes = store._pendingWrites();
+  const seq = writes.start(key, task[field], value);
   show(store, id, field, value);
 
   let outcome: WriteOutcome = 'ok';
@@ -109,9 +111,9 @@ async function applyChange<Field extends 'status' | 'subtasks'>(
     write: async () => {
       try {
         await send();
-        settled = store._pendingWrites.settle(key, seq, { value });
+        settled = writes.settle(key, seq, { value });
       } catch (err) {
-        settled = store._pendingWrites.settle(key, seq, null);
+        settled = writes.settle(key, seq, null);
         outcome = isGone(err) ? 'gone' : 'failed';
         throw err;
       }
