@@ -94,6 +94,8 @@ describe('ContactsStore', () => {
     expect(await store.update('c1', draft)).toBeNull();
     expect(store.entities()).toEqual([]);
     expect(toast.error).toHaveBeenCalledWith('This contact no longer exists.');
+    // Its tasks drop it too: the task form could not show it, and every save would be refused.
+    expect(store.deletedIds()).toEqual(['c1']);
   });
 
   it('hands a saved contact to auth, so the header shows the new name', async () => {

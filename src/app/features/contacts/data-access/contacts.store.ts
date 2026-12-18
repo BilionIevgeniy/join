@@ -37,7 +37,7 @@ export const ContactsStore = signalStore(
   ),
   withLinkedState(({ _auth }) => ({
     /**
-     * Contacts deleted in this tab. Tasks keep a copy of their assignees; with this they drop a
+     * Contacts deleted in this tab, or found deleted by someone else. Tasks keep a copy of their assignees; with this they drop a
      * deleted one at once, without reloading the board.
      */
     deletedIds: linkedSignal<string | null, readonly string[]>({
@@ -52,9 +52,11 @@ export const ContactsStore = signalStore(
       patchState(store, setEntity(contact));
       store._auth.applyOwnContact(contact);
     },
-    _dropGone(id: string): void {
-      patchState(store, removeEntity(id));
-      store._toast.error(CONTACT_GONE_MESSAGE);
+    /** Takes a deleted contact off the list, and through `deletedIds` off its tasks. */
+    _drop(id: string): void {
+      patchState(store, removeEntity(id), ({ deletedIds }) => ({
+        deletedIds: [...deletedIds, id],
+      }));
     },
   })),
   withMethods((store) => ({
@@ -79,8 +81,10 @@ export const ContactsStore = signalStore(
         // The page offers Edit only where the update policy allows it, so a contact that is
         // gone was deleted by someone else, not refused.
         onError: (err) => {
-          if (err instanceof DataError && err.code === 'gone') store._dropGone(id);
-          else store._report('update contact', err, 'Failed to update contact.');
+          if (err instanceof DataError && err.code === 'gone') {
+            store._drop(id);
+            store._toast.error(CONTACT_GONE_MESSAGE);
+          } else store._report('update contact', err, 'Failed to update contact.');
         },
       });
     },
@@ -94,10 +98,7 @@ export const ContactsStore = signalStore(
     async delete(id: string): Promise<boolean> {
       const deletedId = await store._save({
         write: () => store._repository.delete(id).then(() => id),
-        onSaved: () =>
-          patchState(store, removeEntity(id), ({ deletedIds }) => ({
-            deletedIds: [...deletedIds, id],
-          })),
+        onSaved: () => store._drop(id),
         onError: (err) => store._report('delete contact', err, 'Failed to delete contact.'),
       });
       return deletedId !== null;
