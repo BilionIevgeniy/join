@@ -21,7 +21,7 @@ Rules for every spec:
 | 3   | [Supabase as code and security lockdown](../3.supabase-as-code-and-lockdown.md)           | MUST       | [x]    |
 | 4   | [E2E smoke tests](../4.e2e-smoke.md)                                                      | MUST       | [x]    |
 | 5   | [Feature folders and boundary lint](../5.feature-folders-and-boundaries.md)               | MUST       | [x]    |
-| 6   | [SignalStores, repositories and data contract](../6.stores-repositories-data-contract.md) | MUST       | [ ]    |
+| 6   | [SignalStores, repositories and data contract](../6.stores-repositories-data-contract.md) | MUST       | [x]    |
 | 7   | [Unit and component tests](7.unit-and-component-tests.md)                                 | MUST       | [ ]    |
 | 8   | [Workspaces, invitations, permissions and RLS](8.workspaces-and-rls.md)                   | MUST       | [ ]    |
 | 29  | [Managing workspaces and task numbers](29.workspace-management.md)                        | MUST       | [ ]    |
