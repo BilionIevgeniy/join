@@ -20,6 +20,7 @@
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
+    "db:clean-demo": "supabase db query \"delete from auth.users where is_anonymous and created_at < now() - interval '1 hour'\"",
     "db:types": "supabase gen types --lang typescript --schema public > src/app/core/supabase/database.types.ts && prettier --write --log-level warn src/app/core/supabase/database.types.ts",
     "db:lint": "supabase db advisors --fail-on warn && supabase db lint --fail-on error",
     "prepare": "husky"

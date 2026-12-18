@@ -32,6 +32,7 @@ Angular, NgRx and Supabase change fast and your training data may be older than 
 - `npm run lint:dup` — duplicate-code report (jscpd), not a gate
 - `npm run db:start` / `db:stop` — local Supabase stack in Docker (migrations and `supabase/seed.sql` applied)
 - `npm run db:reset` — rebuild the local database from the migrations and the seed
+- `npm run db:clean-demo` — delete the local demo users older than an hour (the test runs do it first: the database refuses more than 200 demo boards)
 - `npm run db:types` — regenerate `src/app/core/supabase/database.types.ts` after a migration (CI fails on a diff)
 - `npm run db:lint` — Supabase advisors and plpgsql lint over the local stack
 - `npm run test:db` — pgTAP tests of what the API cannot show (default privileges, the cleanup job) against the local stack; must be green when `supabase/` changed

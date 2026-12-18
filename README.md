@@ -98,6 +98,7 @@ A new project (like `join-dev`) needs none of this: `db push` runs every migrati
 | `npm run lint:dup`                | Duplicate-code report (jscpd), not a gate                                    |
 | `npm run db:start` / `db:stop`    | Start / stop the local Supabase stack (Docker)                               |
 | `npm run db:reset`                | Rebuild the local database from the migrations and the seed                  |
+| `npm run db:clean-demo`           | Delete the local demo users older than an hour; every test run does it first |
 | `npm run db:types`                | Regenerate `src/app/core/supabase/database.types.ts` from the local schema   |
 | `npm run db:lint`                 | Supabase advisors (security, performance) and plpgsql lint, local stack      |
 | `npm run test:db`                 | pgTAP tests of default privileges and scheduled jobs, local stack            |

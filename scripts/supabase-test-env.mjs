@@ -21,6 +21,9 @@ export default function setup(project) {
     throw new Error(`Integration tests run only against a local stack, not ${url.hostname}.`);
   }
 
+  // Every run starts demo boards, and the database refuses new ones above 200.
+  execFileSync('npm', ['run', '--silent', 'db:clean-demo'], { stdio: 'ignore' });
+
   project.provide('supabase', {
     url: status.API_URL,
     publishableKey: status.PUBLISHABLE_KEY,
