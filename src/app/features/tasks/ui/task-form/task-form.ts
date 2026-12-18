@@ -43,7 +43,7 @@ const MAX_SUBTASKS = 50;
  * Used both as a standalone page ({@link AddTaskPage}) and inside the app-wide
  * modal (opened via {@link ModalService} for the "add task" / "edit task" flows).
  * Emits {@link save} with a draft ready to save; the caller owns actually
- * calling {@link TaskService}.
+ * calling {@link TasksStore}.
  */
 @Component({
   selector: 'app-task-form',

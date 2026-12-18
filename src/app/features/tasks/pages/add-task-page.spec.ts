@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContactsStore } from '@features/contacts';
 import { ToastService } from '@shared/ui/toast/toast.service';
-import { TaskService } from '../data-access/task.service';
+import { TasksStore } from '../data-access/tasks.store';
 import { TaskDraft, Task } from '../domain/task.model';
 import { AddTaskPage } from './add-task-page';
 
@@ -22,7 +22,7 @@ describe('AddTaskPage after a save', () => {
         { provide: Router, useValue: router },
         { provide: ToastService, useValue: toast },
         { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } },
-        { provide: TaskService, useValue: { isSaving: signal(false), addTask } },
+        { provide: TasksStore, useValue: { isSaving: signal(false), add: addTask } },
         { provide: ContactsStore, useValue: { entities: signal([]) } },
       ],
     });

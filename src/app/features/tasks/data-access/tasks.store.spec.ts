@@ -7,7 +7,7 @@ import { ToastService } from '@shared/ui/toast/toast.service';
 import { DataError } from '@shared/util/data-error';
 import { Task, TaskDraft } from '../domain/task.model';
 import { TASK_REPOSITORY } from './task.repository';
-import { TaskService } from './task.service';
+import { TasksStore } from './tasks.store';
 
 const task = {
   id: 't1',
@@ -29,7 +29,7 @@ function answeredByHand<T>() {
   return { method, requests };
 }
 
-describe('TaskService', () => {
+describe('TasksStore', () => {
   const currentUserId = signal<string | null>(null);
   const contactsById = signal({ c1: { id: 'c1' } });
   const toast = { error: vi.fn() };
@@ -39,7 +39,7 @@ describe('TaskService', () => {
   let toggle: ReturnType<typeof answeredByHand<void>>;
   let remove: ReturnType<typeof answeredByHand<void>>;
   let update: ReturnType<typeof answeredByHand<Task>>;
-  let service: TaskService;
+  let store: InstanceType<typeof TasksStore>;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -72,21 +72,28 @@ describe('TaskService', () => {
         },
       ],
     });
-    service = TestBed.inject(TaskService);
+    store = TestBed.inject(TasksStore);
   });
 
-  async function loadTask(): Promise<void> {
-    const loading = service.getAll();
-    load.requests[0].resolve([task]);
-    await loading;
+  /** Lets the resource start a load or take its answer. */
+  async function settled(): Promise<void> {
+    TestBed.tick();
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
   }
 
-  // The service lives as long as the tab; its data must not outlive the user it was loaded for.
+  async function loadTask(): Promise<void> {
+    TestBed.tick();
+    load.requests[0].resolve([task]);
+    await settled();
+  }
+
+  // The store lives as long as the tab; its data must not outlive the user it was loaded for.
   describe('when the user changes', () => {
     it('shows the loaded tasks to the user who loaded them', async () => {
       await loadTask();
 
-      expect(service.tasks()).toHaveLength(1);
+      expect(store.tasks()).toHaveLength(1);
     });
 
     it('forgets the tasks on sign-out', async () => {
@@ -94,37 +101,37 @@ describe('TaskService', () => {
 
       currentUserId.set(null);
 
-      expect(service.tasks()).toEqual([]);
+      expect(store.tasks()).toEqual([]);
     });
 
     it('drops an answer that arrives after the next user has signed in', async () => {
-      const loading = service.getAll();
+      TestBed.tick();
       currentUserId.set(null);
       currentUserId.set('demo-visitor');
       load.requests[0].resolve([task]);
-      await loading;
+      await settled();
 
-      expect(service.tasks()).toEqual([]);
+      expect(store.tasks()).toEqual([]);
     });
 
     it('does not roll a failed move back into the list of the next user', async () => {
       await loadTask();
-      const moving = service.moveTask('t1', 'done');
+      const moving = store.move('t1', 'done');
       currentUserId.set('demo-visitor');
       move.requests[0].reject(offline);
       await moving;
 
-      expect(service.tasks()).toEqual([]);
+      expect(store.tasks()).toEqual([]);
       expect(toast.error).not.toHaveBeenCalled();
     });
 
     it('says nothing to the next user when a save finishes late', async () => {
-      const saving = service.addTask(draft);
+      const saving = store.add(draft);
       currentUserId.set('demo-visitor');
       add.requests[0].resolve(task);
 
       expect(await saving).toBeNull();
-      expect(service.tasks()).toEqual([]);
+      expect(store.tasks()).toEqual([]);
       expect(toast.error).not.toHaveBeenCalled();
     });
   });
@@ -132,31 +139,32 @@ describe('TaskService', () => {
   describe('saving', () => {
     // The page stays during a save: only the first load may hide it behind the loader.
     it('shows that it saves without showing the board loader', async () => {
-      const saving = service.addTask(draft);
+      await loadTask();
+      const saving = store.add(draft);
 
-      expect(service.isSaving()).toBe(true);
-      expect(service.isLoading()).toBe(false);
+      expect(store.isSaving()).toBe(true);
+      expect(store.isLoading()).toBe(false);
       add.requests[0].resolve(task);
       await saving;
-      expect(service.isSaving()).toBe(false);
+      expect(store.isSaving()).toBe(false);
     });
 
     it('puts the created task on the board', async () => {
-      const saving = service.addTask(draft);
+      const saving = store.add(draft);
       add.requests[0].resolve(task);
 
       expect(await saving).toBe(task);
-      expect(service.tasks()).toHaveLength(1);
+      expect(store.tasks()).toHaveLength(1);
       expect(add.method).toHaveBeenCalledWith(draft, contactsById());
     });
 
     it('takes a task that someone else deleted off the board, with a message', async () => {
       await loadTask();
-      const saving = service.updateTask('t1', draft);
+      const saving = store.update('t1', draft);
       update.requests[0].reject(gone);
 
       expect(await saving).toBeNull();
-      expect(service.tasks()).toEqual([]);
+      expect(store.tasks()).toEqual([]);
       expect(toast.error).toHaveBeenCalledWith('This task no longer exists.');
     });
   });
@@ -166,28 +174,28 @@ describe('TaskService', () => {
     beforeEach(loadTask);
 
     it('keeps a move the database saved', async () => {
-      const moving = service.moveTask('t1', 'done');
+      const moving = store.move('t1', 'done');
       move.requests[0].resolve();
 
       expect(await moving).toBe('ok');
-      expect(service.doneTasks()).toHaveLength(1);
+      expect(store.doneTasks()).toHaveLength(1);
     });
 
     it('takes a task that someone else deleted off the board, with a message', async () => {
-      const moving = service.moveTask('t1', 'done');
+      const moving = store.move('t1', 'done');
       move.requests[0].reject(gone);
 
       expect(await moving).toBe('gone');
-      expect(service.tasks()).toEqual([]);
+      expect(store.tasks()).toEqual([]);
       expect(toast.error).toHaveBeenCalledWith('This task no longer exists.');
     });
 
     it('rolls a failed move back', async () => {
-      const moving = service.moveTask('t1', 'done');
+      const moving = store.move('t1', 'done');
       move.requests[0].reject(offline);
 
       expect(await moving).toBe('failed');
-      expect(service.todoTasks()).toHaveLength(1);
+      expect(store.todoTasks()).toHaveLength(1);
       expect(toast.error).toHaveBeenCalledWith('Failed to move task.');
     });
 
@@ -195,79 +203,79 @@ describe('TaskService', () => {
       ['fails', offline],
       ['changes no row', gone],
     ])('does not bring back a task the user deleted while a move %s', async (_case, err) => {
-      const moving = service.moveTask('t1', 'done');
-      const removing = service.deleteTask('t1');
+      const moving = store.move('t1', 'done');
+      const removing = store.delete('t1');
       remove.requests[0].resolve();
       await removing;
       move.requests[0].reject(err);
       await moving;
 
-      expect(service.tasks()).toEqual([]);
+      expect(store.tasks()).toEqual([]);
       expect(toast.error).not.toHaveBeenCalled();
     });
 
     it('takes back only the failed field, and keeps a later change that worked', async () => {
       const subtasks = [{ id: 's1', title: 'Write', done: true }];
-      const moving = service.moveTask('t1', 'done');
-      const toggling = service.updateSubtasks('t1', subtasks);
+      const moving = store.move('t1', 'done');
+      const toggling = store.updateSubtasks('t1', subtasks);
       toggle.requests[0].resolve();
       await toggling;
       move.requests[0].reject(offline);
       await moving;
 
-      expect(service.tasks()[0]).toMatchObject({ status: 'todo', subtasks });
+      expect(store.tasks()[0]).toMatchObject({ status: 'todo', subtasks });
     });
 
     it('keeps a later move of the same task when an earlier one fails', async () => {
-      const first = service.moveTask('t1', 'done');
-      const second = service.moveTask('t1', 'inProgress');
+      const first = store.move('t1', 'done');
+      const second = store.move('t1', 'inProgress');
       move.requests[1].resolve();
       await second;
       move.requests[0].reject(offline);
       await first;
 
-      expect(service.tasks()[0].status).toBe('inProgress');
+      expect(store.tasks()[0].status).toBe('inProgress');
     });
 
     it('shows the saved column when two quick moves both fail', async () => {
-      const first = service.moveTask('t1', 'done');
-      const second = service.moveTask('t1', 'inProgress');
+      const first = store.move('t1', 'done');
+      const second = store.move('t1', 'inProgress');
       move.requests[0].reject(offline);
       move.requests[1].reject(offline);
       await Promise.all([first, second]);
 
-      expect(service.tasks()[0].status).toBe('todo');
+      expect(store.tasks()[0].status).toBe('todo');
     });
 
     it('keeps the column that saved last when an earlier move to it fails late', async () => {
-      const a = service.moveTask('t1', 'done');
-      const b = service.moveTask('t1', 'inProgress');
+      const a = store.move('t1', 'done');
+      const b = store.move('t1', 'inProgress');
       move.requests[1].resolve();
       await b;
-      const c = service.moveTask('t1', 'done');
+      const c = store.move('t1', 'done');
       move.requests[2].resolve();
       await c;
       move.requests[0].reject(offline);
       await a;
 
-      expect(service.tasks()[0].status).toBe('done');
+      expect(store.tasks()[0].status).toBe('done');
     });
 
     it('takes a deleted task off the board', async () => {
-      const removing = service.deleteTask('t1');
+      const removing = store.delete('t1');
       remove.requests[0].resolve();
 
       expect(await removing).toBe(true);
-      expect(service.tasks()).toEqual([]);
+      expect(store.tasks()).toEqual([]);
     });
 
     it('tells the user when the task to change has left the board', async () => {
-      const moving = service.moveTask('t1', 'done');
+      const moving = store.move('t1', 'done');
       move.requests[0].reject(gone);
       await moving;
       toast.error.mockClear();
 
-      expect(await service.updateTask('t1', draft)).toBeNull();
+      expect(await store.update('t1', draft)).toBeNull();
       expect(update.method).not.toHaveBeenCalled();
       expect(toast.error).toHaveBeenCalledWith('This task no longer exists.');
     });

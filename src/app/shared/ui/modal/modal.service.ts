@@ -38,7 +38,7 @@ type ModalInputs<T> = Partial<{
  * Pass these to keep the input in sync reactively while the modal is open.
  * The service creates an internal effect that calls ref.setInput(key, signal()) on every change.
  *
- * Example: `syncInputs: { isLoading: this.taskService.isLoading }` — the signal itself, not its value.
+ * Example: `syncInputs: { isLoading: this.tasksStore.isLoading }` — the signal itself, not its value.
  */
 type ModalSignalInputs<T> = Partial<{
   [K in keyof T as T[K] extends InputSignal<unknown> ? K : never]: T[K] extends InputSignal<infer V>
@@ -64,7 +64,7 @@ type ModalActions<T> = Partial<{
  * @example
  * const modal = this.modalService.open(TaskForm, {
  *   inputs:      { initialStatus: status, isModal: true },
- *   syncInputs:  { isLoading: this.taskService.isLoading },   // pass the Signal, not its value
+ *   syncInputs:  { isLoading: this.tasksStore.isLoading },   // pass the Signal, not its value
  *   actions: {
  *     save:   (draft)  => this.saveTask(draft),
  *     cancelled: ()  => modal.close(),

@@ -1,7 +1,7 @@
 import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthStore } from '@features/auth';
-import { TaskService } from '@features/tasks';
+import { TasksStore } from '@features/tasks';
 import { RoutesEnum } from '@core/navigation/route-paths';
 import { CLOCK } from '@core/time/clock';
 import { SummaryDashboard } from '../ui/summary-dashboard/summary-dashboard';
@@ -18,7 +18,7 @@ import { SummaryDashboard } from '../ui/summary-dashboard/summary-dashboard';
 export class SummaryPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private authStore = inject(AuthStore);
-  private taskService = inject(TaskService);
+  private tasksStore = inject(TasksStore);
   private router = inject(Router);
 
   // ─── COMPUTED ─────────────────────────────────────────────
@@ -34,14 +34,14 @@ export class SummaryPage {
     return user ? `${user.firstName} ${user.lastName}`.trim() : '';
   });
 
-  todoCount = this.taskService.todoCount;
-  doneCount = this.taskService.doneCount;
-  urgentCount = this.taskService.urgentCount;
-  boardCount = this.taskService.totalTasks;
-  inProgressCount = this.taskService.inProgressCount;
-  awaitingCount = this.taskService.awaitingCount;
+  todoCount = this.tasksStore.todoCount;
+  doneCount = this.tasksStore.doneCount;
+  urgentCount = this.tasksStore.urgentCount;
+  boardCount = this.tasksStore.totalCount;
+  inProgressCount = this.tasksStore.inProgressCount;
+  awaitingCount = this.tasksStore.awaitingCount;
 
-  deadline = this.taskService.upcomingDeadline;
+  deadline = this.tasksStore.upcomingDeadline;
 
   // ─── PUBLIC API ───────────────────────────────────────────
 

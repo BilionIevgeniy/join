@@ -5,7 +5,7 @@ import { map } from 'rxjs';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { RoutesEnum } from '@core/navigation/route-paths';
 import { injectToday } from '@core/time/inject-today';
-import { TaskService } from '../data-access/task.service';
+import { TasksStore } from '../data-access/tasks.store';
 import { ContactsStore } from '@features/contacts';
 import { ALL_TASK_STATUSES, TaskDraft, TaskStatus } from '../domain/task.model';
 import { TaskForm } from '../ui';
@@ -21,7 +21,7 @@ import { TaskForm } from '../ui';
 })
 export class AddTaskPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
-  private taskService = inject(TaskService);
+  private tasksStore = inject(TasksStore);
   private contactsStore = inject(ContactsStore);
   private toast = inject(ToastService);
   private router = inject(Router);
@@ -29,7 +29,7 @@ export class AddTaskPage {
   private destroyRef = inject(DestroyRef);
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  isSaving = this.taskService.isSaving;
+  isSaving = this.tasksStore.isSaving;
   today = injectToday();
   contacts = this.contactsStore.entities;
 
@@ -48,7 +48,7 @@ export class AddTaskPage {
   /** After an error the page and its input stay, so the user can try again. */
   async onSave(draft: TaskDraft): Promise<void> {
     if (this.isSaving()) return;
-    if (!(await this.taskService.addTask(draft))) return;
+    if (!(await this.tasksStore.add(draft))) return;
     // The user may have moved on while the request ran, even to a new Add Task page:
     // a late answer must not take them away from it.
     if (!this.destroyRef.destroyed) await this.router.navigate(['/', RoutesEnum.BOARD]);

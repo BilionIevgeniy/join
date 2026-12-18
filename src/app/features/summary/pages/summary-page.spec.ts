@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLOCK } from '@core/time/clock';
 import { AuthStore, GREETING_INTRO_SESSION_KEY } from '@features/auth';
-import { TaskService } from '@features/tasks';
+import { TasksStore } from '@features/tasks';
 import { SummaryPage } from './summary-page';
 
 describe('SummaryPage', () => {
@@ -18,12 +18,12 @@ describe('SummaryPage', () => {
         { provide: CLOCK, useValue: () => new Date(2026, 11, 18, hour) },
         { provide: AuthStore, useValue: { currentUser: signal(null) } },
         {
-          provide: TaskService,
+          provide: TasksStore,
           useValue: {
             todoCount: count,
             doneCount: count,
             urgentCount: count,
-            totalTasks: count,
+            totalCount: count,
             inProgressCount: count,
             awaitingCount: count,
             upcomingDeadline: signal('2026-12-20'),

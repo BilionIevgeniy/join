@@ -18,12 +18,15 @@ type ContactsById = Readonly<Record<string, Contact>>;
 export class TaskRepository {
   constructor(private readonly client: JoinSupabaseClient) {}
 
-  async loadAll(): Promise<Task[]> {
+  async loadAll(signal: AbortSignal): Promise<Task[]> {
     try {
-      const rows = await fetchAllPages((afterId) => {
-        const query = this.client.from('tasks').select(TASK_WITH_CONTACTS);
-        return (afterId ? query.gt('id', afterId) : query).order('id').limit(PAGE_SIZE);
-      });
+      const rows = await fetchAllPages(
+        (afterId) => {
+          const query = this.client.from('tasks').select(TASK_WITH_CONTACTS).abortSignal(signal);
+          return (afterId ? query.gt('id', afterId) : query).order('id').limit(PAGE_SIZE);
+        },
+        () => !signal.aborted,
+      );
       return rows.map(toTask);
     } catch (err) {
       throw toDataError(err);

@@ -35,7 +35,7 @@ describe('loading more rows than the server answers at once', () => {
   });
 
   it('gets every row when it loads in pages', async () => {
-    const tasks = await new TaskRepository(reader.client).loadAll();
+    const tasks = await new TaskRepository(reader.client).loadAll(new AbortController().signal);
 
     const loaded = new Set(tasks.map((task) => task.id));
     expect(seededIds.every((id) => loaded.has(id))).toBe(true);
