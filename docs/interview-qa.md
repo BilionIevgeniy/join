@@ -42,7 +42,7 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 
 **Answer:** The button calls `signInAnonymously()`, so the visitor gets a real Supabase session with the JWT claim `is_anonymous`. A trigger on `auth.users` gives that user a "Guest" contact and a small private board. Demo rows carry `owner_id` and `is_demo`, and a restrictive RLS policy keeps them apart from real data in both directions. Before this, the guest was a fake user in memory, which forced the tables to accept requests without any session.
 
-**Code:** `src/app/features/auth/data-access/auth.service.ts`, `supabase/migrations/20261210000200_contact_from_auth_user.sql`, `supabase/migrations/20261210000300_lockdown.sql`
+**Code:** `src/app/features/auth/data-access/auth.repository.ts`, `supabase/migrations/20261210000200_contact_from_auth_user.sql`, `supabase/migrations/20261210000300_lockdown.sql`
 
 **Follow-ups:**
 
@@ -64,25 +64,48 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 
 ### What happens to the loaded data when a user signs out?
 
-**Answer:** The contact and task data sits in a `linkedSignal` whose source is the id of the signed-in user, so it resets to empty by itself when the id changes. Before, the auth service called `clear()` on the other services, which made auth depend on every feature with data, and a new feature could be forgotten. A request that is still running remembers the user who started it, and its answer is dropped when somebody else is signed in. RLS cannot help there, because the rows were fetched with the first user's token.
+**Answer:** Each store loads through a `resource()` whose parameter is the id of the signed-in user, and its entities are linked to that resource. When the id changes, the running load is cancelled and the lists are empty at the next read, without anybody calling `reset()`. Before, the auth service cleared the other services, which made auth depend on every feature with data. A write that is still running remembers its user, and its answer is dropped when somebody else is signed in. RLS cannot help there, because the rows were fetched with the first user's token.
 
-**Code:** `src/app/features/tasks/data-access/task.service.ts`, `src/app/features/contacts/data-access/contact.service.ts`, `src/app/features/auth/data-access/auth.service.ts`
+**Code:** `src/app/core/state/with-linked-entities.ts`, `src/app/features/auth/data-access/with-session.ts`, `src/app/features/auth/data-access/with-user-writes.ts`
 
 **Follow-ups:**
 
 - _Why not an `effect()` that clears the data?_ An effect runs later, so there is a moment with the new user and the old data. A `linkedSignal` is already reset at the first read.
-- _Why does the auth service read the `contacts` table itself?_ It needs only the user's own row. Going through the contacts feature would be a cycle, since contacts depends on auth.
+- _And in a second tab?_ That tab does not notice yet and keeps showing the old data, until feature 9 listens to the auth events. Its requests already use the new session, so the database still decides what it gets.
+- _Why does the auth repository read the `contacts` table itself?_ It needs only the user's own row. Going through the contacts feature would be a cycle, since contacts depends on auth.
 
 ### How does the board load more than the 1000 rows the server returns?
 
-**Answer:** PostgREST answers at most `max_rows` rows and cuts the rest without an error, so the board used to show only the first 1000 tasks. The services now load in keyset pages: each page asks for rows with an id after the last one it got, ordered by id, and the load ends on an empty page. Keyset instead of offset, because a row deleted during the load would shift an offset and hide another row; an empty page instead of a short one, because a project with a lower `max_rows` returns short pages that are not the last.
+**Answer:** PostgREST answers at most `max_rows` rows and cuts the rest without an error, so the board used to show only the first 1000 tasks. The repositories load in keyset pages: each page asks for rows with an id after the last one it got, ordered by id, and the load ends on an empty page. Keyset instead of offset, because a row deleted during the load would shift an offset and hide another row; an empty page instead of a short one, because a project with a lower `max_rows` returns short pages that are not the last.
 
-**Code:** `src/app/shared/util/fetch-all-pages.ts`, `src/app/features/tasks/data-access/task.service.ts`, `supabase/tests/paged-load.test.ts`
+**Code:** `src/app/shared/util/fetch-all-pages.ts`, `src/app/features/tasks/data-access/task.repository.ts`, `supabase/tests/paged-load.test.ts`
 
 **Follow-ups:**
 
 - _What does that cost?_ One extra small request per list on every load, which buys not having to trust the server's limit.
 - _Then the cards come in id order?_ Yes, random for UUIDs, so each column sorts oldest first on the client until feature 14 adds a position.
+
+### Why a repository between the store and Supabase?
+
+**Answer:** The repository is the only code that knows Supabase. It turns rows like `first_name` into models like `firstName` and turns every error into one type with a code from a closed list, such as `gone` or `demo-quota`. The store and the components never see a column name or a raw error, so a schema change ends in the mapper. The generated database types are the contract, so after a migration the compiler shows which mapper no longer fits.
+
+**Code:** `src/app/features/tasks/data-access/task.repository.ts`, `src/app/features/tasks/data-access/task.mapper.ts`, `src/app/core/supabase/to-data-error.ts`, ADR 0011
+
+**Follow-ups:**
+
+- _Why a plain class and an injection token, not `@Injectable`?_ The integration tests create the repository with their own client, without Angular's injector, and a store test replaces the token with a fake.
+- _How do you keep the rule?_ ESLint forbids importing the Supabase client anywhere but in repositories and `core/supabase`.
+
+### How does the loaded list get into the store without an effect?
+
+**Answer:** NgRx's `withEntities` holds plain state, so an `effect()` would have to copy every load into it and clear it for the next user. I wrote a small store feature that has the same shape but is built from `linkedSignal`. A load replaces the list, a new user empties it, and in between the normal NgRx updaters change it for a move or an edit. It depends only on the user id and the loaded value, because any other signal would throw the local changes away.
+
+**Code:** `src/app/core/state/with-linked-entities.ts`, `src/app/features/contacts/data-access/contacts.store.ts`, ADR 0010
+
+**Follow-ups:**
+
+- _What happens when a load fails?_ `resource.value()` throws in the error state, so the feature asks `hasValue()` first. A failed first load leaves an empty list, and a failed reload keeps the old one.
+- _Did it have a trap?_ Yes: a `linkedSignal` is lazy, so a list nobody had read yet was lost when its reload failed. The review found it; `reload()` now reads the list first, and a test covers it.
 
 ## 5. Components and communication
 
@@ -90,26 +113,38 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 
 ## 7. Reactivity: signals, RxJS, change detection
 
+### What does OnPush change when the app is already zoneless?
+
+**Answer:** Zoneless decides when Angular checks the page: after a signal read in a template changes, an input changes or a template event fires. OnPush decides which components are checked: only those marked by one of these, not the whole tree. It works because everything the templates show comes from signals or inputs, or from a reactive form that changes inside template events. I moved the components over one commit at a time, with the browser tests after each.
+
+**Code:** `src/app/shell/main-layout/main-layout.ts`, `src/app/features/board/ui/board-column/board-column.ts`
+
+**Follow-ups:**
+
+- _What would break under OnPush?_ A plain field that the template reads and a timer changes: nothing marks the component, so the page shows the old value.
+- _How do components opened by the modal service update?_ It passes values with `setInput`, which marks an OnPush component.
+
 ## 8. Board: drag and drop, ordering, realtime
 
 ### How does an optimistic move roll back when it fails?
 
 **Answer:** The card moves at once and the write runs in the background. A failure does not put the old value back on its own, because a later move of the same task may still be pending or may already have saved. A small registry counts the writes per task and field; when the last one has answered, the field shows the value of the latest write that saved, or the value before the first write if none did. A write that changed no row means someone else deleted the task, so it leaves the board with a message instead of a false success.
 
-**Code:** `src/app/features/tasks/data-access/pending-writes.ts`, `src/app/features/tasks/data-access/task.service.ts`
+**Code:** `src/app/features/tasks/data-access/pending-writes.ts`, `src/app/features/tasks/data-access/with-quick-writes.ts`
 
 **Follow-ups:**
 
 - _Why not read the task again after a failure?_ The usual failure is a lost connection, and then that read fails too.
-- _What stays open?_ A full load that finishes after a quick change overwrites it; the store of feature 6 fixes that.
+- _What if a full load finishes after the move?_ Its rows may have been read before the move was saved. So a write that is pending, or was saved after the load started, wins over the loaded row.
+- _What stays open?_ A task created or deleted while a load runs can be missing or come back until the next load.
 
 ## 9. Loading, error and empty states
 
 ### What happens when a save fails?
 
-**Answer:** The form stays open with everything the user typed and a toast says why, so they can try again. That needed two changes: the layout used to replace the page with a loader for every request, which destroyed the form, so the loader now covers the first load only and a save shows "Saving…" on its button; and the dialogs close only when the service reports success. When the create RPC committed but reading the task back failed, the save still counts as done, built from the row the RPC returned, so a second click cannot create the task twice.
+**Answer:** The form stays open with everything the user typed and a toast says why, so they can try again. That needed two changes: the layout used to replace the page with a loader for every request, which destroyed the form, so the loader now covers the first load only and a save shows "Saving…" on its button; and the dialogs close only when the store reports success, and the success message waits until the dialog has closed. When the create RPC committed but reading the task back failed, the save still counts as done, built from the row the RPC returned, so a second click cannot create the task twice.
 
-**Code:** `src/app/shell/main-layout/main-layout.ts`, `src/app/features/board/pages/board-page.ts`, `src/app/features/tasks/data-access/task.service.ts`, `e2e/failed-save.spec.ts`
+**Code:** `src/app/shell/main-layout/main-layout.ts`, `src/app/features/board/pages/board-page.ts`, `src/app/features/tasks/data-access/task.repository.ts`, `e2e/failed-save.spec.ts`
 
 **Follow-ups:**
 
@@ -164,6 +199,17 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 - _What if an element has no accessible name?_ Then the app gets one instead of a test id: that is how the board columns became named regions and each card's move button got its task's title.
 - _Why Playwright and not Cypress?_ It drives desktop and mobile layouts in parallel without a paid service, waits by itself, and its trace shows every step, the DOM and the network of a failed CI run.
 
+### How do you test code that depends on the time?
+
+**Answer:** Code that needs "now" asks the `CLOCK` token, and a pure rule gets the date as a parameter, so a test simply sets it. Due dates are plain `YYYY-MM-DD` strings without a time zone. That fixed a real bug: `new Date('2026-12-20')` is midnight in UTC, so west of it the summary showed December 19. The test runs the page in the time zones of New York and Berlin.
+
+**Code:** `src/app/core/time/clock.ts`, `src/app/core/time/inject-today.ts`, `src/app/shared/ui/long-date/long-date-pipe.ts`, `src/app/features/summary/pages/summary-page.spec.ts`
+
+**Follow-ups:**
+
+- _What happens at midnight in an open tab?_ `injectToday()` is a signal that looks at the clock once a minute, so the next deadline moves on. A timer until midnight would stand still while the laptop sleeps.
+- _Why not Angular's `DatePipe`?_ It put 12 kB into the initial bundle for two dates; a pipe of a few lines around `Intl` does the same.
+
 ## 12. Security: RLS, secrets, Storage
 
 ### The browser talks to Postgres directly. How is the data protected?
@@ -199,6 +245,17 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 
 - _Why not Nx?_ Its libraries and cached builds pay off with several apps or teams. This is one app and one deployable, so folders with lint rules give the same boundaries for less configuration.
 - _Why does the tasks feature have two public files?_ The bundler keeps everything behind one `index.ts` in the same chunk. With one file, every signed-in page would download the task form.
+
+### Why NgRx SignalStore, and not signal services or the classic Store?
+
+**Answer:** I started with services, and the task service grew to 369 lines: it called Supabase, held a hand-written map, rolled back and showed messages. SignalStore gives state, computed values and methods one shape, has updaters for lists, and lets me split a store into features such as the quick moves. The classic Store with actions and effects pays off when many parts react to one event; here one page calls one method, so it would only add files.
+
+**Code:** `src/app/features/tasks/data-access/tasks.store.ts`, `src/app/features/tasks/data-access/with-quick-writes.ts`, ADR 0010
+
+**Follow-ups:**
+
+- _Where are the stores provided?_ In root, because all signed-in pages share tasks and contacts. A route provider would not end with the page anyway: by default the router keeps the injector.
+- _Why does the auth store have no `resource()`?_ Signing in is a command, not a load. The store returns the result and the page decides where to go.
 
 ### How do you enforce the boundaries between features?
 

@@ -50,22 +50,22 @@
 
         <!-- Due date -->
         <div class="add-task__field">
-          <label class="add-task__label" for="due_date">
+          <label class="add-task__label" for="due-date">
             Due date <span class="add-task__required">*</span>
           </label>
           <input
-            id="due_date"
+            id="due-date"
             #dueDateInput
             class="add-task__input add-task__input--date"
-            [class.add-task__input--error]="isFieldInvalid('due_date')"
-            formControlName="due_date"
+            [class.add-task__input--error]="isFieldInvalid('dueDate')"
+            formControlName="dueDate"
             type="date"
-            min="{{ today }}"
+            min="{{ today() }}"
             placeholder="dd/mm/yyyy"
             (click)="dueDateInput.showPicker()"
           />
-          @if (isFieldInvalid('due_date')) {
-            @if (form.controls['due_date'].errors?.['minDate']) {
+          @if (isFieldInvalid('dueDate')) {
+            @if (form.controls['dueDate'].errors?.['minDate']) {
               <span class="add-task__error">Date cannot be in the past</span>
             } @else {
               <span class="add-task__error">This field is required</span>
@@ -194,11 +194,11 @@
                       [color]="contact.color"
                       size="small"
                     />
-                    <span>{{ contact.first_name }} {{ contact.last_name }}</span>
+                    <span>{{ contact.firstName }} {{ contact.lastName }}</span>
                     <input
                       type="checkbox"
                       [checked]="isContactSelected(contact.id!)"
-                      [attr.aria-label]="contact.first_name + ' ' + contact.last_name"
+                      [attr.aria-label]="contact.firstName + ' ' + contact.lastName"
                       (click)="toggleContact(contact.id!); $event.stopPropagation()"
                     />
                   </div>

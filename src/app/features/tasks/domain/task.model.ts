@@ -44,7 +44,7 @@ export interface TaskFile {
 }
 
 // ============================================================
-//  TASK — matches Supabase response with joined contacts
+//  TASK
 // ============================================================
 
 export interface Task {
@@ -56,20 +56,15 @@ export interface Task {
   category: TaskCategory;
   subtasks: Subtask[];
   files: TaskFile[];
-  due_date: string;
-  created_at: string;
-  /**
-   * Joined from `task_contacts` → `contacts` via the Supabase query.
-   * Use {@link getTaskContacts} to get a flat `Contact[]` instead of unwrapping this manually.
-   */
-  assigned_contacts?: { contact: Contact }[];
+  /** A date as `YYYY-MM-DD`, without a time zone. */
+  dueDate: string | null;
+  /** An ISO timestamp. */
+  createdAt: string;
+  assignees: Contact[];
 }
 
-// ============================================================
-//  DTO — what we send to Supabase on create
-// ============================================================
-
-export interface CreateTaskDto {
+/** What the user fills in to create or change a task. */
+export interface TaskDraft {
   title: string;
   description: string;
   status: TaskStatus;
@@ -77,20 +72,8 @@ export interface CreateTaskDto {
   category: TaskCategory;
   subtasks: Subtask[];
   files: TaskFile[];
-  due_date: string;
-  /** Contact UUIDs to assign — persisted via a separate join table by {@link TaskService}. */
-  contact_ids: string[];
-}
-
-/** Partial update — only the fields that changed are sent to the update RPC. */
-export type UpdateTaskDto = Partial<CreateTaskDto>;
-
-// ============================================================
-//  Helper — extract flat Contact[] from task
-// ============================================================
-
-export function getTaskContacts(task: Task): Contact[] {
-  return (task.assigned_contacts ?? []).map((ac) => ac.contact).filter((c): c is Contact => !!c);
+  dueDate: string;
+  assigneeIds: string[];
 }
 
 // ============================================================

@@ -1,4 +1,4 @@
-import { Component, inject, model, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, model, signal } from '@angular/core';
 import { TaskFile } from '../../domain/task.model';
 import { TaskFileList } from '../task-file-list/task-file-list';
 import {
@@ -25,8 +25,6 @@ import { ImageViewerService } from '@shared/ui/image-viewer/image-viewer.service
   selector: 'app-task-file-picker',
   imports: [TaskFileList],
   templateUrl: './task-file-picker.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './task-file-picker.scss',
 })
 export class TaskFilePicker {
@@ -85,7 +83,7 @@ export class TaskFilePicker {
       return;
     }
     try {
-      const taskFile = await buildTaskFile(file);
+      const taskFile = await buildTaskFile(file, new Date());
       if (this.files().length >= MAX_FILES_PER_TASK) {
         this.toast.error(`${file.name}: a task can have at most ${MAX_FILES_PER_TASK} files.`);
         return;

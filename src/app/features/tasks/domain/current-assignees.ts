@@ -14,16 +14,15 @@ import { Task } from './task.model';
 export function withCurrentAssignees(
   task: Task,
   contactsById: Readonly<Record<string, Contact>>,
-  deletedIds: ReadonlySet<string>,
+  deletedIds: readonly string[],
 ): Task {
-  const assigned = task.assigned_contacts ?? [];
-  const current = assigned
-    .filter(({ contact }) => !!contact && !deletedIds.has(contact.id))
-    .map(({ contact }) => ({ contact: currentContact(contact, contactsById[contact.id]) }));
+  const current = task.assignees
+    .filter((contact) => !deletedIds.includes(contact.id))
+    .map((contact) => currentContact(contact, contactsById[contact.id]));
   const isUnchanged =
-    current.length === assigned.length &&
-    current.every(({ contact }, index) => contact === assigned[index].contact);
-  return isUnchanged ? task : { ...task, assigned_contacts: current };
+    current.length === task.assignees.length &&
+    current.every((contact, index) => contact === task.assignees[index]);
+  return isUnchanged ? task : { ...task, assignees: current };
 }
 
 /**
@@ -36,4 +35,4 @@ function currentContact(copy: Contact, listed: Contact | undefined): Contact {
   return isShownTheSame ? copy : listed;
 }
 
-const SHOWN_FIELDS = ['first_name', 'last_name', 'initials', 'color'] as const;
+const SHOWN_FIELDS = ['firstName', 'lastName', 'initials', 'color'] as const;

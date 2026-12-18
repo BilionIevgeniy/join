@@ -11,8 +11,8 @@ export function canEditContact(
   authUserId: string | null,
   isGuest = false,
 ): boolean {
-  if (contact.auth_user_id === null) return true;
-  return contact.auth_user_id === authUserId && !isGuest;
+  if (contact.authUserId === null) return true;
+  return contact.authUserId === authUserId && !isGuest;
 }
 
 /**
@@ -20,5 +20,5 @@ export function canEditContact(
  * deleting one's own account is feature 9 (context/features/plan/9.auth-and-account-settings.md).
  */
 export function canDeleteContact(contact: Contact): boolean {
-  return contact.auth_user_id === null;
+  return contact.authUserId === null;
 }

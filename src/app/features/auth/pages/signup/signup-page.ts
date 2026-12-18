@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -7,14 +7,17 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { AuthService } from '../../data-access/auth.service';
+import { Router, RouterLink } from '@angular/router';
+import { RoutesEnum } from '@core/navigation/route-paths';
+import { AuthStore } from '../../data-access/auth.store';
 import {
   EMAIL_VALIDATORS,
   NAME_VALIDATORS,
   PASSWORD_VALIDATORS,
   isFieldInvalid,
 } from '@shared/util/form-validators';
+import { ToastService } from '@shared/ui/toast/toast.service';
+import { withLoading } from '@shared/util/with-loading';
 import { Button } from '@shared/ui/button/button';
 import { CheckboxButton } from '@shared/ui/checkbox-button/checkbox-button';
 import { BackButton } from '@shared/ui/back-button/back-button';
@@ -35,17 +38,19 @@ function passwordsMatchValidator(control: AbstractControl): ValidationErrors | n
   selector: 'app-signup-page',
   imports: [ReactiveFormsModule, RouterLink, Button, CheckboxButton, BackButton],
   templateUrl: './signup-page.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './signup-page.scss',
 })
 export class SignupPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private fb = inject(FormBuilder);
-  private authService = inject(AuthService);
+  private authStore = inject(AuthStore);
+  private router = inject(Router);
+  private toast = inject(ToastService);
 
   // ─── STATE ────────────────────────────────────────────────
   showPassword = signal(false);
+  /** True until the next page is there: a second click would sign up again. */
+  isLoading = signal(false);
   showConfirmPassword = signal(false);
   acceptedPolicy = signal(false);
   policyTouched = signal(false);
@@ -53,8 +58,8 @@ export class SignupPage {
   // ─── FORM ─────────────────────────────────────────────────
   form = this.fb.group(
     {
-      first_name: ['', NAME_VALIDATORS],
-      last_name: ['', NAME_VALIDATORS],
+      firstName: ['', NAME_VALIDATORS],
+      lastName: ['', NAME_VALIDATORS],
       email: ['', EMAIL_VALIDATORS],
       password: ['', PASSWORD_VALIDATORS],
       confirmPassword: ['', [Validators.required]],
@@ -66,7 +71,6 @@ export class SignupPage {
   private formValue = toSignal(this.form.valueChanges, { initialValue: this.form.value });
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  isLoading = this.authService.isLoading;
   hasPasswordInput = computed(() => !!this.formValue().password);
   hasConfirmPasswordInput = computed(() => !!this.formValue().confirmPassword);
 
@@ -99,13 +103,32 @@ export class SignupPage {
     this.acceptedPolicy.update((v) => !v);
   }
 
-  onSubmit(): void {
+  async onSubmit(): Promise<void> {
     this.policyTouched.set(true);
     if (this.form.invalid || !this.acceptedPolicy()) {
       this.form.markAllAsTouched();
       return;
     }
-    const { first_name, last_name, email, password } = this.form.value;
-    this.authService.signUp(first_name!, last_name!, email!, password!);
+    if (this.isLoading()) return;
+    await withLoading(this.isLoading, () => this.signUp());
+  }
+
+  // ─── PRIVATE ──────────────────────────────────────────────
+
+  private async signUp(): Promise<void> {
+    const { firstName, lastName, email, password } = this.form.value;
+    const outcome = await this.authStore.signUp({
+      firstName: firstName!,
+      lastName: lastName!,
+      email: email!,
+      password: password!,
+    });
+    if (outcome === 'signed-in') {
+      await this.router.navigate(['/', RoutesEnum.SUMMARY]);
+      this.toast.success('You signed up successfully!');
+    } else if (outcome === 'confirm-email') {
+      await this.router.navigate(['/', RoutesEnum.LOGIN]);
+      this.toast.success('Almost done: please confirm your email address, then log in.');
+    }
   }
 }

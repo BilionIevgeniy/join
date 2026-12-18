@@ -2,16 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { Task } from './task.model';
 import { countOpenUrgent, nextOpenDeadline } from './summary-rules';
 
-function task(status: Task['status'], priority: Task['priority'], due_date: string): Task {
-  return { status, priority, due_date } as Task;
+function task(status: Task['status'], priority: Task['priority'], dueDate: string | null): Task {
+  return { status, priority, dueDate } as Task;
 }
 
 describe('countOpenUrgent', () => {
   it('counts urgent tasks that are not done', () => {
     const tasks = [
-      task('todo', 'urgent', ''),
-      task('done', 'urgent', ''),
-      task('inProgress', 'low', ''),
+      task('todo', 'urgent', null),
+      task('done', 'urgent', null),
+      task('inProgress', 'low', null),
     ];
 
     expect(countOpenUrgent(tasks)).toBe(1);
@@ -35,7 +35,7 @@ describe('nextOpenDeadline', () => {
 
   it('has no deadline when every open task is undated or overdue', () => {
     expect(
-      nextOpenDeadline([task('todo', 'low', ''), task('todo', 'low', '2026-01-01')], today),
+      nextOpenDeadline([task('todo', 'low', null), task('todo', 'low', '2026-01-01')], today),
     ).toBeNull();
   });
 });

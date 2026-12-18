@@ -15,40 +15,40 @@
           (click)="openAddModal()"
         />
       </div>
-      @if (contacts().length > 0) {
-        @for (letter of getLetters(); track letter) {
-          <div class="contacts-page__group">
-            <span class="contacts-page__letter">{{ letter }}</span>
-            <div class="contacts-page__divider"></div>
+      @for (group of groupedContacts(); track group.letter) {
+        <div class="contacts-page__group">
+          <span class="contacts-page__letter">{{ group.letter }}</span>
+          <div class="contacts-page__divider"></div>
 
-            @for (contact of groupedContacts()[letter]; track contact.id) {
-              <button
-                type="button"
-                class="contacts-page__item"
-                [class.contacts-page__item--active]="selectedContact()?.id === contact.id"
-                (click)="selectContact(contact)"
-              >
-                <app-avatar
-                  size="small"
-                  [initials]="contact.initials"
-                  [color]="contact.color"
-                  [border]="
-                    selectedContact()?.id === contact.id
-                      ? '2px solid var(--c-avatar-border-color)'
-                      : 'none'
-                  "
-                ></app-avatar>
-                <div class="contacts-page__info">
-                  <span class="contacts-page__name">{{ getFullName(contact) }}</span>
-                  @if (contact.email) {
-                    <span class="contacts-page__email">{{ contact.email }}</span>
-                  }
-                </div>
-              </button>
-            }
-          </div>
-        }
-      } @else {
+          @for (contact of group.contacts; track contact.id) {
+            <button
+              type="button"
+              class="contacts-page__item"
+              [class.contacts-page__item--active]="selectedContact()?.id === contact.id"
+              (click)="selectContact(contact)"
+            >
+              <app-avatar
+                size="small"
+                [initials]="contact.initials"
+                [color]="contact.color"
+                [border]="
+                  selectedContact()?.id === contact.id
+                    ? '2px solid var(--c-avatar-border-color)'
+                    : 'none'
+                "
+              ></app-avatar>
+              <div class="contacts-page__info">
+                <span class="contacts-page__name"
+                  >{{ contact.firstName }} {{ contact.lastName }}</span
+                >
+                @if (contact.email) {
+                  <span class="contacts-page__email">{{ contact.email }}</span>
+                }
+              </div>
+            </button>
+          }
+        </div>
+      } @empty {
         <div class="contacts-page__empty">
           <p>No contacts found</p>
         </div>
@@ -83,7 +83,9 @@
             [border]="'2px solid var(--c-avatar-border-color)'"
           ></app-avatar>
           <div class="contacts-page__detail-meta">
-            <h2 class="contacts-page__detail-name">{{ getFullName(contact) }}</h2>
+            <h2 class="contacts-page__detail-name">
+              {{ contact.firstName }} {{ contact.lastName }}
+            </h2>
             <div class="contacts-page__detail-actions">
               @if (canEditSelected()) {
                 <app-button

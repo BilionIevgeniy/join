@@ -1,11 +1,4 @@
-import {
-  Component,
-  OnDestroy,
-  OnInit,
-  input,
-  output,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { Component, OnDestroy, OnInit, input, output } from '@angular/core';
 import { Toast as ToastModel } from '../toast.model';
 
 const AUTO_CLOSE_DELAY = 3000;
@@ -14,8 +7,6 @@ const AUTO_CLOSE_DELAY = 3000;
 @Component({
   selector: 'app-toast',
   templateUrl: './toast.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './toast.scss',
 })
 export class Toast implements OnInit, OnDestroy {

@@ -6,8 +6,8 @@ Rules for every line of JOIN. Check Angular APIs against the installed version (
 
 - `strict` stays on (with `strictTemplates`, `strictInjectionParameters`, `noPropertyAccessFromIndexSignature`)
 - No `any`; use `unknown` and narrow. Errors in `catch` are `unknown`
-- The generated `database.types.ts` (`Row`/`Insert`/`Update`) is the data contract; domain models are camelCase types in `domain/*.model.ts`, mapped by pure, tested mappers next to the repository in `data-access/`; snake_case and `Json` never reach components (ADR from feature 6)
-- Dates without time are `date` columns and plain `YYYY-MM-DD` strings in the model; "now" comes from the `CLOCK` token, never `new Date()` in domain code; display through `Intl`/`DatePipe` with the locale
+- The generated `database.types.ts` (`Row`/`Insert`/`Update`) is the data contract; domain models are camelCase types in `domain/*.model.ts`, mapped by pure, tested mappers next to the repository in `data-access/`; snake_case and `Json` never leave `data-access/` (ADR 0011)
+- Dates without time are `date` columns and plain `YYYY-MM-DD` strings in the model, compared as text; "now" comes from the `CLOCK` token and today's date from `injectToday()` (`core/time`), never `new Date()` in domain code (a pure function takes `today` or `now` as a parameter); a template shows a date with the `longDate` pipe, not with Angular's `DatePipe` (12 kB in the initial bundle)
 - Prefer `type` unions and `as const` objects over `enum` for new code
 - Path aliases (`@core/*`, `@shared/*`, `@features/*`) instead of long relative paths; another feature only through `@features/<name>` (its `index.ts`) or `@features/<name>/ui` (its public components)
 
@@ -26,7 +26,8 @@ Rules for every line of JOIN. Check Angular APIs against the installed version (
 
 - State is signals. Derive with `computed()`; a writable value that resets when its source changes is `linkedSignal()`
 - `effect()` only for side effects outside the signal graph (DOM, storage, logging, a third-party widget), never to copy one signal into another
-- Feature state lives in an NgRx SignalStore in the feature's `data-access/` (`withState`, `withComputed`, `withMethods`, `withEntities` for lists); loads use `resource()` inside the store (ADR from feature 6)
+- Feature state lives in an NgRx SignalStore in the feature's `data-access/` (`withState`, `withComputed`, `withMethods`); a loaded list uses `withLinkedEntities` (`core/state/`) with the NgRx entity updaters, keyed by its context, and writes go through `withUserWrites` (ADR 0010). A member that only the store itself uses starts with `_`
+- A repository is a plain class with the Supabase client in its constructor, and an `InjectionToken` (`TASK_REPOSITORY`) that creates it (ADR 0011)
 - RxJS only where it fits better (event streams, debounce of input): bridge with `toSignal`/`toObservable`; every `subscribe` ends with `takeUntilDestroyed()`
 - Optimistic updates only where the rollback is cheap and the result is known (moving a task, toggling a subtask); not where the server decides the data (ids, dates)
 
@@ -72,7 +73,7 @@ Target WCAG 2.1 AA (BFSG). Checked by the template lint rules (feature 2), axe i
 
 ## Error handling
 
-- Repositories throw typed errors (`{ code, message }` mapped from Supabase errors); stores catch, roll back, and expose an error state; components show it
+- Repositories throw a `DataError` with a code from a closed list, made by `toDataError()` (`core/supabase`); stores catch, roll back, show the error and expose a load error; the page shows the success, once the dialog has closed
 - The global `ErrorHandler` (feature 13) logs unexpected errors through the logger (and Sentry); no `console.*` outside the logger
 - User-facing messages come from one place (a message map per feature, i18n keys from feature 22), never raw Supabase messages
 

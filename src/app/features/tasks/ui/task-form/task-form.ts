@@ -1,14 +1,5 @@
 /* eslint-disable max-lines -- the Signal Forms rewrite of feature 15 splits this form (context/features/plan/15.signal-forms.md) */
-import {
-  Component,
-  OnInit,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -26,14 +17,13 @@ import {
   TaskCategory,
   Subtask,
   TaskFile,
-  CreateTaskDto,
+  TaskDraft,
 } from '../../domain/task.model';
 import { PriorityButton } from '../priority-button/priority-button';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { TaskFilePicker } from '../task-file-picker/task-file-picker';
 import { isFieldInvalid } from '@shared/util/form-validators';
 import { countRemaining, takeVisible } from '@shared/util/visible-items';
-import { localDate } from '@shared/util/local-date';
 
 /** The database refuses more (`tasks_subtasks_valid`). */
 const MAX_SUBTASKS = 50;
@@ -43,15 +33,13 @@ const MAX_SUBTASKS = 50;
  *
  * Used both as a standalone page ({@link AddTaskPage}) and inside the app-wide
  * modal (opened via {@link ModalService} for the "add task" / "edit task" flows).
- * Emits {@link save} with a ready-to-persist DTO; the caller owns actually
- * calling {@link TaskService}.
+ * Emits {@link save} with a draft ready to save; the caller owns actually
+ * calling {@link TasksStore}.
  */
 @Component({
   selector: 'app-task-form',
   imports: [ReactiveFormsModule, PriorityButton, Avatar, TaskFilePicker],
   templateUrl: './task-form.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './task-form.scss',
 })
 export class TaskForm implements OnInit {
@@ -65,6 +53,8 @@ export class TaskForm implements OnInit {
   task = input<Task | null>(null);
   /** Full contact list, used to populate the "assigned to" dropdown. */
   contacts = input.required<Contact[]>();
+  /** The local date as `YYYY-MM-DD`; a new due date must not be before it. */
+  today = input.required<string>();
   /** Disables the save button / shows a spinner while a save request is in flight. */
   isLoading = input<boolean>(false);
   /** True when rendered inside the app-wide modal, as opposed to the standalone page. */
@@ -73,13 +63,12 @@ export class TaskForm implements OnInit {
   isEdit = input<boolean>(false);
 
   // ─── OUTPUTS ──────────────────────────────────────────────
-  /** Emitted with a ready-to-persist DTO when the user submits a valid form. */
-  save = output<CreateTaskDto>();
+  /** Emitted with a draft ready to save when the user submits a valid form. */
+  save = output<TaskDraft>();
   /** Emitted when the user cancels out of the form (e.g. closes the modal). */
   cancelled = output<void>();
 
   // ─── STATE ────────────────────────────────────────────────
-  today = localDate(new Date());
   subtasks = signal<Subtask[]>([]);
   files = signal<TaskFile[]>([]);
   subtaskInput = signal('');
@@ -95,7 +84,7 @@ export class TaskForm implements OnInit {
 
   /** Max number of assigned-contact avatars rendered before collapsing into a "+N" badge. */
   private readonly maxVisibleAvatars = 3;
-  // Original due_date of the task being edited, used to exempt an
+  // Original dueDate of the task being edited, used to exempt an
   // unchanged past date from minDateValidator. Null when creating a new task.
   private originalDueDate: string | null = null;
   // Snapshot of title/description/.../subtasks as they were when the
@@ -107,10 +96,10 @@ export class TaskForm implements OnInit {
     // At least one character that is not a space: the database checks the trimmed title.
     title: ['', [Validators.required, Validators.pattern(/\S/)]],
     description: [''],
-    due_date: ['', [Validators.required, this.minDateValidator()]],
+    dueDate: ['', [Validators.required, this.minDateValidator()]],
     priority: ['medium' as TaskPriority],
     category: ['' as TaskCategory, [Validators.required]],
-    assigned_contacts: [[] as string[]],
+    assigneeIds: [[] as string[]],
   });
 
   // Reactive view of the form's current value, used to compare against
@@ -124,9 +113,7 @@ export class TaskForm implements OnInit {
     const q = this.searchQuery().toLowerCase().trim();
     if (!q) return this.contacts();
     return this.contacts().filter(
-      (c) =>
-        c.first_name.toLowerCase().includes(q) ||
-        (c.last_name && c.last_name.toLowerCase().includes(q)),
+      (c) => c.firstName.toLowerCase().includes(q) || c.lastName.toLowerCase().includes(q),
     );
   });
 
@@ -153,9 +140,9 @@ export class TaskForm implements OnInit {
     const task = this.task();
     if (!task) return;
 
-    // Exempt the task's existing due_date from minDateValidator so editing
+    // Exempt the task's existing dueDate from minDateValidator so editing
     // other fields doesn't block saving on an already-past due date.
-    this.originalDueDate = task.due_date;
+    this.originalDueDate = task.dueDate;
 
     this.prefillFormFields(task);
     this.subtasks.set(task.subtasks ?? []);
@@ -168,10 +155,10 @@ export class TaskForm implements OnInit {
 
   // ─── FORM VALIDITY ────────────────────────────────────────
 
-  /** True when all required fields (title, due_date, category) are valid. */
+  /** True when all required fields (title, dueDate, category) are valid. */
   isFormValid(): boolean {
-    const { title, due_date, category } = this.form.controls;
-    return title.valid && due_date.valid && category.valid;
+    const { title, dueDate, category } = this.form.controls;
+    return title.valid && dueDate.valid && category.valid;
   }
 
   isFieldInvalid(field: string): boolean {
@@ -187,20 +174,20 @@ export class TaskForm implements OnInit {
   // ─── ASSIGNED CONTACTS ────────────────────────────────────
 
   toggleContact(contactId: string): void {
-    const current = this.form.get('assigned_contacts')!.value as string[];
+    const current = this.form.get('assigneeIds')!.value as string[];
     const updated = current.includes(contactId)
       ? current.filter((id) => id !== contactId)
       : [...current, contactId];
-    this.form.patchValue({ assigned_contacts: updated });
+    this.form.patchValue({ assigneeIds: updated });
   }
 
   isContactSelected(contactId: string): boolean {
-    const current = this.form.get('assigned_contacts')!.value as string[];
+    const current = this.form.get('assigneeIds')!.value as string[];
     return current.includes(contactId);
   }
 
   getSelectedContacts(): Contact[] {
-    const ids = this.form.get('assigned_contacts')!.value as string[];
+    const ids = this.form.get('assigneeIds')!.value as string[];
     return this.contacts().filter((c) => ids.includes(c.id!));
   }
 
@@ -316,24 +303,24 @@ export class TaskForm implements OnInit {
 
   onSave(): void {
     if (!this.isFormValid()) return;
-    const { title, description, due_date, priority, category, assigned_contacts } = this.form.value;
-    const dto: CreateTaskDto = {
+    const { title, description, dueDate, priority, category, assigneeIds } = this.form.value;
+    const draft: TaskDraft = {
       title: title!,
       description: description ?? '',
-      due_date: due_date!,
+      dueDate: dueDate!,
       // Editing keeps the task's current column; only a brand-new task uses initialStatus.
       status: this.task()?.status ?? this.initialStatus(),
       priority: (priority as TaskPriority) ?? 'medium',
       category: category as TaskCategory,
       subtasks: this.subtasks(),
       files: this.files(),
-      contact_ids: assigned_contacts ?? [],
+      assigneeIds: assigneeIds ?? [],
     };
-    this.save.emit(dto);
+    this.save.emit(draft);
   }
 
   onClear(): void {
-    this.form.reset({ priority: 'medium', assigned_contacts: [] });
+    this.form.reset({ priority: 'medium', assigneeIds: [] });
     this.subtasks.set([]);
     this.files.set([]);
     this.subtaskInput.set('');
@@ -351,7 +338,7 @@ export class TaskForm implements OnInit {
     return (control: AbstractControl) => {
       if (!control.value) return null;
       if (this.originalDueDate && control.value === this.originalDueDate) return null;
-      return control.value < this.today ? { minDate: true } : null;
+      return control.value < this.today() ? { minDate: true } : null;
     };
   }
 
@@ -364,10 +351,10 @@ export class TaskForm implements OnInit {
     return JSON.stringify({
       title: formValue.title ?? '',
       description: formValue.description ?? '',
-      due_date: formValue.due_date ?? '',
+      dueDate: formValue.dueDate ?? '',
       priority: formValue.priority ?? 'medium',
       category: formValue.category ?? '',
-      assigned_contacts: [...(formValue.assigned_contacts ?? [])].sort(),
+      assigneeIds: [...(formValue.assigneeIds ?? [])].sort(),
       subtasks: subtasks.map((s) => ({ id: s.id, title: s.title, done: s.done })),
       // name+size+type, not id/data: id is a fresh UUID on every re-upload
       // (would falsely flag "changed" for a removed-then-re-added identical
@@ -377,22 +364,20 @@ export class TaskForm implements OnInit {
     });
   }
 
-  /** Prefills title/description/due_date/priority/category from the task being edited. */
+  /** Prefills title/description/dueDate/priority/category from the task being edited. */
   private prefillFormFields(task: Task): void {
     this.form.patchValue({
       title: task.title,
       description: task.description,
-      due_date: task.due_date,
+      dueDate: task.dueDate ?? '',
       priority: task.priority,
       category: task.category,
     });
   }
 
-  /** Prefills the assigned_contacts control from the task's joined contact ids. */
+  /** Prefills the picked assignees from the task. */
   private prefillAssignedContacts(task: Task): void {
-    const ids = (task.assigned_contacts ?? [])
-      .map((ac) => ac.contact?.id)
-      .filter((id): id is string => !!id);
-    this.form.patchValue({ assigned_contacts: ids });
+    const ids = task.assignees.map((contact) => contact.id);
+    this.form.patchValue({ assigneeIds: ids });
   }
 }

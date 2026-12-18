@@ -14,7 +14,8 @@ src/app/
     config/                               APP_CONFIG token, loader and schema of config.json (feature 2)
     error/                                global ErrorHandler, logger
     navigation/                           the route paths
-    time/                                 CLOCK token
+    time/                                 CLOCK token, injectToday()
+    state/                                withLinkedEntities: entities linked to a keyed resource
     i18n/ …                               (later features)
   shell/                                  main layout (signed-in), public layout (login, sign-up, legal, help — no data loads), header, sidebar
   shared/
@@ -51,7 +52,7 @@ e2e/                                      Playwright journeys
 3. Dependencies between features point one way: `board → tasks → contacts → workspaces → auth`, `summary → tasks, auth`, `notifications → tasks`, `legal` depends on nothing. No cycles. `shell` may import features' `index.ts`; no feature imports `shell`.
    3a. Stores never call each other's reset or load methods: a store's `resource()` is keyed by the context it depends on (`currentUserId()`, `currentWorkspaceId()`), so a sign-out or a workspace switch empties it by itself.
 4. `shared/` and `core/` never import from `features/` or `shell/`.
-5. Every feature's pages are lazy-loaded (`loadComponent`/`loadChildren`); a store with per-page state is provided at route level, a store with app-wide state (`auth`, the current workspace) in root.
+5. Every feature's pages are lazy-loaded (`loadComponent`/`loadChildren`); a store with per-page state is provided at route level, a store with app-wide state (`auth`, the current workspace) or with data that all signed-in pages share (contacts, tasks) in root.
 6. Security lives in the database (RLS, Storage policies, Edge Functions). Guards and hidden buttons are UX only.
 7. The generated `database.types.ts` is the data contract; the repository maps rows to the feature's camelCase models with pure, tested mappers; components never see row types.
 8. A folder past about 12 files is split by topic.
@@ -98,5 +99,5 @@ Each rule the lint enforces gets a line here with the rule name. The config is `
 - No forgotten `await` in the browser tests (`e2e/`, `playwright.config.ts`): `@typescript-eslint/no-floating-promises`, with type information from `tsconfig.e2e.json`
 - Node scripts (`scripts/**/*.mjs`, the deploy path) and the tool configs in the repo root: `@eslint/js` recommended with Node globals (`globals`); `console` is allowed there (CLI output)
 - Boundaries between folders (rules 1–4 and the role table): `@sheriff-arch/sheriff/dependency-rule`, `encapsulation` and `deep-import`, configured in `sheriff.config.ts` with one tag per feature and per role. A new feature needs its `feature:` line there, and a feature with public components its `componentsOf(…)` in the features that render them, or the lint fails. What Sheriff cannot see stays for the review: a `ui/` component that injects a service of another feature, and a page that `app.routes.ts` imports without `loadComponent`
-- Only repositories use the Supabase client (rule 1): `no-restricted-imports`, and `no-restricted-syntax` for `import()`, for `@supabase/*` and `supabase-client` in `src/app`; `core/supabase`, `*.repository.ts` and specs are exempt, and by name the three services that feature 6 replaces
+- Only repositories use the Supabase client (rule 1): `no-restricted-imports`, and `no-restricted-syntax` for `import()`, for `@supabase/*` and `supabase-client` in `src/app`; `core/supabase`, `*.repository.ts` and specs are exempt
 - No rule that fights Prettier: `eslint-config-prettier`, last in the config

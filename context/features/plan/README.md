@@ -14,38 +14,38 @@ Rules for every spec:
 - Work found during a feature is done in that feature; what is too large goes into the Scope of the matching spec below
 - When a feature is merged, tick it here and add it to `context/feature-history.md`
 
-| #   | Feature                                                                                | Priority   | Status |
-| --- | -------------------------------------------------------------------------------------- | ---------- | ------ |
-| 1   | [Angular 22 and TypeScript 6](../1.angular-22-upgrade.md)                              | MUST       | [x]    |
-| 2   | [Tooling, CI, deploy and runtime config](../2.tooling-ci-deploy.md)                    | MUST       | [x]    |
-| 3   | [Supabase as code and security lockdown](../3.supabase-as-code-and-lockdown.md)        | MUST       | [x]    |
-| 4   | [E2E smoke tests](../4.e2e-smoke.md)                                                   | MUST       | [x]    |
-| 5   | [Feature folders and boundary lint](../5.feature-folders-and-boundaries.md)            | MUST       | [x]    |
-| 6   | [SignalStores, repositories and data contract](6.stores-repositories-data-contract.md) | MUST       | [ ]    |
-| 7   | [Unit and component tests](7.unit-and-component-tests.md)                              | MUST       | [ ]    |
-| 8   | [Workspaces, invitations, permissions and RLS](8.workspaces-and-rls.md)                | MUST       | [ ]    |
-| 29  | [Managing workspaces and task numbers](29.workspace-management.md)                     | MUST       | [ ]    |
-| 9   | [Auth completeness and account settings](9.auth-and-account-settings.md)               | MUST       | [ ]    |
-| 25  | [Sign in with GitHub and Google](25.oauth-sign-in.md)                                  | MUST       | [ ]    |
-| 26  | [Email outbox and invitation emails](26.email-outbox-and-invitations.md)               | MUST       | [ ]    |
-| 10  | [Files in Storage and subtasks as rows](10.files-and-subtasks.md)                      | MUST       | [ ]    |
-| 11  | [Design tokens and shared UI kit](11.design-tokens-and-ui-kit.md)                      | MUST       | [ ]    |
-| 27  | [Custom board columns](27.board-columns.md)                                            | MUST       | [ ]    |
-| 12  | [Routing, filters and UX](12.routing-and-ux.md)                                        | MUST       | [ ]    |
-| 13  | [Data states, errors and monitoring](13.data-states-errors-monitoring.md)              | MUST       | [ ]    |
-| 14  | [CDK drag and drop, ordering and accessibility](14.drag-drop-ordering-and-a11y.md)     | MUST       | [ ]    |
-| 15  | [Signal Forms](15.signal-forms.md)                                                     | MUST       | [ ]    |
-| 16  | [Workspace labels](16.workspace-labels.md)                                             | SHOULD     | [ ]    |
-| 17  | [Comments and activity log](17.comments-and-activity-log.md)                           | MUST       | [ ]    |
-| 18  | [Legal pages, privacy and data export](18.legal-and-privacy.md)                        | MUST       | [ ]    |
-| 19  | [Hardening: performance, CSP and headers](19.hardening.md)                             | MUST       | [ ]    |
-| 20  | [Realtime board](20.realtime-board.md)                                                 | MUST       | [ ]    |
-| 21  | [In-app notifications](21.in-app-notifications.md)                                     | MUST       | [ ]    |
-| 30  | [Email bounces and suppression list](30.email-bounces.md)                              | MUST       | [ ]    |
-| 28  | [Email notifications](28.email-notifications.md)                                       | MUST       | [ ]    |
-| 22  | [English and German (i18n)](22.i18n-en-de.md)                                          | MUST       | [ ]    |
-| 23  | [Full E2E suite](23.e2e-full.md)                                                       | MUST       | [ ]    |
-| 24  | [Final review and v1.0.0](24.final-review.md)                                          | MUST, last | [ ]    |
+| #   | Feature                                                                                   | Priority   | Status |
+| --- | ----------------------------------------------------------------------------------------- | ---------- | ------ |
+| 1   | [Angular 22 and TypeScript 6](../1.angular-22-upgrade.md)                                 | MUST       | [x]    |
+| 2   | [Tooling, CI, deploy and runtime config](../2.tooling-ci-deploy.md)                       | MUST       | [x]    |
+| 3   | [Supabase as code and security lockdown](../3.supabase-as-code-and-lockdown.md)           | MUST       | [x]    |
+| 4   | [E2E smoke tests](../4.e2e-smoke.md)                                                      | MUST       | [x]    |
+| 5   | [Feature folders and boundary lint](../5.feature-folders-and-boundaries.md)               | MUST       | [x]    |
+| 6   | [SignalStores, repositories and data contract](../6.stores-repositories-data-contract.md) | MUST       | [x]    |
+| 7   | [Unit and component tests](7.unit-and-component-tests.md)                                 | MUST       | [ ]    |
+| 8   | [Workspaces, invitations, permissions and RLS](8.workspaces-and-rls.md)                   | MUST       | [ ]    |
+| 29  | [Managing workspaces and task numbers](29.workspace-management.md)                        | MUST       | [ ]    |
+| 9   | [Auth completeness and account settings](9.auth-and-account-settings.md)                  | MUST       | [ ]    |
+| 25  | [Sign in with GitHub and Google](25.oauth-sign-in.md)                                     | MUST       | [ ]    |
+| 26  | [Email outbox and invitation emails](26.email-outbox-and-invitations.md)                  | MUST       | [ ]    |
+| 10  | [Files in Storage and subtasks as rows](10.files-and-subtasks.md)                         | MUST       | [ ]    |
+| 11  | [Design tokens and shared UI kit](11.design-tokens-and-ui-kit.md)                         | MUST       | [ ]    |
+| 27  | [Custom board columns](27.board-columns.md)                                               | MUST       | [ ]    |
+| 12  | [Routing, filters and UX](12.routing-and-ux.md)                                           | MUST       | [ ]    |
+| 13  | [Data states, errors and monitoring](13.data-states-errors-monitoring.md)                 | MUST       | [ ]    |
+| 14  | [CDK drag and drop, ordering and accessibility](14.drag-drop-ordering-and-a11y.md)        | MUST       | [ ]    |
+| 15  | [Signal Forms](15.signal-forms.md)                                                        | MUST       | [ ]    |
+| 16  | [Workspace labels](16.workspace-labels.md)                                                | SHOULD     | [ ]    |
+| 17  | [Comments and activity log](17.comments-and-activity-log.md)                              | MUST       | [ ]    |
+| 18  | [Legal pages, privacy and data export](18.legal-and-privacy.md)                           | MUST       | [ ]    |
+| 19  | [Hardening: performance, CSP and headers](19.hardening.md)                                | MUST       | [ ]    |
+| 20  | [Realtime board](20.realtime-board.md)                                                    | MUST       | [ ]    |
+| 21  | [In-app notifications](21.in-app-notifications.md)                                        | MUST       | [ ]    |
+| 30  | [Email bounces and suppression list](30.email-bounces.md)                                 | MUST       | [ ]    |
+| 28  | [Email notifications](28.email-notifications.md)                                          | MUST       | [ ]    |
+| 22  | [English and German (i18n)](22.i18n-en-de.md)                                             | MUST       | [ ]    |
+| 23  | [Full E2E suite](23.e2e-full.md)                                                          | MUST       | [ ]    |
+| 24  | [Final review and v1.0.0](24.final-review.md)                                             | MUST, last | [ ]    |
 
 MUST/SHOULD is a priority, not a cut: every feature is built.
 

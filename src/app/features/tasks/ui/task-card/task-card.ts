@@ -1,9 +1,8 @@
-import { Component, computed, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import {
   ALL_TASK_STATUSES,
   getCategoryModifierClass,
   getPriorityIconUrl,
-  getTaskContacts,
   STATUS_LABELS,
   Task,
   TaskStatus,
@@ -16,8 +15,6 @@ import { Avatar } from '@shared/ui/avatar/avatar';
   selector: 'app-task-card',
   imports: [Avatar],
   templateUrl: './task-card.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './task-card.scss',
 })
 export class TaskCard {
@@ -36,10 +33,9 @@ export class TaskCard {
   private readonly maxVisibleAvatars = 3;
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  assignedContacts = computed(() => getTaskContacts(this.task()));
-  visibleContacts = computed(() => takeVisible(this.assignedContacts(), this.maxVisibleAvatars));
+  visibleContacts = computed(() => takeVisible(this.task().assignees, this.maxVisibleAvatars));
   remainingContactsCount = computed(() =>
-    countRemaining(this.assignedContacts(), this.maxVisibleAvatars),
+    countRemaining(this.task().assignees, this.maxVisibleAvatars),
   );
 
   doneSubtasks = computed(() => this.task().subtasks.filter((s) => s.done).length);

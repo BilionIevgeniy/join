@@ -30,7 +30,7 @@ Solid lines exist today (Storage from feature 10), dashed lines are planned (Rea
 
 ## 5. Building block view
 
-The layout (the rules are in `context/architecture-rules.md`, the reasons in [ADR 0009](adr/0009-feature-folders-and-sheriff.md)). Until feature 6, one `*.service.ts` per feature holds the state and calls Supabase in place of the store and the repository:
+The layout (the rules are in `context/architecture-rules.md`, the reasons in [ADR 0009](adr/0009-feature-folders-and-sheriff.md)). A store holds the state of a feature, a repository is the only code that calls Supabase ([ADR 0010](adr/0010-signalstore-keyed-by-user.md), [ADR 0011](adr/0011-data-contract-repositories-and-dates.md)):
 
 ```text
 app.routes.ts ─ lazy routes ─▶ features/*/pages   (containers)
@@ -43,7 +43,7 @@ app.routes.ts ─ lazy routes ─▶ features/*/pages   (containers)
 pages ─ inputs/outputs ─▶ features/*/ui, shared/ui   (presentational)
 ```
 
-Around the features: `core/` (Supabase client, configuration, route paths), `shared/ui` and `shared/util` (no feature knowledge) and `shell/` with two layouts. `PublicLayout` serves the login, sign-up, help and the legal pages and loads no data; `MainLayout` serves the signed-in pages with the sidebar, the header and the app-wide dialog. Features depend on each other in one direction (`board → tasks → contacts → workspaces → auth`) and only through their `index.ts` or `ui/index.ts`; Sheriff checks this in `npm run lint`.
+Around the features: `core/` (Supabase client, configuration, route paths, the clock, the store feature that links entities to a resource), `shared/ui` and `shared/util` (no feature knowledge) and `shell/` with two layouts. `PublicLayout` serves the login, sign-up, help and the legal pages and loads no data; `MainLayout` serves the signed-in pages with the sidebar, the header and the app-wide dialog. Features depend on each other in one direction (`board → tasks → contacts → workspaces → auth`) and only through their `index.ts` or `ui/index.ts`; Sheriff checks this in `npm run lint`.
 
 | Feature         | Owns                                                                                       |
 | --------------- | ------------------------------------------------------------------------------------------ |
@@ -58,7 +58,9 @@ Around the features: `core/` (Supabase client, configuration, route paths), `sha
 
 ## 6. Runtime view
 
-Today: on startup `main.ts` loads and validates `config.json` (a failure shows a static error page), then starts Angular with `APP_CONFIG`; `provideAppInitializer` restores the session (a session whose contact is gone is dropped on the device); "Guest log in" signs in anonymously, and a trigger on `auth.users` creates the Guest contact and a private demo board, as it creates the contact of every sign-up; `MainLayout` loads all contacts and tasks, which are keyed by the signed-in user, so a sign-out empties them (the public pages use `PublicLayout` and load nothing); creating or editing a task calls one RPC (task and assignees in one transaction) and reloads that task; moving a task or toggling a subtask updates the UI first and rolls back on error.
+Today: on startup `main.ts` loads and validates `config.json` (a failure shows a static error page), then starts Angular with `APP_CONFIG`; `provideAppInitializer` restores the session (a session whose contact is gone is dropped on the device); "Guest log in" signs in anonymously, and a trigger on `auth.users` creates the Guest contact and a private demo board, as it creates the contact of every sign-up; `AuthStore` then has a `currentUserId`, and the login page opens the summary. `MainLayout` injects `ContactsStore` and `TasksStore`, whose `resource()` loads by that id: no id means no request and an empty store, another id cancels the running load (the public pages use `PublicLayout` and load nothing). Coming back from a public page loads both again.
+
+A change goes page → store → repository. Creating or editing a task calls one RPC (task and assignees in one transaction) and reads that task back; the store shows an error itself, and the page shows the success once its dialog has closed. Moving a task or toggling a subtask updates the screen first and rolls back on error; a load that finishes meanwhile does not undo it. An answer that arrives after another user has signed in is dropped.
 
 The flows of later features (invitations, uploads to Storage, realtime) are added here by the feature that builds them.
 
@@ -71,9 +73,9 @@ The flows of later features (invitations, uploads to Storage, realtime) are adde
 
 ## 8. Cross-cutting concepts
 
-- **State**: signals; feature stores (NgRx SignalStore from feature 6) keyed by user and workspace; `computed` for everything derived
+- **State**: signals; feature stores (NgRx SignalStore) keyed by the user, from feature 8 by the workspace; `computed` for everything derived
 - **Configuration**: one build for every environment; `config.json` per deploy context, loaded before bootstrap into `APP_CONFIG` ([ADR 0003](adr/0003-runtime-configuration.md))
-- **Data contract**: generated DB types, mapped to camelCase domain models in repositories (feature 6)
+- **Data contract**: generated DB types, mapped to camelCase domain models next to the repositories
 - **Concurrency**: `version` checks, subtasks as rows, fractional ordering, activity by triggers (features 8, 10, 14, 17)
 - **UI kit**: design tokens and CDK/Aria-based components with harnesses (feature 11)
 - **Errors**: repositories map Supabase errors to typed errors; stores expose error state; a global `ErrorHandler` reports the unexpected (feature 13)

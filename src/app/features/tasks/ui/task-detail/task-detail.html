@@ -12,7 +12,7 @@
 
     <div class="task-modal__row">
       <span class="task-modal__label">Due date:</span>
-      <span class="task-modal__value">{{ task().due_date }}</span>
+      <span class="task-modal__value">{{ task().dueDate | longDate }}</span>
     </div>
 
     <div class="task-modal__row">
@@ -23,15 +23,15 @@
       </span>
     </div>
 
-    @if (assignedContacts().length > 0) {
+    @if (task().assignees.length > 0) {
       <div class="task-modal__section">
         <span class="task-modal__label">Assigned To:</span>
         <div class="task-modal__contacts-wrapper">
           <div class="task-modal__contacts">
-            @for (contact of assignedContacts(); track contact.id) {
+            @for (contact of task().assignees; track contact.id) {
               <div class="task-modal__contact">
                 <app-avatar size="small" [initials]="contact.initials" [color]="contact.color" />
-                <span>{{ contact.first_name }} {{ contact.last_name }}</span>
+                <span>{{ contact.firstName }} {{ contact.lastName }}</span>
               </div>
             }
           </div>

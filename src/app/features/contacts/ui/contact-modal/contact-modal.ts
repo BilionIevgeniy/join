@@ -1,6 +1,6 @@
-import { Component, computed, input, output, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, input, output, OnInit } from '@angular/core';
 import { ReactiveFormsModule, FormGroup, FormControl, Validators } from '@angular/forms';
-import { Contact, ContactMode, CreateContactDto } from '../../domain/contact.model';
+import { Contact, ContactMode, ContactDraft } from '../../domain/contact.model';
 import { EMAIL_VALIDATORS, NAME_VALIDATORS } from '@shared/util/form-validators';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { Button } from '@shared/ui/button/button';
@@ -10,8 +10,6 @@ import { Button } from '@shared/ui/button/button';
   selector: 'app-contact-modal',
   imports: [ReactiveFormsModule, Avatar, Button],
   templateUrl: './contact-modal.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './contact-modal.scss',
 })
 export class ContactModal implements OnInit {
@@ -23,7 +21,7 @@ export class ContactModal implements OnInit {
   canDelete = input<boolean>(false);
 
   // ─── OUTPUTS ──────────────────────────────────────────────
-  save = output<CreateContactDto>();
+  save = output<ContactDraft>();
   delete = output<Contact>();
   closed = output<void>();
 
@@ -35,8 +33,8 @@ export class ContactModal implements OnInit {
 
   // ─── FORM ─────────────────────────────────────────────────
   form = new FormGroup({
-    first_name: new FormControl('', NAME_VALIDATORS),
-    last_name: new FormControl('', NAME_VALIDATORS),
+    firstName: new FormControl('', NAME_VALIDATORS),
+    lastName: new FormControl('', NAME_VALIDATORS),
     email: new FormControl('', EMAIL_VALIDATORS),
     // The database accepts at most 30 characters (`contacts_phone_valid`).
     phone: new FormControl('', [
@@ -52,8 +50,8 @@ export class ContactModal implements OnInit {
     const contact = this.contact();
     if (this.mode() === 'edit' && contact) {
       this.form.setValue({
-        first_name: contact.first_name,
-        last_name: contact.last_name ?? '',
+        firstName: contact.firstName,
+        lastName: contact.lastName,
         email: contact.email ?? '',
         phone: contact.phone ?? '',
       });
@@ -80,8 +78,8 @@ export class ContactModal implements OnInit {
       return;
     }
     this.save.emit({
-      first_name: (this.getField('first_name').value ?? '').trim(),
-      last_name: (this.getField('last_name').value ?? '').trim(),
+      firstName: (this.getField('firstName').value ?? '').trim(),
+      lastName: (this.getField('lastName').value ?? '').trim(),
       email: this.getField('email').value ?? '',
       phone: (this.getField('phone').value ?? '').trim(),
     });

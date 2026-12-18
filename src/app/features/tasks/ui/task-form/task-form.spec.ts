@@ -12,6 +12,7 @@ describe('TaskForm limits', () => {
       imports: [TaskForm],
     });
     fixture = TestBed.createComponent(TaskForm);
+    fixture.componentRef.setInput('today', '2026-12-18');
     fixture.componentRef.setInput('contacts', []);
     form = fixture.componentInstance;
     form.subtasks.set([{ id: 's1', title: 'Estimate', done: false }]);
@@ -73,6 +74,14 @@ describe('TaskForm limits', () => {
     form.form.controls.title.setValue(' Plan the sprint');
     expect(form.form.controls.title.valid).toBe(true);
   });
+
+  it('accepts a due date from today on', () => {
+    form.form.controls.dueDate.setValue('2026-12-17');
+    expect(form.form.controls.dueDate.valid).toBe(false);
+
+    form.form.controls.dueDate.setValue('2026-12-18');
+    expect(form.form.controls.dueDate.valid).toBe(true);
+  });
 });
 
 // Focus opened the list and the click that caused it closed it again.
@@ -82,8 +91,9 @@ describe('TaskForm assignee list', () => {
   beforeEach(async () => {
     TestBed.configureTestingModule({ imports: [TaskForm] });
     fixture = TestBed.createComponent(TaskForm);
+    fixture.componentRef.setInput('today', '2026-12-18');
     fixture.componentRef.setInput('contacts', [
-      { id: 'c1', first_name: 'Emil', last_name: 'Erle', initials: 'EE', color: '#FF7A00' },
+      { id: 'c1', firstName: 'Emil', lastName: 'Erle', initials: 'EE', color: '#FF7A00' },
     ]);
     await fixture.whenStable();
   });

@@ -1,39 +1,34 @@
-import {
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  OnInit,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Header } from './header/header';
 import { Sidebar } from './sidebar/sidebar';
-import { ContactService } from '@features/contacts';
+import { ContactsStore } from '@features/contacts';
 import { Loader } from '@shared/ui/loader/loader';
 import { ImageViewerService } from '@shared/ui/image-viewer/image-viewer.service';
 import { Modal } from '@shared/ui/modal/modal';
 import { ModalService } from '@shared/ui/modal/modal.service';
-import { TaskService } from '@features/tasks';
+import { TasksStore } from '@features/tasks';
 
 /** MainLayout — shell for authenticated pages: sidebar, header, router outlet, and the app-wide modal/loader. */
 @Component({
   selector: 'app-main-layout',
   imports: [RouterOutlet, Sidebar, Header, Loader, Modal],
   templateUrl: './main-layout.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './main-layout.scss',
 })
 export class MainLayout implements OnInit {
   // ─── DEPENDENCIES ───────────────────────────────────────────
-  private contactService = inject(ContactService);
-  private taskService = inject(TaskService);
+  private contactsStore = inject(ContactsStore);
+  private tasksStore = inject(TasksStore);
   /** Read by the template to drive the app-wide modal shell. */
   modalService = inject(ModalService);
 
+  // ─── STATE ────────────────────────────────────────────────
+  /** Signed out, but still here: the page goes, with everything typed into it. */
+  isLeftBehind = signal(false);
+
   // ─── COMPUTED ─────────────────────────────────────────────
-  isLoading = computed(() => this.contactService.isLoading() || this.taskService.isLoading());
+  isLoading = computed(() => this.contactsStore.isLoading() || this.tasksStore.isLoading());
 
   // ─── LIFECYCLE ────────────────────────────────────────────
 
@@ -45,8 +40,12 @@ export class MainLayout implements OnInit {
     });
   }
 
+  /**
+   * A store loads by itself when a user signs in. This is for a user who comes back from a public
+   * page: the stores still hold what they loaded before, and others may have changed it.
+   */
   ngOnInit(): void {
-    this.contactService.getAll();
-    this.taskService.getAll();
+    this.contactsStore.reload();
+    this.tasksStore.reload();
   }
 }

@@ -1,23 +1,11 @@
-import {
-  Component,
-  computed,
-  inject,
-  signal,
-  DestroyRef,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
 import { Router } from '@angular/router';
-import {
-  CreateTaskDto,
-  STATUS_LABELS,
-  Subtask,
-  Task,
-  TaskService,
-  TaskStatus,
-} from '@features/tasks';
-import { ContactService } from '@features/contacts';
+import { TaskDraft, STATUS_LABELS, Subtask, Task, TasksStore, TaskStatus } from '@features/tasks';
+import { ContactsStore } from '@features/contacts';
 import { ModalService } from '@shared/ui/modal/modal.service';
+import { ToastService } from '@shared/ui/toast/toast.service';
 import { RoutesEnum } from '@core/navigation/route-paths';
+import { injectToday } from '@core/time/inject-today';
 import { Button } from '@shared/ui/button/button';
 import { SearchInput } from '@shared/ui/search-input/search-input';
 import { BoardColumns } from '../ui/board-columns/board-columns';
@@ -25,24 +13,24 @@ import { TaskForm, TaskDetail } from '@features/tasks/ui';
 import { BoardColumnConfig } from '../domain/board-column.model';
 
 /**
- * BoardPage — page-level container wiring {@link TaskService} data to the presentational
+ * BoardPage — page-level container wiring {@link TasksStore} data to the presentational
  * {@link BoardColumns}, and driving the add/edit/open-task modal flows.
  */
 @Component({
   selector: 'app-board-page',
   imports: [Button, SearchInput, BoardColumns],
   templateUrl: './board-page.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './board-page.scss',
 })
 export class BoardPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
-  private taskService = inject(TaskService);
-  private contactService = inject(ContactService);
+  private tasksStore = inject(TasksStore);
+  private contactsStore = inject(ContactsStore);
   private modalService = inject(ModalService);
+  private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
+  private today = injectToday();
 
   // ─── STATE ────────────────────────────────────────────────
   searchQuery = signal('');
@@ -57,12 +45,12 @@ export class BoardPage {
   }
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  todoTasks = computed(() => this.filterBySearch(this.taskService.todoTasks()));
-  inProgressTasks = computed(() => this.filterBySearch(this.taskService.inProgressTasks()));
+  todoTasks = computed(() => this.filterBySearch(this.tasksStore.todoTasks()));
+  inProgressTasks = computed(() => this.filterBySearch(this.tasksStore.inProgressTasks()));
   awaitingFeedbackTasks = computed(() =>
-    this.filterBySearch(this.taskService.awaitingFeedbackTasks()),
+    this.filterBySearch(this.tasksStore.awaitingFeedbackTasks()),
   );
-  doneTasks = computed(() => this.filterBySearch(this.taskService.doneTasks()));
+  doneTasks = computed(() => this.filterBySearch(this.tasksStore.doneTasks()));
 
   columns = computed<BoardColumnConfig[]>(() => [
     { title: STATUS_LABELS.todo, status: 'todo', tasks: this.todoTasks(), showAddIcon: true },
@@ -98,20 +86,22 @@ export class BoardPage {
 
   /** Opens the task-detail modal, keeping it in sync with live updates via a computed signal. */
   onTaskOpened(task: Task): void {
-    const liveTask = computed(() => this.taskService.tasks().find((t) => t.id === task.id) ?? task);
+    const liveTask = computed(() => this.tasksStore.tasks().find((t) => t.id === task.id) ?? task);
     const modal = this.modalService.open(TaskDetail, {
       inputs: { task },
-      syncInputs: { task: liveTask, isSaving: this.taskService.isSaving },
+      syncInputs: { task: liveTask, isSaving: this.tasksStore.isSaving },
       actions: {
         // A task someone else deleted leaves the board; its detail must not stay open.
         subtaskToggled: async ({ taskId, subtasks }: { taskId: string; subtasks: Subtask[] }) => {
-          if ((await this.taskService.updateSubtasks(taskId, subtasks)) === 'gone') modal.close();
+          if ((await this.tasksStore.updateSubtasks(taskId, subtasks)) === 'gone') modal.close();
         },
         edit: (t: Task) => this.onEditTask(t),
         delete: async (id: string) => {
           // A second click before the button shows its pending state must not delete twice.
-          if (this.taskService.isSaving()) return;
-          if (await this.taskService.deleteTask(id)) modal.close();
+          if (this.tasksStore.isSaving()) return;
+          if (!(await this.tasksStore.delete(id))) return;
+          await modal.close();
+          this.toast.success('Task deleted successfully.');
         },
         closed: () => modal.close(),
       },
@@ -120,7 +110,7 @@ export class BoardPage {
 
   /** Called by drag-and-drop when a task is dropped into a different column. */
   onTaskMoved(event: { taskId: string; newStatus: TaskStatus }): void {
-    this.taskService.moveTask(event.taskId, event.newStatus);
+    this.tasksStore.move(event.taskId, event.newStatus);
   }
 
   // ─── PRIVATE ──────────────────────────────────────────────
@@ -138,19 +128,22 @@ export class BoardPage {
     const modal = this.modalService.open(TaskForm, {
       inputs: {
         ...(task ? { task, isEdit: true } : { initialStatus: status }),
-        contacts: this.contactService.contacts(),
+        contacts: this.contactsStore.entities(),
+        today: this.today(),
         isModal: true,
       },
-      syncInputs: { isLoading: this.taskService.isSaving },
+      syncInputs: { isLoading: this.tasksStore.isSaving, today: this.today },
       actions: {
         // The dialog closes only when the save worked; after an error the input stays to retry.
-        save: async (dto: CreateTaskDto) => {
-          if (this.taskService.isSaving()) return;
+        save: async (draft: TaskDraft) => {
+          if (this.tasksStore.isSaving()) return;
           const saved = await (task
-            ? this.taskService.updateTask(task.id, dto)
-            : this.taskService.addTask(dto));
-          const isGone = !!task && !this.taskService.hasTask(task.id);
-          if (saved || isGone) modal.close();
+            ? this.tasksStore.update(task.id, draft)
+            : this.tasksStore.add(draft));
+          const isGone = !!task && !this.tasksStore.entityMap()[task.id];
+          if (!saved && !isGone) return;
+          await modal.close();
+          if (saved) this.toast.success(`Task ${task ? 'updated' : 'created'} successfully.`);
         },
         cancelled: () => modal.close(),
       },

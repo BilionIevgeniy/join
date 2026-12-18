@@ -3,43 +3,43 @@ import { Contact } from '@features/contacts';
 import { Task } from './task.model';
 import { withCurrentAssignees } from './current-assignees';
 
-function contact(id: string, first_name: string): Contact {
+function contact(id: string, firstName: string): Contact {
   return {
     id,
-    first_name,
-    last_name: 'Tester',
+    firstName,
+    lastName: 'Tester',
     email: null,
     phone: null,
     color: '#FF7A00',
-    initials: first_name[0],
-    auth_user_id: null,
+    initials: firstName[0],
+    authUserId: null,
   };
 }
 
 const anna = contact('a', 'Anna');
 const ben = contact('b', 'Ben');
-const task = { id: 't1', assigned_contacts: [{ contact: anna }, { contact: ben }] } as Task;
+const task = { id: 't1', assignees: [anna, ben] } as Task;
 
 describe('withCurrentAssignees', () => {
   it('drops a contact deleted in this session', () => {
-    const result = withCurrentAssignees(task, { a: anna }, new Set(['b']));
+    const result = withCurrentAssignees(task, { a: anna }, ['b']);
 
-    expect(result.assigned_contacts).toEqual([{ contact: anna }]);
+    expect(result.assignees).toEqual([anna]);
   });
 
   it('shows a contact as the list knows it now', () => {
-    const renamed = { ...anna, first_name: 'Annabel', initials: 'AT' };
-    const result = withCurrentAssignees(task, { a: renamed, b: ben }, new Set());
+    const renamed = { ...anna, firstName: 'Annabel', initials: 'AT' };
+    const result = withCurrentAssignees(task, { a: renamed, b: ben }, []);
 
-    expect(result.assigned_contacts).toEqual([{ contact: renamed }, { contact: ben }]);
+    expect(result.assignees).toEqual([renamed, ben]);
   });
 
   it('keeps every assignee when the contacts have not loaded', () => {
-    expect(withCurrentAssignees(task, {}, new Set())).toBe(task);
+    expect(withCurrentAssignees(task, {}, [])).toBe(task);
   });
 
   it('returns the same task when the list holds equal copies of its contacts', () => {
     // The board loads tasks and contacts separately: equal contacts are different objects.
-    expect(withCurrentAssignees(task, { a: { ...anna }, b: { ...ben } }, new Set())).toBe(task);
+    expect(withCurrentAssignees(task, { a: { ...anna }, b: { ...ben } }, [])).toBe(task);
   });
 });

@@ -68,16 +68,7 @@ module.exports = defineConfig([
   {
     // Only repositories talk to Supabase. Sheriff sees folders, not single files or npm packages.
     files: ['src/app/**/*.ts'],
-    ignores: [
-      'src/app/core/supabase/**',
-      '**/*.repository.ts',
-      '**/*.spec.ts',
-      // Until feature 6 splits them into stores and repositories
-      // (context/features/plan/6.stores-repositories-data-contract.md).
-      'src/app/features/auth/data-access/auth.service.ts',
-      'src/app/features/contacts/data-access/contact.service.ts',
-      'src/app/features/tasks/data-access/task.service.ts',
-    ],
+    ignores: ['src/app/core/supabase/**', '**/*.repository.ts', '**/*.spec.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

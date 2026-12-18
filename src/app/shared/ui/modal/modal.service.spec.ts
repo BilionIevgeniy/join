@@ -54,4 +54,32 @@ describe('ModalService', () => {
     vi.runAllTimers();
     expect(modal.isOpen()).toBe(false);
   });
+
+  describe('the promise of close', () => {
+    it('resolves once the animation has ended, also for a second click', async () => {
+      const ref = modal.open(FirstDialog);
+      const isOpenWhenClosed = Promise.all([ref.close(), ref.close()]).then(() => modal.isOpen());
+      vi.runAllTimers();
+
+      expect(await isOpenWhenClosed).toBe(false);
+    });
+
+    // Without this, the code that waits to show a message would wait for ever.
+    it.each([
+      ['another dialog opens during the animation', () => modal.open(SecondDialog)],
+      ['the page goes away during the animation', () => modal.dismiss()],
+    ])('resolves when %s', async (_case, interrupt) => {
+      const closed = modal.open(FirstDialog).close();
+      interrupt();
+
+      await expect(closed).resolves.toBeUndefined();
+    });
+
+    it('is resolved already for a dialog that was replaced', async () => {
+      const first = modal.open(FirstDialog);
+      modal.open(SecondDialog);
+
+      await expect(first.close()).resolves.toBeUndefined();
+    });
+  });
 });

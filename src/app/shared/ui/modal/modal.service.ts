@@ -38,7 +38,7 @@ type ModalInputs<T> = Partial<{
  * Pass these to keep the input in sync reactively while the modal is open.
  * The service creates an internal effect that calls ref.setInput(key, signal()) on every change.
  *
- * Example: `syncInputs: { isLoading: this.taskService.isLoading }` — the signal itself, not its value.
+ * Example: `syncInputs: { isLoading: this.tasksStore.isLoading }` — the signal itself, not its value.
  */
 type ModalSignalInputs<T> = Partial<{
   [K in keyof T as T[K] extends InputSignal<unknown> ? K : never]: T[K] extends InputSignal<infer V>
@@ -50,7 +50,7 @@ type ModalSignalInputs<T> = Partial<{
  * Maps each @output() field to a typed callback.
  * Filters to only keys whose value has a .subscribe() method (i.e. output() fields).
  *
- * Example: `save = output<CreateTaskDto>()` → ModalActions has `save?: (value: CreateTaskDto) => void`
+ * Example: `save = output<TaskDraft>()` → ModalActions has `save?: (value: TaskDraft) => void`
  */
 type ModalActions<T> = Partial<{
   [
@@ -64,9 +64,9 @@ type ModalActions<T> = Partial<{
  * @example
  * const modal = this.modalService.open(TaskForm, {
  *   inputs:      { initialStatus: status, isModal: true },
- *   syncInputs:  { isLoading: this.taskService.isLoading },   // pass the Signal, not its value
+ *   syncInputs:  { isLoading: this.tasksStore.isLoading },   // pass the Signal, not its value
  *   actions: {
- *     save:   (dto)  => this.saveTask(dto),
+ *     save:   (draft)  => this.saveTask(draft),
  *     cancelled: ()  => modal.close(),
  *   },
  * });
@@ -86,7 +86,11 @@ interface ModalConfig<T> {
 
 /** One opened modal; closing it does nothing once another one has replaced it. */
 export interface ModalRef {
-  close(): void;
+  /**
+   * @returns A promise that resolves once the modal has left the screen, however that happens:
+   * after the animation, replaced by another modal, or dismissed with the page.
+   */
+  close(): Promise<void>;
 }
 
 /**
@@ -141,6 +145,9 @@ export class ModalService {
 
   private componentRef: ComponentRef<unknown> | null = null;
 
+  /** Resolves the promise of the current modal's {@link ModalRef.close}. */
+  private resolveClosed: (() => void) | null = null;
+
   /** Runs while the close animation plays. */
   private closeTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -186,6 +193,7 @@ export class ModalService {
     // Register the component with Angular so it participates in change detection.
     this.appRef.attachView(ref.hostView);
 
+    const closed = new Promise<void>((resolve) => (this.resolveClosed = resolve));
     this.componentRef = ref;
     this.hostElement.set(ref.location.nativeElement);
     this.isClosing.set(false);
@@ -196,6 +204,7 @@ export class ModalService {
     return {
       close: () => {
         if (this.componentRef === ref) this.close();
+        return closed;
       },
     };
   }
@@ -270,6 +279,8 @@ export class ModalService {
     this.componentRef?.destroy();
     this.componentRef = null;
     this.hostElement.set(null);
+    this.resolveClosed?.();
+    this.resolveClosed = null;
   }
 
   private lockScroll(): void {

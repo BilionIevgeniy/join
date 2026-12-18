@@ -1,8 +1,9 @@
-import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService } from '@features/auth';
-import { TaskService } from '@features/tasks';
+import { AuthStore } from '@features/auth';
+import { TasksStore } from '@features/tasks';
 import { RoutesEnum } from '@core/navigation/route-paths';
+import { CLOCK } from '@core/time/clock';
 import { SummaryDashboard } from '../ui/summary-dashboard/summary-dashboard';
 
 /** SummaryPage — page-level container wiring auth/task data into the presentational summary view. */
@@ -10,45 +11,35 @@ import { SummaryDashboard } from '../ui/summary-dashboard/summary-dashboard';
   selector: 'app-summary-page',
   imports: [SummaryDashboard],
   templateUrl: './summary-page.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './summary-page.scss',
 })
 export class SummaryPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
-  private authService = inject(AuthService);
-  private taskService = inject(TaskService);
+  private authStore = inject(AuthStore);
+  private tasksStore = inject(TasksStore);
   private router = inject(Router);
 
   // ─── COMPUTED ─────────────────────────────────────────────
   // Computed once per page load, based on the time the user opened Summary
-  greeting = ((hour = new Date().getHours()) => {
+  greeting = ((hour = inject(CLOCK)().getHours()) => {
     if (hour >= 5 && hour < 12) return 'Good morning';
     if (hour >= 12 && hour < 19) return 'Good afternoon';
     return 'Good night';
   })();
 
   userName = computed(() => {
-    const user = this.authService.currentUser();
-    return user ? `${user.first_name} ${user.last_name}`.trim() : '';
+    const user = this.authStore.currentUser();
+    return user ? `${user.firstName} ${user.lastName}`.trim() : '';
   });
 
-  todoCount = this.taskService.todoCount;
-  doneCount = this.taskService.doneCount;
-  urgentCount = this.taskService.urgentCount;
-  boardCount = this.taskService.totalTasks;
-  inProgressCount = this.taskService.inProgressCount;
-  awaitingCount = this.taskService.awaitingCount;
+  todoCount = this.tasksStore.todoCount;
+  doneCount = this.tasksStore.doneCount;
+  urgentCount = this.tasksStore.urgentCount;
+  boardCount = this.tasksStore.totalCount;
+  inProgressCount = this.tasksStore.inProgressCount;
+  awaitingCount = this.tasksStore.awaitingCount;
 
-  deadlineLabel = computed(() => {
-    const dueDate = this.taskService.upcomingDeadline();
-    if (!dueDate) return null;
-    return new Date(dueDate).toLocaleDateString('en-US', {
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  });
+  deadline = this.tasksStore.upcomingDeadline;
 
   // ─── PUBLIC API ───────────────────────────────────────────
 

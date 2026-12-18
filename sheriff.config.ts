@@ -21,7 +21,7 @@ function componentsOf(feature: string): RuleMatcherFn {
   return ({ to, toTags }) => toTags.includes('role:ui') && to === `feature:${feature}`;
 }
 
-const CORE_WITHOUT_SUPABASE = ['core:config', 'core:navigation'];
+const CORE_WITHOUT_SUPABASE = ['core:config', 'core:navigation', 'core:time'];
 
 export const config: SheriffConfig = {
   enableBarrelLess: true,
@@ -37,7 +37,7 @@ export const config: SheriffConfig = {
     root: ['core:*', 'shared:*', 'shell', 'role:api', 'role:pages'],
     noTag: [],
 
-    'core:*': [sameTag, 'core:config'],
+    'core:*': [sameTag, 'core:config', 'shared:util'],
     'shared:util': [],
     'shared:ui': ['shared:util'],
     shell: ['shared:*', ...CORE_WITHOUT_SUPABASE, 'role:api'],

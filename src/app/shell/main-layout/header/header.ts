@@ -1,37 +1,36 @@
-import {
-  Component,
-  ElementRef,
-  HostListener,
-  computed,
-  inject,
-  signal,
-  ChangeDetectionStrategy,
-} from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, ElementRef, computed, inject, output, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { RoutesEnum } from '@core/navigation/route-paths';
+import { ToastService } from '@shared/ui/toast/toast.service';
 import { Avatar } from '@shared/ui/avatar/avatar';
-import { AuthService } from '@features/auth';
+import { AuthStore } from '@features/auth';
 
 /** Header — top bar with the user avatar and its account/logout dropdown menu. */
 @Component({
   selector: 'app-header',
   imports: [Avatar, RouterLink],
   templateUrl: './header.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './header.scss',
+  host: { '(document:click)': 'onDocumentClick($event)' },
 })
 export class Header {
   // ─── DEPENDENCIES ───────────────────────────────────────────
-  private authService = inject(AuthService);
+  private authStore = inject(AuthStore);
+  private router = inject(Router);
+  private toast = inject(ToastService);
+
+  // ─── OUTPUTS ──────────────────────────────────────────────
+  /** The user is signed out, but the login page could not be opened. */
+  loginUnavailable = output<void>();
 
   // ─── STATE ────────────────────────────────────────────────
   isDropdownOpen = signal(false);
   isDropdownClosing = signal(false);
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  isLoggedIn = this.authService.isLoggedIn;
-  userInitials = computed(() => this.authService.currentUser()?.initials ?? '');
-  userColor = computed(() => this.authService.currentUser()?.color ?? '');
+  isLoggedIn = this.authStore.isLoggedIn;
+  userInitials = computed(() => this.authStore.currentUser()?.initials ?? '');
+  userColor = computed(() => this.authStore.currentUser()?.color ?? '');
 
   private elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -55,7 +54,6 @@ export class Header {
   }
 
   /** Closes the dropdown on any outside click; ignored while already closing to avoid restarting the animation. */
-  @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
     if (!this.isDropdownOpen() || this.isDropdownClosing()) return;
     if (!this.elementRef.nativeElement.contains(event.target as Node)) {
@@ -64,6 +62,18 @@ export class Header {
   }
 
   async logout(): Promise<void> {
-    await this.authService.signOut();
+    const outcome = await this.authStore.signOut();
+    if (outcome === 'failed') return;
+    try {
+      await this.router.navigate(['/', RoutesEnum.LOGIN]);
+    } catch {
+      // Offline, the code of the login page cannot load if this tab has never shown it.
+      this.loginUnavailable.emit();
+    }
+    this.toast.success(
+      outcome === 'everywhere'
+        ? 'You have been signed out.'
+        : 'You have been signed out on this device.',
+    );
   }
 }
