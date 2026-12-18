@@ -3,7 +3,6 @@ import {
   ALL_TASK_STATUSES,
   getCategoryModifierClass,
   getPriorityIconUrl,
-  getTaskContacts,
   STATUS_LABELS,
   Task,
   TaskStatus,
@@ -36,10 +35,9 @@ export class TaskCard {
   private readonly maxVisibleAvatars = 3;
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  assignedContacts = computed(() => getTaskContacts(this.task()));
-  visibleContacts = computed(() => takeVisible(this.assignedContacts(), this.maxVisibleAvatars));
+  visibleContacts = computed(() => takeVisible(this.task().assignees, this.maxVisibleAvatars));
   remainingContactsCount = computed(() =>
-    countRemaining(this.assignedContacts(), this.maxVisibleAvatars),
+    countRemaining(this.task().assignees, this.maxVisibleAvatars),
   );
 
   doneSubtasks = computed(() => this.task().subtasks.filter((s) => s.done).length);

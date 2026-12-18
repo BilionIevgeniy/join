@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContactService } from '@features/contacts';
 import { TaskService } from '../data-access/task.service';
-import { CreateTaskDto, Task } from '../domain/task.model';
+import { TaskDraft, Task } from '../domain/task.model';
 import { AddTaskPage } from './add-task-page';
 
 describe('AddTaskPage after a save', () => {
@@ -29,7 +29,7 @@ describe('AddTaskPage after a save', () => {
 
   it('opens the board', async () => {
     const page = TestBed.createComponent(AddTaskPage).componentInstance;
-    const save = page.onSave({} as CreateTaskDto);
+    const save = page.onSave({} as TaskDraft);
     finishSave({ id: 't1' } as Task);
     await save;
 
@@ -38,7 +38,7 @@ describe('AddTaskPage after a save', () => {
 
   it('keeps the page and its input after a failed save', async () => {
     const page = TestBed.createComponent(AddTaskPage).componentInstance;
-    const save = page.onSave({} as CreateTaskDto);
+    const save = page.onSave({} as TaskDraft);
     finishSave(null);
     await save;
 
@@ -47,7 +47,7 @@ describe('AddTaskPage after a save', () => {
 
   it('leaves the user on the page they opened while the save was running', async () => {
     const fixture = TestBed.createComponent(AddTaskPage);
-    const save = fixture.componentInstance.onSave({} as CreateTaskDto);
+    const save = fixture.componentInstance.onSave({} as TaskDraft);
     // The user went to the board and opened Add Task again: this page is gone, a new one runs.
     fixture.destroy();
     finishSave({ id: 't1' } as Task);

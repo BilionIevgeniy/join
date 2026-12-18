@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   Component,
   ViewEncapsulation,
@@ -10,7 +11,6 @@ import {
 import {
   getCategoryModifierClass,
   getPriorityIconUrl,
-  getTaskContacts,
   PRIORITY_LABELS,
   Subtask,
   Task,
@@ -25,7 +25,7 @@ import { ImageViewerService } from '@shared/ui/image-viewer/image-viewer.service
 /** TaskDetail — read-only task detail view opened via the app-wide modal service. */
 @Component({
   selector: 'app-task-detail',
-  imports: [Avatar, Button, CheckboxButton, TaskFileList],
+  imports: [Avatar, Button, CheckboxButton, DatePipe, TaskFileList],
   templateUrl: './task-detail.html',
   styleUrl: './task-detail.scss',
   // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
@@ -47,7 +47,6 @@ export class TaskDetail {
   closed = output<void>();
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  assignedContacts = computed(() => getTaskContacts(this.task()));
   categoryClass = computed(() => getCategoryModifierClass(this.task().category, 'task-modal'));
   priorityIcon = computed(() => getPriorityIconUrl(this.task().priority));
   priorityLabel = computed(() => PRIORITY_LABELS[this.task().priority]);

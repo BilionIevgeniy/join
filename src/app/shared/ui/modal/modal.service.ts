@@ -50,7 +50,7 @@ type ModalSignalInputs<T> = Partial<{
  * Maps each @output() field to a typed callback.
  * Filters to only keys whose value has a .subscribe() method (i.e. output() fields).
  *
- * Example: `save = output<CreateTaskDto>()` → ModalActions has `save?: (value: CreateTaskDto) => void`
+ * Example: `save = output<TaskDraft>()` → ModalActions has `save?: (value: TaskDraft) => void`
  */
 type ModalActions<T> = Partial<{
   [
@@ -66,7 +66,7 @@ type ModalActions<T> = Partial<{
  *   inputs:      { initialStatus: status, isModal: true },
  *   syncInputs:  { isLoading: this.taskService.isLoading },   // pass the Signal, not its value
  *   actions: {
- *     save:   (dto)  => this.saveTask(dto),
+ *     save:   (draft)  => this.saveTask(draft),
  *     cancelled: ()  => modal.close(),
  *   },
  * });

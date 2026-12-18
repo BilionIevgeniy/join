@@ -76,11 +76,11 @@ describe('TaskForm limits', () => {
   });
 
   it('accepts a due date from today on', () => {
-    form.form.controls.due_date.setValue('2026-12-17');
-    expect(form.form.controls.due_date.valid).toBe(false);
+    form.form.controls.dueDate.setValue('2026-12-17');
+    expect(form.form.controls.dueDate.valid).toBe(false);
 
-    form.form.controls.due_date.setValue('2026-12-18');
-    expect(form.form.controls.due_date.valid).toBe(true);
+    form.form.controls.dueDate.setValue('2026-12-18');
+    expect(form.form.controls.dueDate.valid).toBe(true);
   });
 });
 

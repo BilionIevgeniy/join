@@ -6,5 +6,5 @@ import { Task } from './task.model';
  * this with a position the user sets (context/features/plan/14.drag-drop-ordering-and-a11y.md).
  */
 export function byCreation(a: Task, b: Task): number {
-  return a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
+  return a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
 }

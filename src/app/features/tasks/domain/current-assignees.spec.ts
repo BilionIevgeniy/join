@@ -18,20 +18,20 @@ function contact(id: string, firstName: string): Contact {
 
 const anna = contact('a', 'Anna');
 const ben = contact('b', 'Ben');
-const task = { id: 't1', assigned_contacts: [{ contact: anna }, { contact: ben }] } as Task;
+const task = { id: 't1', assignees: [anna, ben] } as Task;
 
 describe('withCurrentAssignees', () => {
   it('drops a contact deleted in this session', () => {
     const result = withCurrentAssignees(task, { a: anna }, new Set(['b']));
 
-    expect(result.assigned_contacts).toEqual([{ contact: anna }]);
+    expect(result.assignees).toEqual([anna]);
   });
 
   it('shows a contact as the list knows it now', () => {
     const renamed = { ...anna, firstName: 'Annabel', initials: 'AT' };
     const result = withCurrentAssignees(task, { a: renamed, b: ben }, new Set());
 
-    expect(result.assigned_contacts).toEqual([{ contact: renamed }, { contact: ben }]);
+    expect(result.assignees).toEqual([renamed, ben]);
   });
 
   it('keeps every assignee when the contacts have not loaded', () => {

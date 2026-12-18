@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { Task } from './task.model';
 import { byCreation } from './task-order';
 
-function task(id: string, created_at: string): Task {
-  return { id, created_at } as Task;
+function task(id: string, createdAt: string): Task {
+  return { id, createdAt } as Task;
 }
 
 describe('byCreation', () => {

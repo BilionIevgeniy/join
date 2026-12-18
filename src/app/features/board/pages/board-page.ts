@@ -7,14 +7,7 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import {
-  CreateTaskDto,
-  STATUS_LABELS,
-  Subtask,
-  Task,
-  TaskService,
-  TaskStatus,
-} from '@features/tasks';
+import { TaskDraft, STATUS_LABELS, Subtask, Task, TaskService, TaskStatus } from '@features/tasks';
 import { ContactService } from '@features/contacts';
 import { ModalService } from '@shared/ui/modal/modal.service';
 import { RoutesEnum } from '@core/navigation/route-paths';
@@ -147,11 +140,11 @@ export class BoardPage {
       syncInputs: { isLoading: this.taskService.isSaving, today: this.today },
       actions: {
         // The dialog closes only when the save worked; after an error the input stays to retry.
-        save: async (dto: CreateTaskDto) => {
+        save: async (draft: TaskDraft) => {
           if (this.taskService.isSaving()) return;
           const saved = await (task
-            ? this.taskService.updateTask(task.id, dto)
-            : this.taskService.addTask(dto));
+            ? this.taskService.updateTask(task.id, draft)
+            : this.taskService.addTask(draft));
           const isGone = !!task && !this.taskService.hasTask(task.id);
           if (saved || isGone) modal.close();
         },

@@ -12,8 +12,9 @@ export function countOpenUrgent(tasks: readonly Task[]): number {
  */
 export function nextOpenDeadline(tasks: readonly Task[], today: string): string | null {
   const dates = tasks
-    .filter((task) => task.status !== 'done' && !!task.due_date && task.due_date >= today)
-    .map((task) => task.due_date)
+    .filter((task) => task.status !== 'done')
+    .map((task) => task.dueDate)
+    .filter((dueDate) => dueDate !== null && dueDate >= today)
     .sort();
   return dates[0] ?? null;
 }

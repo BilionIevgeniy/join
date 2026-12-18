@@ -16,14 +16,13 @@ export function withCurrentAssignees(
   contactsById: Readonly<Record<string, Contact>>,
   deletedIds: ReadonlySet<string>,
 ): Task {
-  const assigned = task.assigned_contacts ?? [];
-  const current = assigned
-    .filter(({ contact }) => !!contact && !deletedIds.has(contact.id))
-    .map(({ contact }) => ({ contact: currentContact(contact, contactsById[contact.id]) }));
+  const current = task.assignees
+    .filter((contact) => !deletedIds.has(contact.id))
+    .map((contact) => currentContact(contact, contactsById[contact.id]));
   const isUnchanged =
-    current.length === assigned.length &&
-    current.every(({ contact }, index) => contact === assigned[index].contact);
-  return isUnchanged ? task : { ...task, assigned_contacts: current };
+    current.length === task.assignees.length &&
+    current.every((contact, index) => contact === task.assignees[index]);
+  return isUnchanged ? task : { ...task, assignees: current };
 }
 
 /**

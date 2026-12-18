@@ -6,7 +6,7 @@ import { RoutesEnum } from '@core/navigation/route-paths';
 import { injectToday } from '@core/time/inject-today';
 import { TaskService } from '../data-access/task.service';
 import { ContactService } from '@features/contacts';
-import { ALL_TASK_STATUSES, CreateTaskDto, TaskStatus } from '../domain/task.model';
+import { ALL_TASK_STATUSES, TaskDraft, TaskStatus } from '../domain/task.model';
 import { TaskForm } from '../ui';
 
 /** AddTaskPage — mobile-only standalone route wrapping {@link TaskForm} (desktop uses the modal). */
@@ -44,9 +44,9 @@ export class AddTaskPage {
   // ─── PUBLIC API ───────────────────────────────────────────
 
   /** After an error the page and its input stay, so the user can try again. */
-  async onSave(dto: CreateTaskDto): Promise<void> {
+  async onSave(draft: TaskDraft): Promise<void> {
     if (this.isSaving()) return;
-    const result = await this.taskService.addTask(dto);
+    const result = await this.taskService.addTask(draft);
     // The user may have moved on while the request ran, even to a new Add Task page:
     // a late answer must not take them away from it.
     if (result && !this.destroyRef.destroyed) this.router.navigate(['/', RoutesEnum.BOARD]);

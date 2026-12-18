@@ -1,13 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { fetchAllPages, PAGE_SIZE } from '../../src/app/shared/util/fetch-all-pages';
+import { TaskRepository } from '@features/tasks/data-access/task.repository';
+import { PAGE_SIZE } from '@shared/util/fetch-all-pages';
 import { adminClient, registeredUser, TestUser } from './helpers';
 
 // The server answers at most `max_rows` (1000) rows and cuts the rest without an error; the
 // board and the contact list load in pages (src/app/shared/util/fetch-all-pages.ts).
 describe('loading more rows than the server answers at once', () => {
   const marker = `Paged ${crypto.randomUUID().slice(0, 8)}`;
-  // The same select as the board, with the assignees embedded.
-  const BOARD_SELECT = '*, assigned_contacts:task_contacts(contact:contacts(*))';
   let reader: TestUser;
   let seededIds: string[];
 
@@ -29,20 +28,17 @@ describe('loading more rows than the server answers at once', () => {
   });
 
   it('cuts a single request at 1000 rows', async () => {
-    const { data, error } = await reader.client.from('tasks').select(BOARD_SELECT);
+    const { data, error } = await reader.client.from('tasks').select('id');
 
     expect(error).toBeNull();
     expect(data).toHaveLength(1000);
   });
 
   it('gets every row when it loads in pages', async () => {
-    const rows = await fetchAllPages((afterId) => {
-      const query = reader.client.from('tasks').select(BOARD_SELECT);
-      return (afterId ? query.gt('id', afterId) : query).order('id').limit(PAGE_SIZE);
-    });
+    const tasks = await new TaskRepository(reader.client).loadAll();
 
-    const loaded = new Set(rows.map((row) => row.id));
+    const loaded = new Set(tasks.map((task) => task.id));
     expect(seededIds.every((id) => loaded.has(id))).toBe(true);
-    expect(loaded.size).toBe(rows.length);
+    expect(loaded.size).toBe(tasks.length);
   });
 });
