@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -37,8 +37,6 @@ function passwordsMatchValidator(control: AbstractControl): ValidationErrors | n
   selector: 'app-signup-page',
   imports: [ReactiveFormsModule, RouterLink, Button, CheckboxButton, BackButton],
   templateUrl: './signup-page.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './signup-page.scss',
 })
 export class SignupPage {
