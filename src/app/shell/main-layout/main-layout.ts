@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Header } from './header/header';
 import { Sidebar } from './sidebar/sidebar';
@@ -22,6 +22,10 @@ export class MainLayout implements OnInit {
   private tasksStore = inject(TasksStore);
   /** Read by the template to drive the app-wide modal shell. */
   modalService = inject(ModalService);
+
+  // ─── STATE ────────────────────────────────────────────────
+  /** Signed out, but still here: the page goes, with everything typed into it. */
+  isLeftBehind = signal(false);
 
   // ─── COMPUTED ─────────────────────────────────────────────
   isLoading = computed(() => this.contactsStore.isLoading() || this.tasksStore.isLoading());

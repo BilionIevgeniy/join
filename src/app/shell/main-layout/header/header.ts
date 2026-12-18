@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, output, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { RoutesEnum } from '@core/navigation/route-paths';
 import { ToastService } from '@shared/ui/toast/toast.service';
@@ -18,6 +18,10 @@ export class Header {
   private authStore = inject(AuthStore);
   private router = inject(Router);
   private toast = inject(ToastService);
+
+  // ─── OUTPUTS ──────────────────────────────────────────────
+  /** The user is signed out, but the login page could not be opened. */
+  loginUnavailable = output<void>();
 
   // ─── STATE ────────────────────────────────────────────────
   isDropdownOpen = signal(false);
@@ -60,7 +64,12 @@ export class Header {
   async logout(): Promise<void> {
     const outcome = await this.authStore.signOut();
     if (outcome === 'failed') return;
-    await this.router.navigate(['/', RoutesEnum.LOGIN]);
+    try {
+      await this.router.navigate(['/', RoutesEnum.LOGIN]);
+    } catch {
+      // Offline, the code of the login page cannot load if this tab has never shown it.
+      this.loginUnavailable.emit();
+    }
     this.toast.success(
       outcome === 'everywhere'
         ? 'You have been signed out.'

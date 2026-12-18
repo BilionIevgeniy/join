@@ -20,6 +20,14 @@
   overflow: hidden;
 }
 
+.layout__signed-out {
+  display: grid;
+  gap: 16px;
+  place-content: center;
+  height: 100vh;
+  text-align: center;
+}
+
 .header {
   position: relative;
   z-index: 5;

@@ -1,18 +1,26 @@
-<div class="layout">
-  <app-sidebar class="sidebar" />
+@if (isLeftBehind()) {
+  <main class="layout__signed-out">
+    <h1>You are signed out</h1>
+    <!-- A full page load, as the router could not open the login page. -->
+    <a href="/login">Log in</a>
+  </main>
+} @else {
+  <div class="layout">
+    <app-sidebar class="sidebar" />
 
-  <div class="layout__content">
-    <app-header class="header" />
+    <div class="layout__content">
+      <app-header class="header" (loginUnavailable)="isLeftBehind.set(true)" />
 
-    <main class="main">
-      @if (isLoading()) {
-        <app-loader />
-      } @else {
-        <router-outlet />
-      }
-    </main>
+      <main class="main">
+        @if (isLoading()) {
+          <app-loader />
+        } @else {
+          <router-outlet />
+        }
+      </main>
+    </div>
   </div>
-</div>
+}
 
 <app-modal
   [isOpen]="modalService.isOpen()"

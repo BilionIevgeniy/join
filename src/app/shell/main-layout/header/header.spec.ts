@@ -36,6 +36,17 @@ describe('Header', () => {
     expect(toast.success).toHaveBeenCalledWith(message);
   });
 
+  it('says so too when the login page cannot be loaded, and asks for the page to go', async () => {
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockRejectedValue(new Error('chunk not loaded'));
+    const loginUnavailable = vi.fn();
+    fixture.componentInstance.loginUnavailable.subscribe(loginUnavailable);
+    authStore.signOut.mockResolvedValue('this-device');
+    await fixture.componentInstance.logout();
+
+    expect(loginUnavailable).toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith('You have been signed out on this device.');
+  });
+
   it('stays on the page when the sign-out failed', async () => {
     authStore.signOut.mockResolvedValue('failed');
     await fixture.componentInstance.logout();
