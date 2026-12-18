@@ -9,6 +9,7 @@ import {
   PASSWORD_VALIDATORS,
   isFieldInvalid,
 } from '@shared/util/form-validators';
+import { withLoading } from '@shared/util/with-loading';
 import { Button } from '@shared/ui/button/button';
 
 /** LoginPage — email/password sign-in form, plus a no-credentials guest login. */
@@ -26,6 +27,8 @@ export class LoginPage {
 
   // ─── STATE ────────────────────────────────────────────────
   showPassword = signal(false);
+  /** True until the next page is there: a second click would start a second session. */
+  isLoading = signal(false);
 
   // ─── FORM ─────────────────────────────────────────────────
   form = this.fb.group({
@@ -37,7 +40,6 @@ export class LoginPage {
   private formValue = toSignal(this.form.valueChanges, { initialValue: this.form.value });
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  isLoading = this.authStore.isLoading;
   hasPasswordInput = computed(() => !!this.formValue().password);
 
   // ─── PUBLIC API ───────────────────────────────────────────
@@ -60,16 +62,19 @@ export class LoginPage {
       return;
     }
     const { email, password } = this.form.value;
-    if (await this.authStore.signIn(email!, password!)) this.openSummary();
+    await this.enter(() => this.authStore.signIn(email!, password!));
   }
 
   async onGuestLogin(): Promise<void> {
-    if (await this.authStore.signInAsGuest()) this.openSummary();
+    await this.enter(() => this.authStore.signInAsGuest());
   }
 
   // ─── PRIVATE ──────────────────────────────────────────────
 
-  private openSummary(): void {
-    void this.router.navigate(['/', RoutesEnum.SUMMARY]);
+  private async enter(signIn: () => Promise<boolean>): Promise<void> {
+    if (this.isLoading()) return;
+    await withLoading(this.isLoading, async () => {
+      if (await signIn()) await this.router.navigate(['/', RoutesEnum.SUMMARY]);
+    });
   }
 }

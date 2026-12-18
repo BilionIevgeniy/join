@@ -67,17 +67,6 @@ describe('AuthStore', () => {
       );
       expect(store.isLoggedIn()).toBe(false);
     });
-
-    it('is pending while the request runs', async () => {
-      let fail!: (err: unknown) => void;
-      repository.startDemo.mockReturnValue(new Promise((_resolve, reject) => (fail = reject)));
-
-      const result = store.signInAsGuest();
-      expect(store.isLoading()).toBe(true);
-      fail(new DataError('unknown', null));
-      await result;
-      expect(store.isLoading()).toBe(false);
-    });
   });
 
   it('says why a sign-in was refused', async () => {
@@ -86,6 +75,26 @@ describe('AuthStore', () => {
     expect(await store.signIn('anna@example.com', 'wrong')).toBe(false);
     expect(toast.error).toHaveBeenCalledWith('Email or password is incorrect.');
     expect(store.currentUserId()).toBeNull();
+  });
+
+  describe('when the contact cannot be loaded after a sign-in', () => {
+    beforeEach(() => {
+      repository.findOwnContact.mockRejectedValue(new DataError('unknown', null));
+    });
+
+    it('leaves no session behind the login page for the next person', async () => {
+      repository.signIn.mockResolvedValue(account);
+
+      expect(await store.signIn('anna@example.com', 'Secret-1!')).toBe(false);
+      expect(repository.forgetSession).toHaveBeenCalled();
+    });
+
+    it('keeps a demo session, which could never be opened again', async () => {
+      repository.startDemo.mockResolvedValue(demoAccount);
+
+      expect(await store.signInAsGuest()).toBe(false);
+      expect(repository.forgetSession).not.toHaveBeenCalled();
+    });
   });
 
   describe('signUp', () => {

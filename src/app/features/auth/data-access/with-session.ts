@@ -51,7 +51,7 @@ export function withSession() {
     withMethods((store) => ({
       /**
        * Loads the contact of an account, which signs the user in. A failed request keeps the
-       * stored session (a demo session could never be restored). Only a confirmed missing
+       * stored session, so a start without a connection signs nobody out. Only a confirmed missing
        * contact (a demo user removed by the nightly cleanup, a deleted account) drops it on this
        * device, so the app does not stay half signed in.
        * @returns Whether the user is signed in; an error has already been shown.

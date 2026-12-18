@@ -1,7 +1,5 @@
-import { signal } from '@angular/core';
-import { patchState, signalStore, withMethods, withProps } from '@ngrx/signals';
+import { patchState, signalStore, withMethods } from '@ngrx/signals';
 import { logAndNotify } from '@shared/ui/toast/log-and-notify';
-import { withLoading } from '@shared/util/with-loading';
 import { Account, SignUpDraft } from '../domain/account.model';
 import {
   demoErrorMessage,
@@ -25,29 +23,35 @@ export type SignOutOutcome = 'everywhere' | 'this-device' | 'failed';
 export const AuthStore = signalStore(
   { providedIn: 'root' },
   withSession(),
-  withProps(() => {
-    const isLoading = signal(false);
-    return { _isLoading: isLoading, isLoading: isLoading.asReadonly() };
-  }),
   withMethods((store) => ({
-    /** Runs a command; while it runs, the buttons are disabled. An error becomes `failed`. */
-    _run<T>(
+    /** Runs a command; an error is shown and becomes `failed`. */
+    async _run<T>(
       operation: string,
       command: () => Promise<T>,
       messageFor: (err: unknown) => string,
     ): Promise<T | 'failed'> {
-      return withLoading(store._isLoading, async () => {
-        try {
-          return await command();
-        } catch (err) {
-          logAndNotify(store._toast, operation, err, messageFor(err));
-          return 'failed';
-        }
-      });
+      try {
+        return await command();
+      } catch (err) {
+        logAndNotify(store._toast, operation, err, messageFor(err));
+        return 'failed';
+      }
+    },
+
+    /**
+     * Signs in with a session that was just opened. When the contact cannot be loaded, the user
+     * stays on the login page and takes themselves for signed out: the session goes, or the next
+     * person on this computer would be in it after a reload. A demo keeps it, as it could never
+     * be opened again.
+     */
+    async _enterFresh(account: Account): Promise<boolean> {
+      if (await store._enter(account)) return true;
+      if (!account.isAnonymous) await store._repository.forgetSession();
+      return false;
     },
   })),
   withMethods((store) => {
-    const enterWith = async (session: Promise<Account>) => store._enter(await session);
+    const enterWith = async (session: Promise<Account>) => store._enterFresh(await session);
     return {
       /** Called once on startup, before any routing: restores a stored session, if any. */
       async loadSession(): Promise<void> {
@@ -59,7 +63,7 @@ export const AuthStore = signalStore(
         const command = async () => {
           const account = await store._repository.signUp(draft);
           if (!account) return 'confirm-email';
-          return (await store._enter(account)) ? 'signed-in' : 'failed';
+          return (await store._enterFresh(account)) ? 'signed-in' : 'failed';
         };
         return store._run('signUp', command, signUpErrorMessage);
       },

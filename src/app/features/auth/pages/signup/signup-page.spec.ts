@@ -1,4 +1,3 @@
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +6,7 @@ import { AuthStore } from '../../data-access/auth.store';
 import { SignupPage } from './signup-page';
 
 describe('SignupPage', () => {
-  const authStore = { isLoading: signal(false), signUp: vi.fn() };
+  const authStore = { signUp: vi.fn() };
   const toast = { success: vi.fn() };
   let page: SignupPage;
 

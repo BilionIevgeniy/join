@@ -17,6 +17,7 @@ import {
   isFieldInvalid,
 } from '@shared/util/form-validators';
 import { ToastService } from '@shared/ui/toast/toast.service';
+import { withLoading } from '@shared/util/with-loading';
 import { Button } from '@shared/ui/button/button';
 import { CheckboxButton } from '@shared/ui/checkbox-button/checkbox-button';
 import { BackButton } from '@shared/ui/back-button/back-button';
@@ -48,6 +49,8 @@ export class SignupPage {
 
   // ─── STATE ────────────────────────────────────────────────
   showPassword = signal(false);
+  /** True until the next page is there: a second click would sign up again. */
+  isLoading = signal(false);
   showConfirmPassword = signal(false);
   acceptedPolicy = signal(false);
   policyTouched = signal(false);
@@ -68,7 +71,6 @@ export class SignupPage {
   private formValue = toSignal(this.form.valueChanges, { initialValue: this.form.value });
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  isLoading = this.authStore.isLoading;
   hasPasswordInput = computed(() => !!this.formValue().password);
   hasConfirmPasswordInput = computed(() => !!this.formValue().confirmPassword);
 
@@ -107,6 +109,13 @@ export class SignupPage {
       this.form.markAllAsTouched();
       return;
     }
+    if (this.isLoading()) return;
+    await withLoading(this.isLoading, () => this.signUp());
+  }
+
+  // ─── PRIVATE ──────────────────────────────────────────────
+
+  private async signUp(): Promise<void> {
     const { firstName, lastName, email, password } = this.form.value;
     const outcome = await this.authStore.signUp({
       firstName: firstName!,
