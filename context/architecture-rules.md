@@ -14,7 +14,8 @@ src/app/
     config/                               APP_CONFIG token, loader and schema of config.json (feature 2)
     error/                                global ErrorHandler, logger
     navigation/                           the route paths
-    time/                                 CLOCK token
+    time/                                 CLOCK token, injectToday()
+    state/                                withLinkedEntities: entities linked to a keyed resource
     i18n/ …                               (later features)
   shell/                                  main layout (signed-in), public layout (login, sign-up, legal, help — no data loads), header, sidebar
   shared/
@@ -51,7 +52,7 @@ e2e/                                      Playwright journeys
 3. Dependencies between features point one way: `board → tasks → contacts → workspaces → auth`, `summary → tasks, auth`, `notifications → tasks`, `legal` depends on nothing. No cycles. `shell` may import features' `index.ts`; no feature imports `shell`.
    3a. Stores never call each other's reset or load methods: a store's `resource()` is keyed by the context it depends on (`currentUserId()`, `currentWorkspaceId()`), so a sign-out or a workspace switch empties it by itself.
 4. `shared/` and `core/` never import from `features/` or `shell/`.
-5. Every feature's pages are lazy-loaded (`loadComponent`/`loadChildren`); a store with per-page state is provided at route level, a store with app-wide state (`auth`, the current workspace) in root.
+5. Every feature's pages are lazy-loaded (`loadComponent`/`loadChildren`); a store with per-page state is provided at route level, a store with app-wide state (`auth`, the current workspace) or with data that all signed-in pages share (contacts, tasks) in root.
 6. Security lives in the database (RLS, Storage policies, Edge Functions). Guards and hidden buttons are UX only.
 7. The generated `database.types.ts` is the data contract; the repository maps rows to the feature's camelCase models with pure, tested mappers; components never see row types.
 8. A folder past about 12 files is split by topic.

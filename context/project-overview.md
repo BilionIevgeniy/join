@@ -38,7 +38,7 @@ On top of today's features: workspaces with invitations and an owner/member perm
 | Layer      | Technology                                                                                                                                        |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Framework  | Angular 22, TypeScript 6.0, Node 24 (`.nvmrc`), standalone, zoneless, signals                                                                     |
-| State      | Signal-based services → NgRx SignalStore with `resource()` (feature 6)                                                                            |
+| State      | NgRx SignalStore, loads with `resource()` keyed by the user                                                                                       |
 | Forms      | Reactive Forms → Signal Forms (feature 15)                                                                                                        |
 | UI         | SCSS + BEM, design tokens, own UI kit on Angular CDK + Angular Aria with harnesses (feature 11)                                                   |
 | Backend    | Supabase: Postgres + RLS, Auth (email/password, anonymous), Storage, Edge Functions (Deno), Realtime (feature 20)                                 |
