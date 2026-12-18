@@ -19,7 +19,7 @@ const draft: ContactDraft = {
 describe('ContactService', () => {
   const authUserId = signal<string | null>(null);
   const applyOwnContact = vi.fn();
-  const toast = { success: vi.fn(), error: vi.fn() };
+  const toast = { error: vi.fn() };
   const repository = { loadAll: vi.fn(), add: vi.fn(), update: vi.fn() };
   let service: ContactService;
 
@@ -73,7 +73,6 @@ describe('ContactService', () => {
 
       expect(await save).toBeNull();
       expect(service.contacts()).toEqual([]);
-      expect(toast.success).not.toHaveBeenCalled();
       expect(toast.error).not.toHaveBeenCalled();
     });
   });

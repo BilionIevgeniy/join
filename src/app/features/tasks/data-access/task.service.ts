@@ -93,7 +93,7 @@ export class TaskService {
     return withLoading(this.isSaving, async () => {
       try {
         const task = await this.repository.add(draft, this.contactService.contactsById());
-        return this.showSaved(userId, task, 'Task created successfully.');
+        return this.showSaved(userId, task);
       } catch (err) {
         const message = taskSaveErrorMessage(err, 'Failed to create task.');
         this.reportFailure(userId, 'addTask', err, message);
@@ -112,7 +112,7 @@ export class TaskService {
     return withLoading(this.isSaving, async () => {
       try {
         const task = await this.repository.update(id, draft, this.contactService.contactsById());
-        return this.showSaved(userId, task, 'Task updated successfully.');
+        return this.showSaved(userId, task);
       } catch (err) {
         if (isGone(err) && this.isCurrentUser(userId)) {
           this.removeOne(id);
@@ -166,7 +166,6 @@ export class TaskService {
         await this.repository.delete(id);
         if (!this.isCurrentUser(userId)) return false;
         this.removeOne(id);
-        this.toast.success('Task deleted successfully.');
         return true;
       } catch (err) {
         this.reportFailure(userId, 'deleteTask', err, 'Failed to delete task.');
@@ -278,10 +277,9 @@ export class TaskService {
   }
 
   /** @returns The saved task, or `null` when the user has changed meanwhile. */
-  private showSaved(userId: string | null, task: Task, message: string): Task | null {
+  private showSaved(userId: string | null, task: Task): Task | null {
     if (!this.isCurrentUser(userId)) return null;
     this.setOne(task);
-    this.toast.success(message);
     return task;
   }
 }

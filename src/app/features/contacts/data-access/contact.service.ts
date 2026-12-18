@@ -70,7 +70,7 @@ export class ContactService {
     return withLoading(this.isSaving, async () => {
       try {
         const saved = await this.repository.add(draft);
-        return this.showSaved(userId, saved, 'Contact added successfully.');
+        return this.showSaved(userId, saved);
       } catch (err) {
         const message = saveErrorMessage(err, 'Failed to add contact.');
         this.reportFailure(userId, 'addContact', err, message);
@@ -89,7 +89,7 @@ export class ContactService {
     return withLoading(this.isSaving, async () => {
       try {
         const saved = await this.repository.update(id, draft);
-        return this.showSaved(userId, saved, 'Contact updated successfully.');
+        return this.showSaved(userId, saved);
       } catch (err) {
         // The page offers Edit only where the update policy allows it, so a contact that is
         // gone was deleted by someone else, not refused.
@@ -119,7 +119,6 @@ export class ContactService {
 
         this.removeOne(contact.id);
         this.deletedIds.update((ids) => new Set(ids).add(contact.id));
-        this.toastService.success('Contact deleted successfully.');
         return true;
       } catch (err) {
         this.reportFailure(userId, 'deleteContact', err, 'Failed to delete contact.');
@@ -134,11 +133,10 @@ export class ContactService {
    * Shows a saved contact in the list, and in the header when it is the user's own.
    * @returns The contact, or `null` when the user has changed meanwhile.
    */
-  private showSaved(userId: string | null, contact: Contact, message: string): Contact | null {
+  private showSaved(userId: string | null, contact: Contact): Contact | null {
     if (!this.isCurrentUser(userId)) return null;
     this.setOne(contact);
     this.authService.applyOwnContact(contact);
-    this.toastService.success(message);
     return contact;
   }
 

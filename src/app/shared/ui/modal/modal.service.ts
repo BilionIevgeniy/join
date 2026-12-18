@@ -86,7 +86,11 @@ interface ModalConfig<T> {
 
 /** One opened modal; closing it does nothing once another one has replaced it. */
 export interface ModalRef {
-  close(): void;
+  /**
+   * @returns A promise that resolves once the modal has left the screen, however that happens:
+   * after the animation, replaced by another modal, or dismissed with the page.
+   */
+  close(): Promise<void>;
 }
 
 /**
@@ -141,6 +145,9 @@ export class ModalService {
 
   private componentRef: ComponentRef<unknown> | null = null;
 
+  /** Resolves the promise of the current modal's {@link ModalRef.close}. */
+  private resolveClosed: (() => void) | null = null;
+
   /** Runs while the close animation plays. */
   private closeTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -186,6 +193,7 @@ export class ModalService {
     // Register the component with Angular so it participates in change detection.
     this.appRef.attachView(ref.hostView);
 
+    const closed = new Promise<void>((resolve) => (this.resolveClosed = resolve));
     this.componentRef = ref;
     this.hostElement.set(ref.location.nativeElement);
     this.isClosing.set(false);
@@ -196,6 +204,7 @@ export class ModalService {
     return {
       close: () => {
         if (this.componentRef === ref) this.close();
+        return closed;
       },
     };
   }
@@ -270,6 +279,8 @@ export class ModalService {
     this.componentRef?.destroy();
     this.componentRef = null;
     this.hostElement.set(null);
+    this.resolveClosed?.();
+    this.resolveClosed = null;
   }
 
   private lockScroll(): void {

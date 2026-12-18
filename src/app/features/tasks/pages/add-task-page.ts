@@ -2,6 +2,7 @@ import { Component, DestroyRef, inject, ChangeDetectionStrategy } from '@angular
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
+import { ToastService } from '@shared/ui/toast/toast.service';
 import { RoutesEnum } from '@core/navigation/route-paths';
 import { injectToday } from '@core/time/inject-today';
 import { TaskService } from '../data-access/task.service';
@@ -22,6 +23,7 @@ export class AddTaskPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private taskService = inject(TaskService);
   private contactService = inject(ContactService);
+  private toast = inject(ToastService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
@@ -46,9 +48,10 @@ export class AddTaskPage {
   /** After an error the page and its input stay, so the user can try again. */
   async onSave(draft: TaskDraft): Promise<void> {
     if (this.isSaving()) return;
-    const result = await this.taskService.addTask(draft);
+    if (!(await this.taskService.addTask(draft))) return;
     // The user may have moved on while the request ran, even to a new Add Task page:
     // a late answer must not take them away from it.
-    if (result && !this.destroyRef.destroyed) this.router.navigate(['/', RoutesEnum.BOARD]);
+    if (!this.destroyRef.destroyed) await this.router.navigate(['/', RoutesEnum.BOARD]);
+    this.toast.success('Task created successfully.');
   }
 }

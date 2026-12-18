@@ -2,6 +2,7 @@ import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@a
 import { ContactService } from '../data-access/contact.service';
 import { Contact, ContactMode, ContactDraft } from '../domain/contact.model';
 import { ModalService } from '@shared/ui/modal/modal.service';
+import { ToastService } from '@shared/ui/toast/toast.service';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { Button } from '@shared/ui/button/button';
 import { ContactModal } from '../ui/contact-modal/contact-modal';
@@ -21,6 +22,7 @@ export class ContactsPage {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private contactService = inject(ContactService);
   private modalService = inject(ModalService);
+  private toast = inject(ToastService);
   private authService = inject(AuthService);
 
   // ─── STATE ────────────────────────────────────────────────
@@ -67,12 +69,17 @@ export class ContactsPage {
 
   /**
    * Deletes a contact without an account. The detail closes by itself when the contact leaves
-   * the list, and stays on another contact the user opened meanwhile.
-   * @returns Whether the delete worked; a second click while one runs does nothing.
+   * the list, and stays on another contact the user opened meanwhile. A second click while one
+   * runs does nothing.
+   * @param whenDeleted - Runs before the message, so a dialog is gone when it shows.
    */
-  async deleteContact(contact: Contact): Promise<boolean> {
-    if (this.isSaving()) return false;
-    return this.contactService.deleteContact(contact);
+  async deleteContact(
+    contact: Contact,
+    whenDeleted: () => Promise<void> = () => Promise.resolve(),
+  ): Promise<void> {
+    if (this.isSaving() || !(await this.contactService.deleteContact(contact))) return;
+    await whenDeleted();
+    this.toast.success('Contact deleted successfully.');
   }
 
   /** The mobile FAB edits the selected contact when that is allowed, else adds a new one. */
@@ -93,11 +100,13 @@ export class ContactsPage {
         save: async (data: ContactDraft) => {
           const saved = await this.saveContact(mode, contact, data);
           const isGone = !!contact && !this.contactService.contactsById()[contact.id];
-          if (saved || isGone) modal.close();
+          if (!saved && !isGone) return;
+          await modal.close();
+          if (saved) {
+            this.toast.success(`Contact ${contact ? 'updated' : 'added'} successfully.`);
+          }
         },
-        delete: async (contact: Contact) => {
-          if (await this.deleteContact(contact)) modal.close();
-        },
+        delete: (contact: Contact) => this.deleteContact(contact, () => modal.close()),
         closed: () => modal.close(),
       },
     });

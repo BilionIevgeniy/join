@@ -32,7 +32,7 @@ function answeredByHand<T>() {
 describe('TaskService', () => {
   const authUserId = signal<string | null>(null);
   const contactsById = signal({ c1: { id: 'c1' } });
-  const toast = { success: vi.fn(), error: vi.fn() };
+  const toast = { error: vi.fn() };
   let load: ReturnType<typeof answeredByHand<Task[]>>;
   let add: ReturnType<typeof answeredByHand<Task>>;
   let move: ReturnType<typeof answeredByHand<void>>;
@@ -125,7 +125,7 @@ describe('TaskService', () => {
 
       expect(await saving).toBeNull();
       expect(service.tasks()).toEqual([]);
-      expect(toast.success).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
     });
   });
 
@@ -147,7 +147,6 @@ describe('TaskService', () => {
 
       expect(await saving).toBe(task);
       expect(service.tasks()).toHaveLength(1);
-      expect(toast.success).toHaveBeenCalledWith('Task created successfully.');
       expect(add.method).toHaveBeenCalledWith(draft, contactsById());
     });
 

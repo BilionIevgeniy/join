@@ -10,6 +10,7 @@ import { Router } from '@angular/router';
 import { TaskDraft, STATUS_LABELS, Subtask, Task, TaskService, TaskStatus } from '@features/tasks';
 import { ContactService } from '@features/contacts';
 import { ModalService } from '@shared/ui/modal/modal.service';
+import { ToastService } from '@shared/ui/toast/toast.service';
 import { RoutesEnum } from '@core/navigation/route-paths';
 import { injectToday } from '@core/time/inject-today';
 import { Button } from '@shared/ui/button/button';
@@ -35,6 +36,7 @@ export class BoardPage {
   private taskService = inject(TaskService);
   private contactService = inject(ContactService);
   private modalService = inject(ModalService);
+  private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
   private today = injectToday();
@@ -106,7 +108,9 @@ export class BoardPage {
         delete: async (id: string) => {
           // A second click before the button shows its pending state must not delete twice.
           if (this.taskService.isSaving()) return;
-          if (await this.taskService.deleteTask(id)) modal.close();
+          if (!(await this.taskService.deleteTask(id))) return;
+          await modal.close();
+          this.toast.success('Task deleted successfully.');
         },
         closed: () => modal.close(),
       },
@@ -146,7 +150,9 @@ export class BoardPage {
             ? this.taskService.updateTask(task.id, draft)
             : this.taskService.addTask(draft));
           const isGone = !!task && !this.taskService.hasTask(task.id);
-          if (saved || isGone) modal.close();
+          if (!saved && !isGone) return;
+          await modal.close();
+          if (saved) this.toast.success(`Task ${task ? 'updated' : 'created'} successfully.`);
         },
         cancelled: () => modal.close(),
       },
