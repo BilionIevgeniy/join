@@ -58,9 +58,14 @@ export function withLinkedEntities<Entity extends { id: string }, Loaded>(
       isLoading: () => _resource.isLoading(),
       loadError: () => _resource.error(),
     })),
-    withMethods(({ _resource }) => ({
+    withMethods(({ _resource, entityMap, ids }) => ({
       /** Loads the list again and keeps showing it meanwhile; does nothing during a load. */
-      reload: () => void _resource.reload(),
+      reload(): void {
+        // A linked signal takes a load only when it is read. If nobody has read this list yet,
+        // a reload that fails would leave nothing to keep.
+        untracked(() => [entityMap(), ids()]);
+        _resource.reload();
+      },
     })),
   );
 }
