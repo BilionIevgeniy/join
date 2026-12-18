@@ -1,4 +1,4 @@
-import { Component, computed, input, output, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, input, output, OnInit } from '@angular/core';
 import { ReactiveFormsModule, FormGroup, FormControl, Validators } from '@angular/forms';
 import { Contact, ContactMode, ContactDraft } from '../../domain/contact.model';
 import { EMAIL_VALIDATORS, NAME_VALIDATORS } from '@shared/util/form-validators';
@@ -10,8 +10,6 @@ import { Button } from '@shared/ui/button/button';
   selector: 'app-contact-modal',
   imports: [ReactiveFormsModule, Avatar, Button],
   templateUrl: './contact-modal.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './contact-modal.scss',
 })
 export class ContactModal implements OnInit {
