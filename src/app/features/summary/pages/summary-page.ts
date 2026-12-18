@@ -31,7 +31,7 @@ export class SummaryPage {
 
   userName = computed(() => {
     const user = this.authService.currentUser();
-    return user ? `${user.first_name} ${user.last_name}`.trim() : '';
+    return user ? `${user.firstName} ${user.lastName}`.trim() : '';
   });
 
   todoCount = this.taskService.todoCount;

@@ -53,8 +53,8 @@ export class SignupPage {
   // ─── FORM ─────────────────────────────────────────────────
   form = this.fb.group(
     {
-      first_name: ['', NAME_VALIDATORS],
-      last_name: ['', NAME_VALIDATORS],
+      firstName: ['', NAME_VALIDATORS],
+      lastName: ['', NAME_VALIDATORS],
       email: ['', EMAIL_VALIDATORS],
       password: ['', PASSWORD_VALIDATORS],
       confirmPassword: ['', [Validators.required]],
@@ -105,7 +105,12 @@ export class SignupPage {
       this.form.markAllAsTouched();
       return;
     }
-    const { first_name, last_name, email, password } = this.form.value;
-    this.authService.signUp(first_name!, last_name!, email!, password!);
+    const { firstName, lastName, email, password } = this.form.value;
+    this.authService.signUp({
+      firstName: firstName!,
+      lastName: lastName!,
+      email: email!,
+      password: password!,
+    });
   }
 }

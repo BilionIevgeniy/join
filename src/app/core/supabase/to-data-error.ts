@@ -1,11 +1,31 @@
+import { isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { DataError, DataErrorCode } from '@shared/util/data-error';
 
 /** Turns an error of the Supabase client into the app's own; the only code that reads its parts. */
 export function toDataError(err: unknown): DataError {
-  return err instanceof DataError ? err : new DataError(codeOf(err), err);
+  if (err instanceof DataError) return err;
+  return new DataError(authCodeOf(err) ?? databaseCodeOf(err), err);
 }
 
-function codeOf(err: unknown): DataErrorCode {
+function authCodeOf(err: unknown): DataErrorCode | undefined {
+  // auth-js reports a failed request (offline, HTTP 5xx) as a retryable fetch error.
+  if (isAuthRetryableFetchError(err)) return 'network';
+  if (!isAuthApiError(err)) return undefined;
+  if (err.status === 429) return 'rate-limited';
+  switch (err.code) {
+    case 'invalid_credentials':
+      return 'invalid-credentials';
+    case 'email_not_confirmed':
+      return 'email-not-confirmed';
+    case 'user_already_exists':
+    case 'email_exists':
+      return 'email-taken';
+    default:
+      return 'unknown';
+  }
+}
+
+function databaseCodeOf(err: unknown): DataErrorCode {
   const { code, message } = (err ?? {}) as { code?: unknown; message?: unknown };
   const text = typeof message === 'string' ? message : '';
   // P0002: the task RPC found no row. PGRST116: an update with `.single()` changed none.

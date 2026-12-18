@@ -95,7 +95,7 @@ describe('ContactService', () => {
     await service.updateContact('c1', draft);
 
     expect(applyOwnContact).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'c1', first_name: 'Annabel' }),
+      expect.objectContaining({ id: 'c1', firstName: 'Annabel' }),
     );
   });
 });

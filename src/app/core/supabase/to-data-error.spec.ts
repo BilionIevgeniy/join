@@ -1,3 +1,4 @@
+import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import { DataError } from '@shared/util/data-error';
 import { toDataError } from './to-data-error';
@@ -17,6 +18,23 @@ describe('toDataError', () => {
     ['P0001', 'The name is not valid', 'unknown'],
   ])('reads %s "%s" as %s', (code, message, expected) => {
     expect(toDataError({ code, message }).code).toBe(expected);
+  });
+
+  it.each([
+    [new AuthRetryableFetchError('Failed to fetch', 0), 'network'],
+    [
+      new AuthApiError('Request rate limit reached', 429, 'over_request_rate_limit'),
+      'rate-limited',
+    ],
+    [
+      new AuthApiError('Invalid login credentials', 400, 'invalid_credentials'),
+      'invalid-credentials',
+    ],
+    [new AuthApiError('Email not confirmed', 400, 'email_not_confirmed'), 'email-not-confirmed'],
+    [new AuthApiError('User already registered', 422, 'user_already_exists'), 'email-taken'],
+    [new AuthApiError('Signups not allowed', 422, 'signup_disabled'), 'unknown'],
+  ])('reads the auth error "%s" as %s', (err, expected) => {
+    expect(toDataError(err).code).toBe(expected);
   });
 
   it.each([new Error('offline'), null, undefined, 'x'])('reads anything else as unknown', (err) => {

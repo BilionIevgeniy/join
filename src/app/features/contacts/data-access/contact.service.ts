@@ -137,14 +137,7 @@ export class ContactService {
   private showSaved(userId: string | null, contact: Contact, message: string): Contact | null {
     if (!this.isCurrentUser(userId)) return null;
     this.setOne(contact);
-    const { id, firstName, lastName, color, initials } = contact;
-    this.authService.applyOwnContact({
-      id,
-      first_name: firstName,
-      last_name: lastName,
-      color,
-      initials,
-    });
+    this.authService.applyOwnContact(contact);
     this.toastService.success(message);
     return contact;
   }

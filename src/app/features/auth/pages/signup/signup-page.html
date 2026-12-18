@@ -8,51 +8,51 @@
   <form class="signup__form" [formGroup]="form" (ngSubmit)="onSubmit()">
     <!-- Name row -->
     <div class="signup__name-row">
-      <div class="signup__field" [class.signup__field--error]="isFieldInvalid('first_name')">
+      <div class="signup__field" [class.signup__field--error]="isFieldInvalid('firstName')">
         <label class="visually-hidden" for="signup-first-name">First name</label>
         <input
           id="signup-first-name"
           class="signup__input"
-          formControlName="first_name"
+          formControlName="firstName"
           type="text"
           placeholder="First name"
           autocomplete="given-name"
         />
         <img class="signup__field-icon" src="assets/icons/person-dark-icon.svg" alt="" />
-        @if (isFieldInvalid('first_name')) {
+        @if (isFieldInvalid('firstName')) {
           <span class="signup__error">
-            @if (form.get('first_name')?.hasError('required')) {
+            @if (form.get('firstName')?.hasError('required')) {
               First name is required
-            } @else if (form.get('first_name')?.hasError('minlength')) {
+            } @else if (form.get('firstName')?.hasError('minlength')) {
               At least 2 characters
-            } @else if (form.get('first_name')?.hasError('maxlength')) {
+            } @else if (form.get('firstName')?.hasError('maxlength')) {
               At most 50 characters
-            } @else if (form.get('first_name')?.hasError('pattern')) {
+            } @else if (form.get('firstName')?.hasError('pattern')) {
               Letters, spaces, hyphens, apostrophes and dots only
             }
           </span>
         }
       </div>
-      <div class="signup__field" [class.signup__field--error]="isFieldInvalid('last_name')">
+      <div class="signup__field" [class.signup__field--error]="isFieldInvalid('lastName')">
         <label class="visually-hidden" for="signup-last-name">Last name</label>
         <input
           id="signup-last-name"
           class="signup__input"
-          formControlName="last_name"
+          formControlName="lastName"
           type="text"
           placeholder="Last name"
           autocomplete="family-name"
         />
         <img class="signup__field-icon" src="assets/icons/person-dark-icon.svg" alt="" />
-        @if (isFieldInvalid('last_name')) {
+        @if (isFieldInvalid('lastName')) {
           <span class="signup__error">
-            @if (form.get('last_name')?.hasError('required')) {
+            @if (form.get('lastName')?.hasError('required')) {
               Last name is required
-            } @else if (form.get('last_name')?.hasError('minlength')) {
+            } @else if (form.get('lastName')?.hasError('minlength')) {
               At least 2 characters
-            } @else if (form.get('last_name')?.hasError('maxlength')) {
+            } @else if (form.get('lastName')?.hasError('maxlength')) {
               At most 50 characters
-            } @else if (form.get('last_name')?.hasError('pattern')) {
+            } @else if (form.get('lastName')?.hasError('pattern')) {
               Letters, spaces, hyphens, apostrophes and dots only
             }
           </span>
