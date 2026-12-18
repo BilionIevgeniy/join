@@ -1,14 +1,5 @@
 /* eslint-disable max-lines -- the Signal Forms rewrite of feature 15 splits this form (context/features/plan/15.signal-forms.md) */
-import {
-  Component,
-  OnInit,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -49,8 +40,6 @@ const MAX_SUBTASKS = 50;
   selector: 'app-task-form',
   imports: [ReactiveFormsModule, PriorityButton, Avatar, TaskFilePicker],
   templateUrl: './task-form.html',
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- Eager until feature 6 moves this component to OnPush (context/features/plan/6.stores-repositories-data-contract.md)
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './task-form.scss',
 })
 export class TaskForm implements OnInit {
