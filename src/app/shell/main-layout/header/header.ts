@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { RoutesEnum } from '@core/navigation/route-paths';
 import { ToastService } from '@shared/ui/toast/toast.service';
@@ -11,6 +11,7 @@ import { AuthStore } from '@features/auth';
   imports: [Avatar, RouterLink],
   templateUrl: './header.html',
   styleUrl: './header.scss',
+  host: { '(document:click)': 'onDocumentClick($event)' },
 })
 export class Header {
   // ─── DEPENDENCIES ───────────────────────────────────────────
@@ -49,7 +50,6 @@ export class Header {
   }
 
   /** Closes the dropdown on any outside click; ignored while already closing to avoid restarting the animation. */
-  @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
     if (!this.isDropdownOpen() || this.isDropdownClosing()) return;
     if (!this.elementRef.nativeElement.contains(event.target as Node)) {

@@ -1,7 +1,7 @@
 import {
   Component,
   ElementRef,
-  ViewChild,
+  viewChild,
   ViewEncapsulation,
   effect,
   input,
@@ -47,44 +47,20 @@ export class Modal {
 
   backdropClicked = output<void>();
 
-  /**
-   * A direct reference to the #host <div> in the template.
-   *
-   * @ViewChild('host') means: find the element marked with #host in the template
-   * and give me a JS reference to it. This is the Angular equivalent of
-   * document.querySelector('[data-host]') — but type-safe and lifecycle-aware.
-   *
-   * ElementRef<HTMLDivElement> wraps the raw DOM element.
-   * Access the actual node via hostRef.nativeElement.
-   */
-  @ViewChild('host') hostRef?: ElementRef<HTMLDivElement>;
+  /** The panel; it exists only while the modal is open. */
+  private host = viewChild<ElementRef<HTMLElement>>('host');
 
   constructor() {
-    /**
-     * Reactive listener: runs every time the `hostElement` input changes.
-     *
-     * queueMicrotask defers the DOM operation by one microtask tick.
-     * This ensures @ViewChild('host') hostRef is already resolved before
-     * we try to append into it (ViewChild is set after the first render).
-     */
+    // Puts the dialog into the panel: runs again once the panel has rendered, and for every new
+    // dialog that replaces it.
     effect(() => {
       const element = this.hostElement();
-      queueMicrotask(() => this.renderElement(element));
+      this.host()?.nativeElement.replaceChildren(...(element ? [element] : []));
     });
   }
 
   /** Called when the user clicks the dark backdrop outside the panel. */
   onBackdropClick(): void {
     this.backdropClicked.emit();
-  }
-
-  /**
-   * Clears the #host container and appends the new component's DOM node.
-   * If element is null (modal closed), the container is simply emptied.
-   */
-  private renderElement(element: HTMLElement | null): void {
-    if (!this.hostRef) return;
-    this.hostRef.nativeElement.innerHTML = '';
-    if (element) this.hostRef.nativeElement.appendChild(element);
   }
 }
