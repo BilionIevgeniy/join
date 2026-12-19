@@ -3,6 +3,7 @@ import {
   ALL_TASK_STATUSES,
   getCategoryModifierClass,
   getPriorityIconUrl,
+  PRIORITY_LABELS,
   STATUS_LABELS,
   Task,
   TaskStatus,
@@ -48,6 +49,8 @@ export class TaskCard {
   categoryClass = computed(() => getCategoryModifierClass(this.task().category, 'task-card'));
 
   priorityIcon = computed(() => getPriorityIconUrl(this.task().priority));
+  /** The card shows the priority only as an icon, so this is its text for a screen reader. */
+  priorityText = computed(() => `Priority: ${PRIORITY_LABELS[this.task().priority]}`);
 
   otherStatuses = computed(() => {
     const current = this.task().status;

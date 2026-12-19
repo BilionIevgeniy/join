@@ -24,5 +24,6 @@ export function generateAvatarColor(name: string): string {
     '#FF745E',
     '#FFA35E',
   ];
-  return colors[name.charCodeAt(0) % colors.length];
+  // An empty name has no first letter (`NaN`) and gets the first color.
+  return colors[(name.charCodeAt(0) || 0) % colors.length];
 }

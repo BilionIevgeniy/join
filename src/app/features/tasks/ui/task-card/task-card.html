@@ -36,7 +36,11 @@
     </div>
 
     <div class="task-card__right">
-      <img class="task-card__priority" [src]="'assets/icons/' + priorityIcon()" alt="priority" />
+      <img
+        class="task-card__priority"
+        [src]="'assets/icons/' + priorityIcon()"
+        [alt]="priorityText()"
+      />
 
       <div class="task-card__move-wrap">
         <button

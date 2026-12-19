@@ -97,6 +97,7 @@
                 (keydown.enter)="toggleCategoryDropdown()"
                 (keydown.space)="$event.preventDefault(); toggleCategoryDropdown()"
                 (keydown.escape)="closeCategoryDropdown()"
+                (blur)="onCategoryBlur()"
               />
               <span class="add-task__dropdown-arrow" aria-hidden="true">▾</span>
             </div>
@@ -370,7 +371,7 @@
           [attr.aria-busy]="isLoading() || null"
           (click)="onSave()"
         >
-          {{ saveLabel() }} <img src="assets/icons/check.svg" alt="" />
+          {{ isLoading() ? 'Saving…' : 'Create Task' }} <img src="assets/icons/check.svg" alt="" />
         </button>
       </div>
     }
