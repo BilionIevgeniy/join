@@ -14,6 +14,10 @@ const noStandaloneTrue = {
 };
 const ONLY_REPOSITORIES =
   'Only a *.repository.ts talks to Supabase (rule 1 of architecture-rules.md).';
+const noTestHelpers = {
+  group: ['**/supabase/testing/*', './testing/*'],
+  message: 'A test helper: only a *.spec.ts imports it.',
+};
 
 // Each rule here has its line in "What the lint enforces" in context/architecture-rules.md.
 module.exports = defineConfig([
@@ -66,6 +70,13 @@ module.exports = defineConfig([
     extends: [sheriff.configs.all],
   },
   {
+    // The files that may use the Supabase client, but not its fake. The block below bans both
+    // everywhere else.
+    files: ['src/app/core/supabase/**/*.ts', 'src/app/**/*.repository.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [noTestHelpers] }] },
+  },
+  {
     // Only repositories talk to Supabase. Sheriff sees folders, not single files or npm packages.
     files: ['src/app/**/*.ts'],
     ignores: ['src/app/core/supabase/**', '**/*.repository.ts', '**/*.spec.ts'],
@@ -78,6 +89,7 @@ module.exports = defineConfig([
               group: ['@supabase/*', '**/supabase-client'],
               message: ONLY_REPOSITORIES,
             },
+            noTestHelpers,
           ],
         },
       ],
