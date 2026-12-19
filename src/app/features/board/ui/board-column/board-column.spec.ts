@@ -17,6 +17,7 @@ const task: Task = {
   subtasks: [],
   files: [],
   assignees: [],
+  version: 1,
 };
 
 describe('BoardColumn', () => {

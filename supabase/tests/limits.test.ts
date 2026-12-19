@@ -241,16 +241,27 @@ describe('isolation by id', () => {
     expect(data?.title).toBe('Not yours');
   });
 
-  it('a demo user cannot update a registered task through the RPC', async () => {
-    const real = await createTask(member.client, 'Real');
-    const { error } = await visitor.client.rpc('update_task_with_contacts', {
-      p_task_id: real.id,
-      task_data: { title: 'Changed' },
-      contact_ids: [],
-    });
-    expect(error?.code).toBe('P0002');
-    const { data } = await adminClient().from('tasks').select('title').eq('id', real.id).single();
-    expect(data?.title).toBe('Real');
+  // The right version in the second case: only the isolation can refuse it. The answer is "not
+  // found", as a conflict would tell that the task exists. Feature 29 drops the first function.
+  it.each([
+    ['without a version', {}],
+    ['with the right version', { expected_version: 1 }],
+  ])('a demo user cannot update a foreign task through the RPC %s', async (_case, version) => {
+    const foreign = [
+      await createTask(member.client, 'Foreign'),
+      await createTask(otherVisitor.client, 'Foreign'),
+    ];
+    for (const { id } of foreign) {
+      const { error } = await visitor.client.rpc('update_task_with_contacts', {
+        p_task_id: id,
+        task_data: { title: 'Changed' },
+        contact_ids: [],
+        ...version,
+      });
+      expect(error?.code).toBe('P0002');
+      const { data } = await adminClient().from('tasks').select('title').eq('id', id).single();
+      expect(data?.title).toBe('Foreign');
+    }
   });
 
   it('a demo user cannot remove assignments of a registered task', async () => {

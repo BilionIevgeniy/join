@@ -1,8 +1,17 @@
 import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
 import { Router } from '@angular/router';
-import { TaskDraft, STATUS_LABELS, Subtask, Task, TasksStore, TaskStatus } from '@features/tasks';
+import {
+  selectableContacts,
+  STATUS_LABELS,
+  Subtask,
+  Task,
+  TaskDraft,
+  TasksStore,
+  TaskStatus,
+  UpdateOutcome,
+} from '@features/tasks';
 import { ContactsStore } from '@features/contacts';
-import { ModalService } from '@shared/ui/modal/modal.service';
+import { ModalRef, ModalService } from '@shared/ui/modal/modal.service';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { RoutesEnum } from '@core/navigation/route-paths';
 import { injectToday } from '@core/time/inject-today';
@@ -120,34 +129,49 @@ export class BoardPage {
   }
 
   /**
-   * Opens the TaskForm modal in create or edit mode depending on which
-   * option is passed, wiring the correct save handler (addTask vs updateTask) for each.
+   * Opens the TaskForm modal in create or edit mode depending on which option is passed. The
+   * dialog closes only when the save worked or the task is gone; else the input stays.
    */
   private openTaskFormModal(options: { status?: TaskStatus; task?: Task }): void {
     const { status, task } = options;
+    const hasConflict = signal(false);
     const modal = this.modalService.open(TaskForm, {
       inputs: {
         ...(task ? { task, isEdit: true } : { initialStatus: status }),
-        contacts: this.contactsStore.entities(),
+        contacts: selectableContacts(this.contactsStore.entities(), task),
         today: this.today(),
         isModal: true,
       },
-      syncInputs: { isLoading: this.tasksStore.isSaving, today: this.today },
+      syncInputs: { isLoading: this.tasksStore.isSaving, today: this.today, hasConflict },
       actions: {
-        // The dialog closes only when the save worked; after an error the input stays to retry.
         save: async (draft: TaskDraft) => {
           if (this.tasksStore.isSaving()) return;
-          const saved = await (task
-            ? this.tasksStore.update(task.id, draft)
-            : this.tasksStore.add(draft));
-          const isGone = !!task && !this.tasksStore.entityMap()[task.id];
-          if (!saved && !isGone) return;
+          const outcome = await this.saveTask(draft, task);
+          hasConflict.set(outcome === 'conflict');
+          if (outcome === 'conflict' || outcome === 'failed') return;
           await modal.close();
-          if (saved) this.toast.success(`Task ${task ? 'updated' : 'created'} successfully.`);
+          if (outcome === 'saved') {
+            this.toast.success(`Task ${task ? 'updated' : 'created'} successfully.`);
+          }
         },
+        reloadRequested: () => task && this.reopenWithCurrentVersion(task.id, modal),
         cancelled: () => modal.close(),
       },
     });
+  }
+
+  private async saveTask(draft: TaskDraft, task?: Task): Promise<UpdateOutcome> {
+    if (task) return this.tasksStore.update(task.id, draft, task.version);
+    return (await this.tasksStore.add(draft)) ? 'saved' : 'failed';
+  }
+
+  /** After a conflict: a new form with the task as it is now, unless the user has left meanwhile. */
+  private async reopenWithCurrentVersion(taskId: string, modal: ModalRef): Promise<void> {
+    if (this.tasksStore.isSaving()) return;
+    const task = await this.tasksStore.refresh(taskId);
+    if (!modal.isOpen()) return;
+    if (task) this.openTaskFormModal({ task });
+    else if (!this.tasksStore.entityMap()[taskId]) await modal.close();
   }
 
   private matchesSearch(title: string, description: string): boolean {

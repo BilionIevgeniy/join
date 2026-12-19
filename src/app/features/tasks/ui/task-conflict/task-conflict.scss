@@ -1,0 +1,20 @@
+.task-conflict {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  margin-block: 8px;
+  border: 1px solid var(--error-color);
+  border-radius: 8px;
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.task-conflict__text {
+  margin: 0;
+  font-size: 16px;
+}

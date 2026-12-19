@@ -38,11 +38,13 @@ select is(
      and has_function_privilege('anon', p.oid, 'execute')),
   0, 'anon can execute no function of the app');
 select is(
-  (select array_agg(p.proname::text order by p.proname::text) from pg_proc p
+  (select array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text collate "C") from pg_proc p
    where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
      and has_function_privilege('authenticated', p.oid, 'execute')),
-  array['create_task_with_contacts', 'update_task_with_contacts'],
-  'signed-in users can execute the two task RPCs and nothing else');
+  array['create_task_with_contacts(jsonb,uuid[])',
+        'update_task_with_contacts(uuid,jsonb,uuid[])',
+        'update_task_with_contacts(uuid,jsonb,uuid[],integer)'],
+  'signed-in users can execute the task RPCs and nothing else');
 
 select * from finish();
 rollback;

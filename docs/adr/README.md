@@ -15,6 +15,7 @@ One short file per decision that shapes the structure of the code, in the [MADR]
 | [0009](0009-feature-folders-and-sheriff.md)          | Feature folders with public entries, boundaries checked by Sheriff        | accepted |
 | [0010](0010-signalstore-keyed-by-user.md)            | State in NgRx SignalStores, loaded with resource() and keyed by the user  | accepted |
 | [0011](0011-data-contract-repositories-and-dates.md) | Generated row types as the contract, camelCase models behind repositories | accepted |
+| [0012](0012-task-version-against-lost-updates.md)    | A task version against lost updates                                       | accepted |
 
 Planned records (written by the feature that makes the decision): workspaces, invitations and permissions (8), files in Storage and subtasks as rows (10), the UI kit and design tokens (11), error monitoring (13), ordering (14), Signal Forms (15), activity by triggers (17), no consent banner (18), realtime (20), the i18n library (22).
 

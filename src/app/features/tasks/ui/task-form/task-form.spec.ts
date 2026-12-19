@@ -25,15 +25,20 @@ const task: Task = {
   subtasks: [{ id: 's1', title: 'Estimate', done: false }],
   files: [],
   assignees: [],
+  version: 1,
 };
 
 describe('TaskForm', () => {
   const save = vi.fn();
   const isLoading = signal(false);
+  const hasConflict = signal(false);
+  const reloadRequested = vi.fn();
 
   beforeEach(() => {
     save.mockClear();
     isLoading.set(false);
+    hasConflict.set(false);
+    reloadRequested.mockClear();
     // jsdom has no date picker; the form opens it on a click.
     HTMLInputElement.prototype.showPicker = vi.fn();
   });
@@ -51,7 +56,9 @@ describe('TaskForm', () => {
         inputBinding('isEdit', () => edited !== null),
         inputBinding('initialStatus', () => 'awaitingFeedback'),
         inputBinding('isLoading', isLoading),
+        inputBinding('hasConflict', hasConflict),
         outputBinding('save', save),
+        outputBinding('reloadRequested', reloadRequested),
       ],
     });
   }
@@ -71,6 +78,31 @@ describe('TaskForm', () => {
     await userEvent.click(category());
     await userEvent.click(await screen.findByRole('button', { name: 'Technical Task' }));
   }
+
+  describe('when someone else has changed the task', () => {
+    it('keeps the input, says why, and reloads only on request', async () => {
+      const { fixture } = await renderForm(task);
+      await userEvent.clear(title());
+      await userEvent.type(title(), 'My title');
+
+      hasConflict.set(true);
+      await fixture.whenStable();
+
+      expect(screen.getByRole('alert')).toHaveTextContent('discards what you entered');
+      expect(title()).toHaveValue('My title');
+      expect(button('Ok')).toBeDisabled();
+      expect(reloadRequested).not.toHaveBeenCalled();
+
+      await userEvent.click(button('Reload task'));
+      expect(reloadRequested).toHaveBeenCalledOnce();
+
+      // The other version loads now; nothing is being saved.
+      isLoading.set(true);
+      await fixture.whenStable();
+      expect(button('Ok')).toBeDisabled();
+      expect(button('Reload task')).toBeDisabled();
+    });
+  });
 
   describe('saving', () => {
     it('hands over a draft of everything the user filled in', async () => {

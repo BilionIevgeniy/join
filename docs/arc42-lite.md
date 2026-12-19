@@ -60,7 +60,7 @@ Around the features: `core/` (Supabase client, configuration, route paths, the c
 
 Today: on startup `main.ts` loads and validates `config.json` (a failure shows a static error page), then starts Angular with `APP_CONFIG`; `provideAppInitializer` restores the session (a session whose contact is gone is dropped on the device); "Guest log in" signs in anonymously, and a trigger on `auth.users` creates the Guest contact and a private demo board, as it creates the contact of every sign-up; `AuthStore` then has a `currentUserId`, and the login page opens the summary. `MainLayout` injects `ContactsStore` and `TasksStore`, whose `resource()` loads by that id: no id means no request and an empty store, another id cancels the running load (the public pages use `PublicLayout` and load nothing). Coming back from a public page loads both again.
 
-A change goes page → store → repository. Creating or editing a task calls one RPC (task and assignees in one transaction) and reads that task back; the store shows an error itself, and the page shows the success once its dialog has closed. Moving a task or toggling a subtask updates the screen first and rolls back on error; a load that finishes meanwhile does not undo it. An answer that arrives after another user has signed in is dropped.
+A change goes page → store → repository. Creating or editing a task calls one RPC (task and assignees in one transaction) and reads that task back; the store shows an error itself, and the page shows the success once its dialog has closed. Moving a task or toggling a subtask updates the screen first and rolls back on error; a load that finishes meanwhile does not undo it. Saving the edit form names the version of the task the user has seen; when someone else has changed it since, the database refuses the save and the form stays open with the input ([ADR 0012](adr/0012-task-version-against-lost-updates.md)). An answer that arrives after another user has signed in is dropped.
 
 The flows of later features (invitations, uploads to Storage, realtime) are added here by the feature that builds them.
 
@@ -76,7 +76,7 @@ The flows of later features (invitations, uploads to Storage, realtime) are adde
 - **State**: signals; feature stores (NgRx SignalStore) keyed by the user, from feature 8 by the workspace; `computed` for everything derived
 - **Configuration**: one build for every environment; `config.json` per deploy context, loaded before bootstrap into `APP_CONFIG` ([ADR 0003](adr/0003-runtime-configuration.md))
 - **Data contract**: generated DB types, mapped to camelCase domain models next to the repositories
-- **Concurrency**: `version` checks, subtasks as rows, fractional ordering, activity by triggers (features 8, 10, 14, 17)
+- **Concurrency**: the edit form saves only over the `version` it was opened with ([ADR 0012](adr/0012-task-version-against-lost-updates.md)); later subtasks as rows, fractional ordering, activity by triggers (features 10, 14, 17)
 - **UI kit**: design tokens and CDK/Aria-based components with harnesses (feature 11)
 - **Errors**: repositories map Supabase errors to typed errors; stores expose error state; a global `ErrorHandler` reports the unexpected (feature 13)
 - **Security**: RLS on every table, Storage policies, Edge Functions verify the caller; the client holds only the publishable key

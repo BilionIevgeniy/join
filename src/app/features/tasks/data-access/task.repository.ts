@@ -33,6 +33,17 @@ export class TaskRepository {
     }
   }
 
+  /** One task as it is now, or `null` when it is gone. */
+  async find(id: string): Promise<Task | null> {
+    const { data, error } = await this.client
+      .from('tasks')
+      .select(TASK_WITH_CONTACTS)
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw toDataError(error);
+    return data && toTask(data);
+  }
+
   /**
    * Creates the task and its assignments in one transaction.
    * @param contactsById - The loaded contacts, for the case that the task cannot be read back.
@@ -46,22 +57,34 @@ export class TaskRepository {
     return this.readBack(data, draft, contactsById);
   }
 
-  /** Changes the task and replaces its assignments in one transaction; see {@link add}. */
-  async update(id: string, draft: TaskDraft, contactsById: ContactsById): Promise<Task> {
+  /**
+   * Changes the task and its assignments in one transaction; see {@link add}.
+   * @param expectedVersion - The version the user has seen.
+   * @throws `conflict` when the task has another version by now.
+   */
+  async update(
+    id: string,
+    draft: TaskDraft,
+    expectedVersion: number,
+    contactsById: ContactsById,
+  ): Promise<Task> {
     const { data, error } = await this.client.rpc('update_task_with_contacts', {
       p_task_id: id,
       task_data: toTaskData(draft),
       contact_ids: draft.assigneeIds,
+      expected_version: expectedVersion,
     });
     if (error) throw toDataError(error);
     return this.readBack(data, draft, contactsById);
   }
 
-  move(id: string, status: TaskStatus): Promise<void> {
+  /** @returns The version of the task after the move. */
+  move(id: string, status: TaskStatus): Promise<number> {
     return this.updateColumns(id, { status });
   }
 
-  updateSubtasks(id: string, subtasks: Subtask[]): Promise<void> {
+  /** @returns The version of the task after the change. */
+  updateSubtasks(id: string, subtasks: Subtask[]): Promise<number> {
     return this.updateColumns(id, { subtasks: toJson(subtasks) });
   }
 
@@ -74,14 +97,15 @@ export class TaskRepository {
   private async updateColumns(
     id: string,
     columns: Partial<Pick<TaskRow, 'status' | 'subtasks'>>,
-  ): Promise<void> {
+  ): Promise<number> {
     const { data, error } = await this.client
       .from('tasks')
       .update(columns)
       .eq('id', id)
-      .select('id');
+      .select('version');
     if (error) throw toDataError(error);
     if (data.length === 0) throw new DataError('gone', null);
+    return data[0].version;
   }
 
   /**
@@ -95,12 +119,7 @@ export class TaskRepository {
   ): Promise<Task> {
     const fallback = () => toSavedTask(saved, draft.assigneeIds, contactsById);
     try {
-      const { data } = await this.client
-        .from('tasks')
-        .select(TASK_WITH_CONTACTS)
-        .eq('id', saved.id)
-        .maybeSingle();
-      return data ? toTask(data) : fallback();
+      return (await this.find(saved.id)) ?? fallback();
     } catch {
       return fallback();
     }

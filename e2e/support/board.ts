@@ -1,4 +1,6 @@
 import { Locator, Page } from '@playwright/test';
+import { nextWeek } from './test-data';
+import { waitForForm } from './wait-for-form';
 import { waitForWrite } from './wait-for-write';
 
 export type ColumnTitle = 'To do' | 'In progress' | 'Awaiting feedback' | 'Done';
@@ -26,4 +28,30 @@ export async function moveTask(
     }
     await taskCard(page, move.from, taskTitle).dragTo(column(page, move.to));
   });
+}
+
+/**
+ * "Add task" opens a dialog on desktop and a page on mobile; the form is the same.
+ * Exact names only: a card's move button contains its task's title, which can be any text.
+ */
+export async function createTask(
+  page: Page,
+  task: { title: string; assignee: string; subtask: string },
+): Promise<void> {
+  await column(page, 'To do').getByRole('button', { name: 'Add task', exact: true }).click();
+  await waitForForm(page.getByRole('button', { name: 'Medium', exact: true }));
+  await page.getByLabel('Title *', { exact: true }).fill(task.title);
+  await page.getByLabel('Due date *', { exact: true }).fill(nextWeek());
+  await page.getByLabel('Category *', { exact: true }).click();
+  await page.getByRole('button', { name: 'User Story', exact: true }).click();
+  // A click opens the list, as a user does it.
+  await page.getByLabel('Assigned to', { exact: true }).click();
+  await page.getByLabel('Assigned to', { exact: true }).fill(task.assignee.split(' ')[1]);
+  await page.getByRole('checkbox', { name: task.assignee }).check();
+  await page.getByLabel('Assigned to', { exact: true }).press('Escape');
+  await page.getByLabel('Subtasks', { exact: true }).fill(task.subtask);
+  await page.getByLabel('Subtasks', { exact: true }).press('Enter');
+  await waitForWrite(page, { method: 'POST', path: '/rest/v1/rpc/create_task_with_contacts' }, () =>
+    page.getByRole('button', { name: 'Create Task', exact: true }).click(),
+  );
 }

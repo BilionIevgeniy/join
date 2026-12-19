@@ -18,6 +18,7 @@ const row: TaskRow = {
   created_at: '2026-12-01T10:00:00Z',
   owner_id: 'u1',
   is_demo: false,
+  version: 1,
 };
 const draft: TaskDraft = {
   title: 'Plan the sprint',
@@ -79,10 +80,10 @@ describe('TaskRepository', () => {
     expect(requests[1]).toMatchObject({ method: 'GET', path: '/tasks', params: { id: 'eq.t1' } });
   });
 
-  it('changes a task and replaces its assignments in one request', async () => {
+  it('changes a task and its assignments in one request, naming the version the user saw', async () => {
     const { client, requests } = fakeSupabase({ body: row }, { body: [rowWithEmil] });
 
-    const task = await new TaskRepository(client).update('t1', draft, {});
+    const task = await new TaskRepository(client).update('t1', draft, 4, {});
 
     expect(task.assignees).toEqual([expect.objectContaining({ id: 'c1', firstName: 'Emil' })]);
     expect(requests).toHaveLength(2);
@@ -94,6 +95,7 @@ describe('TaskRepository', () => {
       p_task_id: 't1',
       task_data: taskData,
       contact_ids: ['c1'],
+      expected_version: 4,
     });
     expect(requests[1]).toMatchObject({ method: 'GET', path: '/tasks', params: { id: 'eq.t1' } });
   });
@@ -114,10 +116,11 @@ describe('TaskRepository', () => {
   });
 
   it('moves one task', async () => {
-    const { client, requests } = fakeSupabase({ body: [{ id: 't1' }] });
+    const { client, requests } = fakeSupabase({ body: [{ version: 2 }] });
 
-    await new TaskRepository(client).move('t1', 'done');
+    const version = await new TaskRepository(client).move('t1', 'done');
 
+    expect(version).toBe(2);
     expect(requests).toEqual([
       expect.objectContaining({ method: 'PATCH', path: '/tasks', body: { status: 'done' } }),
     ]);
@@ -125,11 +128,12 @@ describe('TaskRepository', () => {
   });
 
   it('saves the subtasks of one task', async () => {
-    const { client, requests } = fakeSupabase({ body: [{ id: 't1' }] });
+    const { client, requests } = fakeSupabase({ body: [{ version: 2 }] });
     const subtasks = [{ id: 's1', title: 'Estimate', done: true }];
 
-    await new TaskRepository(client).updateSubtasks('t1', subtasks);
+    const version = await new TaskRepository(client).updateSubtasks('t1', subtasks);
 
+    expect(version).toBe(2);
     expect(requests[0].method).toBe('PATCH');
     expect(requests[0].body).toEqual({ subtasks });
     expect(requests[0].params['id']).toBe('eq.t1');
@@ -149,9 +153,35 @@ describe('TaskRepository', () => {
       body: { code: 'P0002', message: 'Task not found' },
     });
 
-    await expect(new TaskRepository(client).update('t1', draft, {})).rejects.toMatchObject({
+    await expect(new TaskRepository(client).update('t1', draft, 4, {})).rejects.toMatchObject({
       code: 'gone',
     });
+  });
+
+  it('says that the task has changed when the update names an old version', async () => {
+    const { client } = fakeSupabase({
+      status: 409,
+      body: { code: 'PT409', message: 'task t1 was changed by someone else' },
+    });
+
+    await expect(new TaskRepository(client).update('t1', draft, 4, {})).rejects.toMatchObject({
+      code: 'conflict',
+    });
+  });
+
+  it('finds one task as it is now', async () => {
+    const { client, requests } = fakeSupabase({ body: [{ ...rowWithEmil, version: 7 }] });
+
+    const task = await new TaskRepository(client).find('t1');
+
+    expect(task).toMatchObject({ id: 't1', version: 7, assignees: [{ id: 'c1' }] });
+    expect(requests[0]).toMatchObject({ method: 'GET', path: '/tasks', params: { id: 'eq.t1' } });
+  });
+
+  it('finds nothing when the task is gone', async () => {
+    const { client } = fakeSupabase({ body: [] });
+
+    expect(await new TaskRepository(client).find('t1')).toBeNull();
   });
 
   it('counts a task that is already gone as deleted', async () => {
@@ -166,7 +196,8 @@ describe('TaskRepository', () => {
   it.each([
     ['loadAll', (tasks: TaskRepository) => tasks.loadAll(new AbortController().signal)],
     ['add', (tasks: TaskRepository) => tasks.add(draft, {})],
-    ['update', (tasks: TaskRepository) => tasks.update('t1', draft, {})],
+    ['update', (tasks: TaskRepository) => tasks.update('t1', draft, 4, {})],
+    ['find', (tasks: TaskRepository) => tasks.find('t1')],
     ['move', (tasks: TaskRepository) => tasks.move('t1', 'done')],
     ['delete', (tasks: TaskRepository) => tasks.delete('t1')],
   ])('%s throws a DataError when the server fails', async (_method, request) => {

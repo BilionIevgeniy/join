@@ -12,6 +12,7 @@ import { withLinkedEntities } from '@core/state/with-linked-entities';
 import { injectToday } from '@core/time/inject-today';
 import { withUserWrites } from '@features/auth';
 import { ContactsStore } from '@features/contacts';
+import { DataError } from '@shared/util/data-error';
 import { withCurrentAssignees } from '../domain/current-assignees';
 import { countOpenUrgent, nextOpenDeadline } from '../domain/summary-rules';
 import { Task, TaskDraft, TaskStatus } from '../domain/task.model';
@@ -19,7 +20,7 @@ import { byCreation } from '../domain/task-order';
 import { taskSaveErrorMessage } from '../domain/task-save-error-message';
 import { PendingWrites } from './pending-writes';
 import { TASK_REPOSITORY } from './task.repository';
-import { dropGone, isGone, sayGone, withPendingWrites, withQuickWrites } from './with-quick-writes';
+import { dropGone, sayGone, withPendingWrites, withQuickWrites } from './with-quick-writes';
 
 /**
  * The tasks of the signed-in user. A method shows its error and returns its result; the page
@@ -45,11 +46,10 @@ export const TasksStore = signalStore(
       key: _auth.currentUserId,
       load: async (signal) => {
         const writes = _pendingWrites();
-        const start = writes.loadStarts();
-        return { tasks: await _repository.loadAll(signal), writes, start };
+        return { tasks: await _repository.loadAll(signal), writes };
       },
-      toEntities: ({ tasks, writes, start }): Task[] =>
-        tasks.map((task) => withPendingWrites(task, writes, start)),
+      toEntities: ({ tasks, writes }): Task[] =>
+        tasks.map((task) => withPendingWrites(task, writes)),
       onLoadError: (err) => _report('load tasks', err, 'Failed to load tasks.'),
     }),
   ),
@@ -95,23 +95,6 @@ export const TasksStore = signalStore(
           store._report('add task', err, taskSaveErrorMessage(err, 'Failed to create task.')),
       }),
 
-    /** Says so and returns `null` when someone else has deleted the task. */
-    async update(id: string, draft: TaskDraft): Promise<Task | null> {
-      if (!store.entityMap()[id]) {
-        sayGone(store._toast);
-        return null;
-      }
-      return store._save({
-        write: () => store._repository.update(id, draft, store._contacts.entityMap()),
-        onSaved: (task) => patchState(store, setEntity(task)),
-        onError: (err) => {
-          if (isGone(err)) dropGone(store, id);
-          else
-            store._report('update task', err, taskSaveErrorMessage(err, 'Failed to update task.'));
-        },
-      });
-    },
-
     /**
      * Deletes a task. One that someone else deleted first counts as deleted: what the user
      * wanted is done.
@@ -125,4 +108,61 @@ export const TasksStore = signalStore(
       return deletedId !== null;
     },
   })),
+  withMethods((store) => ({
+    /**
+     * Saves the edit form. Shows its error, except a `conflict`: the form says that itself, next
+     * to the input it keeps.
+     * @param openedVersion - The version of the task when the form was opened.
+     */
+    async update(id: string, draft: TaskDraft, openedVersion: number): Promise<UpdateOutcome> {
+      if (!store.entityMap()[id]) {
+        sayGone(store._toast);
+        return 'gone';
+      }
+      const writes = store._pendingWrites();
+      let outcome: UpdateOutcome = 'failed';
+      await store._save({
+        write: async () => {
+          // A subtask ticked right before "Edit" may still be on its way and raise the version.
+          await writes.versions.settled(id);
+          if (store._pendingWrites() !== writes) throw new Error('The user has changed');
+          const version = writes.versions.latestFrom(id, openedVersion);
+          return store._repository.update(id, draft, version, store._contacts.entityMap());
+        },
+        onSaved: (task) => {
+          outcome = 'saved';
+          patchState(store, setEntity(task));
+        },
+        onError: (err) => {
+          outcome = updateOutcomeOf(err);
+          if (outcome === 'gone') dropGone(store, id);
+          if (outcome !== 'failed') return;
+          store._report('update task', err, taskSaveErrorMessage(err, 'Failed to update task.'));
+        },
+      });
+      return outcome;
+    },
+
+    /**
+     * Loads one task again, after a conflict.
+     * @returns `null` when it is gone, which takes it off the board, or could not be loaded.
+     */
+    refresh: (id: string): Promise<Task | null> =>
+      store._save({
+        write: () => store._repository.find(id),
+        onSaved: (task) => {
+          if (task) patchState(store, setEntity(task));
+          else dropGone(store, id);
+        },
+        onError: (err) => store._report('refresh task', err, 'Failed to load the task.'),
+      }),
+  })),
 );
+
+/** How saving the edit form ended. */
+export type UpdateOutcome = 'saved' | 'conflict' | 'gone' | 'failed';
+
+function updateOutcomeOf(err: unknown): UpdateOutcome {
+  if (!(err instanceof DataError)) return 'failed';
+  return err.code === 'conflict' || err.code === 'gone' ? err.code : 'failed';
+}

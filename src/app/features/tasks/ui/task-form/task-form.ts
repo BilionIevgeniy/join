@@ -19,6 +19,7 @@ import {
   TaskFile,
   TaskDraft,
 } from '../../domain/task.model';
+import { TaskConflict } from '../task-conflict/task-conflict';
 import { PriorityButton } from '../priority-button/priority-button';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { TaskFilePicker } from '../task-file-picker/task-file-picker';
@@ -38,7 +39,7 @@ const MAX_SUBTASKS = 50;
  */
 @Component({
   selector: 'app-task-form',
-  imports: [ReactiveFormsModule, PriorityButton, Avatar, TaskFilePicker],
+  imports: [ReactiveFormsModule, PriorityButton, Avatar, TaskConflict, TaskFilePicker],
   templateUrl: './task-form.html',
   styleUrl: './task-form.scss',
 })
@@ -57,6 +58,8 @@ export class TaskForm implements OnInit {
   today = input.required<string>();
   /** Disables the save button / shows a spinner while a save request is in flight. */
   isLoading = input<boolean>(false);
+  /** True when the last save was refused because the task has changed since. */
+  hasConflict = input<boolean>(false);
   /** True when rendered inside the app-wide modal, as opposed to the standalone page. */
   isModal = input<boolean>(false);
   /** True when editing an existing task, as opposed to creating a new one. */
@@ -65,6 +68,8 @@ export class TaskForm implements OnInit {
   // ─── OUTPUTS ──────────────────────────────────────────────
   /** Emitted with a draft ready to save when the user submits a valid form. */
   save = output<TaskDraft>();
+  /** Emitted when the user gives up their input for the current version of the task. */
+  reloadRequested = output<void>();
   /** Emitted when the user cancels out of the form (e.g. closes the modal). */
   cancelled = output<void>();
 

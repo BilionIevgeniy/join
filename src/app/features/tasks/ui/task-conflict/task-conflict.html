@@ -1,0 +1,15 @@
+<div class="task-conflict">
+  <p class="task-conflict__text" role="alert">
+    This task has changed since you opened it, so this save was refused. “Reload task” shows the
+    current version and discards what you entered here.
+  </p>
+  <app-button
+    variant="outline"
+    size="small"
+    fontSize="small"
+    label="Reload task"
+    [disabled]="isLoading()"
+    [busy]="isLoading()"
+    (click)="reloadRequested.emit()"
+  />
+</div>

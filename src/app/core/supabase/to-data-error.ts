@@ -30,6 +30,8 @@ function databaseCodeOf(err: unknown): DataErrorCode {
   const text = typeof message === 'string' ? message : '';
   // P0002: the task RPC found no row. PGRST116: an update with `.single()` changed none.
   if (code === 'P0002' || code === 'PGRST116') return 'gone';
+  // Raised by `update_task_with_contacts` for an old `expected_version`.
+  if (code === 'PT409') return 'conflict';
   // RLS on `task_contacts` refuses a deleted contact (supabase/tests/deleted-assignee.test.ts).
   if (code === '42501' && text.includes('task_contacts')) return 'assignee-deleted';
   // The quota trigger raises a plain P0001, like other checks: only its message names it.

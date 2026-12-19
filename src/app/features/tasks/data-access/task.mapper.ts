@@ -81,5 +81,6 @@ function withAssignees(row: TaskRow, assignees: Contact[]): Task {
     dueDate: row.due_date,
     createdAt: row.created_at ?? '',
     assignees,
+    version: row.version,
   };
 }

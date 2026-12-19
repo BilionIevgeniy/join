@@ -91,6 +91,7 @@ export type Database = {
           status: string;
           subtasks: NonNullable<Json>;
           title: string;
+          version: number;
         };
         ComputedFields: never;
         Insert: {
@@ -106,6 +107,7 @@ export type Database = {
           status?: string;
           subtasks?: NonNullable<Json>;
           title: string;
+          version?: number;
         };
         Update: {
           category?: string;
@@ -120,6 +122,7 @@ export type Database = {
           status?: string;
           subtasks?: NonNullable<Json>;
           title?: string;
+          version?: number;
         };
         Relationships: [];
       };
@@ -143,6 +146,7 @@ export type Database = {
           status: string;
           subtasks: NonNullable<Json>;
           title: string;
+          version: number;
         };
         SetofOptions: {
           from: '*';
@@ -151,29 +155,60 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      update_task_with_contacts: {
-        Args: { contact_ids: string[]; p_task_id: string; task_data: Json };
-        Returns: {
-          category: string;
-          created_at: string | null;
-          description: string | null;
-          due_date: string | null;
-          files: NonNullable<Json>;
-          id: string;
-          is_demo: boolean;
-          owner_id: string | null;
-          priority: string;
-          status: string;
-          subtasks: NonNullable<Json>;
-          title: string;
-        };
-        SetofOptions: {
-          from: '*';
-          to: 'tasks';
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
-      };
+      update_task_with_contacts:
+        | {
+            Args: { contact_ids: string[]; p_task_id: string; task_data: Json };
+            Returns: {
+              category: string;
+              created_at: string | null;
+              description: string | null;
+              due_date: string | null;
+              files: NonNullable<Json>;
+              id: string;
+              is_demo: boolean;
+              owner_id: string | null;
+              priority: string;
+              status: string;
+              subtasks: NonNullable<Json>;
+              title: string;
+              version: number;
+            };
+            SetofOptions: {
+              from: '*';
+              to: 'tasks';
+              isOneToOne: true;
+              isSetofReturn: false;
+            };
+          }
+        | {
+            Args: {
+              contact_ids: string[];
+              expected_version: number;
+              p_task_id: string;
+              task_data: Json;
+            };
+            Returns: {
+              category: string;
+              created_at: string | null;
+              description: string | null;
+              due_date: string | null;
+              files: NonNullable<Json>;
+              id: string;
+              is_demo: boolean;
+              owner_id: string | null;
+              priority: string;
+              status: string;
+              subtasks: NonNullable<Json>;
+              title: string;
+              version: number;
+            };
+            SetofOptions: {
+              from: '*';
+              to: 'tasks';
+              isOneToOne: true;
+              isSetofReturn: false;
+            };
+          };
     };
     Enums: {
       [_ in never]: never;
