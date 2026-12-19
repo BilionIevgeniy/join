@@ -7,7 +7,6 @@ The feature reaches `main` through a PR merged on GitHub after green checks, nev
    - Change H1 back to `# Current Feature`
    - Clear Goals, Notes, Analysis and Model sections (keep placeholder comments)
    - Add a feature summary to the END of context/feature-history.md (not to current-feature.md)
-   - Interview Q&A: add 3–5 entries to `docs/interview-qa.md` for what this feature built, in the format at the top of that file, each under the matching topic section (not under a feature heading). Pick the questions an interviewer would ask about this code: how it works, why this way and not the alternative, what happens when it fails. Answers in plain spoken English, true to the code as merged. If the feature changed how something works that an existing entry describes, rewrite or delete that entry; no entry may describe code that is gone. Name the added and changed questions in the final message
 3. Check `context/todo-before-live.md` and the specs in `context/features/plan/` against what this feature built:
    - Delete each item the feature finished, and each Scope item of a later spec it already did
    - Shorten an item the feature finished in part, so it says only what is left
