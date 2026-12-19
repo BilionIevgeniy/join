@@ -50,6 +50,6 @@ If the argument is "run" or "fix":
 - Before fixing, follow the branch rule in `context/ai-interaction.md`: on `main`, create a `fix/` branch; with unrelated uncommitted work, ask first
 - An architecture finding that needs more than a local edit gets its own plan; a rule change needs a record in `docs/adr/`
 - Confirm each file deletion by name, even with 'all'
-- After the fixes, run `npm run lint`, `npm run typecheck`, `npm run test` and `npm run build`, and report the results
+- After the fixes, run `npm run lint`, `npm run typecheck`, `npm run test:ci` and `npm run build`, and report the results
 - Do not commit: ask first
 - Report what you changed

@@ -155,6 +155,50 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 
 ## 11. Testing, CI and deployment
 
+### What do you unit-test in Angular, and how?
+
+**Answer:** Each layer at its own seam. Pure rules are plain functions with plain tests, a repository runs against a fake network, a store gets a fake repository, a guard runs in an injection context, and a component is rendered and used like a user would. What only the database or a browser can prove stays out: row-level security is an integration test, a whole journey is Playwright. So a red test says which layer broke.
+
+**Code:** `src/app/shared/util/form-validators.spec.ts`, `src/app/features/tasks/data-access/tasks.store.spec.ts`, `src/app/features/auth/guards/create-auth-guard.spec.ts`
+
+**Follow-ups:**
+
+- _How do you test a guard?_ `TestBed.runInInjectionContext` calls it with a fake auth store and the real router; the result is `true` or a `UrlTree`, and the test compares its URL.
+- _How do you know that a test can fail?_ I break the code on purpose and look at which test goes red, for example by deleting the check against a second click.
+
+### Why Testing Library and not only TestBed?
+
+**Answer:** It finds elements by role and label, the way a user or a screen reader does, so a test survives a refactoring of the class and fails when a control has no name. Testing Library still uses TestBed underneath. Writing the tests this way found real defects: the toasts had no live region, and the priority icon had the same text for every level. Setting fields through `componentInstance` would have missed both.
+
+**Code:** `src/app/features/tasks/ui/task-form/task-form.spec.ts`, `src/app/shared/ui/toast/toast-container/toast-container.spec.ts`
+
+**Follow-ups:**
+
+- _What is different in a zoneless app?_ Nothing runs change detection for the test. After a user event Angular has rendered; after a signal the test sets itself, it waits with `await fixture.whenStable()`. `fakeAsync` needs Zone.js, so timers are faked with Vitest.
+- _How do you set inputs?_ With `inputBinding` and a signal, so the test changes an input the way a parent component does.
+
+### How do you test a repository without a database?
+
+**Answer:** With the real Supabase client and a fake `fetch` that records each request and gives a prepared answer. The test checks the path, the filters and the body the server would get, so a forgotten `.eq('id', id)` on an update fails. Imitating the query builder instead would repeat its chain of methods in every test and prove little. The price is that the tests know the request format of PostgREST.
+
+**Code:** `src/app/core/supabase/testing/fake-supabase.ts`, `src/app/features/contacts/data-access/contact.repository.spec.ts`
+
+**Follow-ups:**
+
+- _Why are retries switched off in the fake?_ The client repeats a failed read for several seconds; the test wants the first answer.
+- _Can the fake end up in the app?_ A lint rule lets only spec files import it.
+
+### What does your coverage limit protect, and what not?
+
+**Answer:** The folders with rules and data access have a limit, about 95 percent of the lines; the CI check fails below it, and a file without a test counts as zero. Components have no limit: there a number invites tests that render and check nothing. Coverage only says that a line ran, not that anything checked it, so it finds forgotten code but does not prove quality.
+
+**Code:** `vitest-base.config.mjs`, `angular.json` (target `test`), `.github/workflows/ci.yml` (job `ci`)
+
+**Follow-ups:**
+
+- _Why an own Vitest config?_ The Angular builder has only one limit for everything; per folder it has to come from the Vitest config. The list of measured files stays in `angular.json`, because the builder has to add its bundles to it.
+- _Why not 100 percent?_ The last lines are often ones that cannot fail, and tests for them cost upkeep without finding anything.
+
 ### How do you test row-level security?
 
 **Answer:** With integration tests in Vitest against a local Supabase stack in Docker: each test signs in real users through the Auth API (an anonymous one, two registered ones, none at all) and checks what each can read and write. The same job in CI applies every migration from scratch, fails when the generated TypeScript types differ from the schema, and runs the Supabase advisors. A few pgTAP tests cover what the API cannot show, like the default privileges of a new table. A unit test with a mocked client could not prove a policy; only the database can.

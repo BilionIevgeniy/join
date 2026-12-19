@@ -25,6 +25,7 @@ Angular, NgRx and Supabase change fast and your training data may be older than 
 - `npm start` — dev server on http://localhost:4200
 - `npm run build` — production build (budgets must not warn)
 - `npm run test` — Vitest unit and component tests (`ng test`), must be green before every commit
+- `npm run test:ci` — the same once, with coverage; fails below the limits in `vitest-base.config.mjs` (what the `ci` check runs)
 - `npm run lint:styles` — Stylelint for SCSS
 - `npm run lint` — ESLint (angular-eslint, template accessibility, size limits)
 - `npm run format` / `npm run format:check` — Prettier, write / check

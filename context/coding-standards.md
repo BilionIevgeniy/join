@@ -91,10 +91,16 @@ Enforced by ESLint from feature 2 (`max-lines`, `max-lines-per-function`, `compl
 ## Testing
 
 - Unit and component tests with Vitest (Angular CLI `ng test`), colocated as `[name].spec.ts`
-- Pure functions (`domain/`, `shared/util`): plain tests, no TestBed
-- Stores: TestBed with a fake repository; test state transitions, optimistic update and rollback, error state
-- Components: Angular Testing Library (`render`, `screen`, `userEvent`), testing what the user sees and does; zoneless: `await fixture.whenStable()`, no `fakeAsync`
-- Guards and resolvers: `TestBed.runInInjectionContext`
+- Pure functions (`domain/`, `shared/util`): plain tests, no TestBed (`form-validators.spec.ts`)
+- Repositories: the real Supabase client over a fake network, `fakeSupabase(...answers)` from `core/supabase/testing`; check the path, the filters and the body of the request, not headers or the whole URL (`contact.repository.spec.ts`)
+- Stores: TestBed with a fake repository; test state transitions, optimistic update and rollback, error state (`tasks.store.spec.ts`)
+- Components: Angular Testing Library (`render`, `screen`, `userEvent`), testing what the user sees and does; zoneless: `await fixture.whenStable()`, no `fakeAsync` (`task-form.spec.ts`)
+  - `render` comes from `@testing-library/angular/zoneless`; inputs and outputs are `bindings`, a changing input is a signal
+  - Elements by role and label; a control without a name gets one in the app. Not through `componentInstance`
+  - After `await userEvent…` the page is rendered; after a signal the test sets itself, `await fixture.whenStable()`; for an answer that comes later, `findBy…` or `vi.waitFor`
+  - From feature 11 on, a kit component is operated through its CDK `ComponentHarness`
+- Guards and resolvers: `TestBed.runInInjectionContext` (`create-auth-guard.spec.ts`)
+- The spec files share one environment: whoever stubs a global, spies on a prototype or uses fake timers undoes it in `afterEach` (`vi.unstubAllGlobals()`, `vi.restoreAllMocks()`, `vi.useRealTimers()`). Fake timers together with rendering need `{ shouldAdvanceTime: true }`
 - Database, what the API cannot show (`npm run test:db`, pgTAP in `supabase/tests/database/`): default privileges, cron jobs, states only an old row can have
 - Database (`npm run test:integration`): every RLS policy, RPC and Storage policy that guards user data has a test against the local Supabase with a second user/workspace
 - End-to-end (`npm run test:e2e`, Playwright, `e2e/*.spec.ts`, helpers in `e2e/support/`): the journeys of every page and route a feature changes, on desktop and mobile, against the local Supabase
@@ -102,7 +108,7 @@ Enforced by ESLint from feature 2 (`max-lines`, `max-lines-per-function`, `compl
   - Locators by role and label; a control without an accessible name gets one in the app, not a `data-testid` in the test
   - Before the first `fill` in a form, `waitForForm`: Angular writes the initial values a moment after the form appears
   - No fixed sleeps and no retries: a write goes through `waitForWrite` and is proven by a reload. Before a test says that a row is gone, it waits for another row of the same list
-- Coverage threshold in CI from feature 7; never delete or skip a test to get green
+- Coverage limits for `data-access/`, `domain/`, `guards/` and `shared/util/` in `vitest-base.config.mjs`, checked by `npm run test:ci`; a file without a test counts as 0 %. Never delete or skip a test, or lower a limit, to get green
 
 ## Code quality
 
