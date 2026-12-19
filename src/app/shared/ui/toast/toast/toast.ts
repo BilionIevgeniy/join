@@ -1,13 +1,23 @@
 import { Component, OnDestroy, OnInit, input, output } from '@angular/core';
 import { Toast as ToastModel } from '../toast.model';
 
-const AUTO_CLOSE_DELAY = 3000;
+/** An error needs longer: the user reads it and has to find out what to do. */
+const CLOSE_AFTER_MS = { success: 4000, error: 10_000 } as const;
 
-/** A single toast notification with a self-managed auto-close timer. */
+/**
+ * A single toast notification. It closes by itself, but not while the pointer or the focus is on
+ * it: nobody loses a message they are just reading (WCAG 2.2.1).
+ */
 @Component({
   selector: 'app-toast',
   templateUrl: './toast.html',
   styleUrl: './toast.scss',
+  host: {
+    '(mouseenter)': 'stopTimer()',
+    '(mouseleave)': 'startTimer()',
+    '(focusin)': 'stopTimer()',
+    '(focusout)': 'startTimer()',
+  },
 })
 export class Toast implements OnInit, OnDestroy {
   toast = input.required<ToastModel>();
@@ -16,12 +26,19 @@ export class Toast implements OnInit, OnDestroy {
   private timerId?: ReturnType<typeof setTimeout>;
 
   ngOnInit(): void {
-    // Auto-close after delay — each toast manages its own lifetime
-    this.timerId = setTimeout(() => this.handleClose(), AUTO_CLOSE_DELAY);
+    this.startTimer();
   }
 
   ngOnDestroy(): void {
-    // Prevent the timer from firing after the component is already gone
+    this.stopTimer();
+  }
+
+  startTimer(): void {
+    this.stopTimer();
+    this.timerId = setTimeout(() => this.handleClose(), CLOSE_AFTER_MS[this.toast().type]);
+  }
+
+  stopTimer(): void {
     clearTimeout(this.timerId);
   }
 

@@ -40,12 +40,18 @@ export const config: SheriffConfig = {
     'core:*': [sameTag, 'core:config', 'shared:util'],
     'shared:util': [],
     'shared:ui': ['shared:util'],
-    shell: ['shared:*', ...CORE_WITHOUT_SUPABASE, 'role:api'],
+    shell: ['shared:*', ...CORE_WITHOUT_SUPABASE, 'role:api', componentsOf('workspaces')],
 
     // Rule 3, the direction between features. A new feature needs a line here, or the lint fails.
     'feature:auth': [ownFeature, 'core:*', 'shared:*'],
-    'feature:contacts': [ownFeature, entriesOf('auth'), 'core:*', 'shared:*'],
-    'feature:tasks': [ownFeature, entriesOf('contacts', 'auth'), 'core:*', 'shared:*'],
+    'feature:workspaces': [ownFeature, entriesOf('auth'), 'core:*', 'shared:*'],
+    'feature:contacts': [ownFeature, entriesOf('workspaces', 'auth'), 'core:*', 'shared:*'],
+    'feature:tasks': [
+      ownFeature,
+      entriesOf('contacts', 'workspaces', 'auth'),
+      'core:*',
+      'shared:*',
+    ],
     'feature:board': [
       ownFeature,
       entriesOf('tasks', 'contacts', 'auth'),

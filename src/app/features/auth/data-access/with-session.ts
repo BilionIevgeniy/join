@@ -7,8 +7,8 @@ import {
   withProps,
   withState,
 } from '@ngrx/signals';
-import { logAndNotify } from '@shared/ui/toast/log-and-notify';
 import { ToastService } from '@shared/ui/toast/toast.service';
+import { logUnexpected } from '@shared/util/log-unexpected';
 import { Account } from '../domain/account.model';
 import { CurrentUser } from '../domain/current-user.model';
 import { AUTH_REPOSITORY } from './auth.repository';
@@ -38,12 +38,12 @@ export function withSession() {
     })),
     withMethods((store) => ({
       _forgetUser: () => patchState(store, SIGNED_OUT),
-      _findContact: async (account: Account) => {
+      _findContact: async (account: Account, show: (message: string) => void) => {
         try {
           return await store._repository.findOwnContact(account.id);
         } catch (err) {
-          const message = 'Could not load your data. Please try again.';
-          logAndNotify(store._toast, 'findOwnContact', err, message);
+          logUnexpected('findOwnContact', err);
+          show('Could not load your data. Please try again.');
           return undefined;
         }
       },
@@ -54,10 +54,11 @@ export function withSession() {
        * stored session, so a start without a connection signs nobody out. Only a confirmed missing
        * contact (a demo user removed by the nightly cleanup, a deleted account) drops it on this
        * device, so the app does not stay half signed in.
+       * @param show - Where the message for an error goes.
        * @returns Whether the user is signed in; an error has already been shown.
        */
-      async _enter(account: Account): Promise<boolean> {
-        const contact = await store._findContact(account);
+      async _enter(account: Account, show: (message: string) => void): Promise<boolean> {
+        const contact = await store._findContact(account, show);
         if (contact) {
           patchState(store, { _account: account, currentUser: contact });
           return true;
@@ -65,8 +66,8 @@ export function withSession() {
         store._forgetUser();
         if (contact === undefined) return false;
         await store._repository.forgetSession();
-        const message = 'Your session has ended. Please log in again.';
-        logAndNotify(store._toast, 'enter', 'no contact for the signed-in account', message);
+        logUnexpected('enter', 'no contact for the signed-in account');
+        show('Your session has ended. Please log in again.');
         return false;
       },
     })),

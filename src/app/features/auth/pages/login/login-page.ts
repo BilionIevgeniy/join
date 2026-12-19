@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { RoutesEnum } from '@core/navigation/route-paths';
@@ -11,11 +11,12 @@ import {
 } from '@shared/util/form-validators';
 import { withLoading } from '@shared/util/with-loading';
 import { Button } from '@shared/ui/button/button';
+import { FormError } from '@shared/ui/form-error/form-error';
 
 /** LoginPage — email/password sign-in form, plus a no-credentials guest login. */
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, Button],
+  imports: [ReactiveFormsModule, Button, FormError],
   templateUrl: './login-page.html',
   styleUrl: './login-page.scss',
 })
@@ -29,6 +30,8 @@ export class LoginPage {
   showPassword = signal(false);
   /** True until the next page is there: a second click would start a second session. */
   isLoading = signal(false);
+  /** True while the credentials are checked; the demo has a button of its own. */
+  isSigningIn = signal(false);
 
   // ─── FORM ─────────────────────────────────────────────────
   form = this.fb.group({
@@ -41,6 +44,16 @@ export class LoginPage {
 
   // ─── COMPUTED ─────────────────────────────────────────────
   hasPasswordInput = computed(() => !!this.formValue().password);
+
+  /** Why the last attempt was refused; it goes once the user corrects the input. */
+  formError = this.authStore.formError;
+
+  constructor() {
+    this.authStore.clearFormError();
+    this.form.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.authStore.clearFormError());
+  }
 
   // ─── PUBLIC API ───────────────────────────────────────────
 
@@ -62,7 +75,9 @@ export class LoginPage {
       return;
     }
     const { email, password } = this.form.value;
-    await this.enter(() => this.authStore.signIn(email!, password!));
+    await withLoading(this.isSigningIn, () =>
+      this.enter(() => this.authStore.signIn(email!, password!)),
+    );
   }
 
   async onGuestLogin(): Promise<void> {

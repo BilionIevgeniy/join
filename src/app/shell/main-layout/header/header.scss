@@ -27,6 +27,12 @@
   align-items: center;
 }
 
+.header__workspace {
+  flex: 0 1 280px;
+  min-width: 0;
+  margin: 0 16px;
+}
+
 // Hilfe Button
 .help-button {
   width: 32px;

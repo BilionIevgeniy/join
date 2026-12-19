@@ -25,6 +25,9 @@ export class ContactModal implements OnInit {
   delete = output<Contact>();
   closed = output<void>();
 
+  /** The contact of an account shows the address of the account; the database refuses another. */
+  hasAccount = computed(() => !!this.contact()?.authUserId);
+
   /** The save button says what it does, and that it is doing it while the request runs. */
   saveLabel = computed(() => {
     if (this.isLoading()) return 'Saving…';

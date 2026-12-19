@@ -1,0 +1,13 @@
+<section class="confirm-dialog" aria-labelledby="confirm-dialog-heading">
+  <h2 id="confirm-dialog-heading" class="confirm-dialog__heading">{{ heading() }}</h2>
+  <p class="confirm-dialog__text">{{ text() }}</p>
+  <div class="confirm-dialog__actions">
+    <app-button variant="outline" label="Cancel" [disabled]="isBusy()" (click)="cancelled.emit()" />
+    <app-button
+      [label]="confirmLabel()"
+      [disabled]="isBusy()"
+      [busy]="isBusy()"
+      (click)="confirmed.emit()"
+    />
+  </div>
+</section>

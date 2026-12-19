@@ -1,0 +1,25 @@
+<form class="invite-form" [formRoot]="form">
+  @let email = form.email();
+  @let error = email.touched() ? email.errors()[0] : undefined;
+  <label class="invite-form__label" for="invite-email">Email address</label>
+  <div class="invite-form__row">
+    <input
+      id="invite-email"
+      class="invite-form__input"
+      type="email"
+      autocomplete="off"
+      [formField]="form.email"
+      [attr.aria-invalid]="!!error"
+      aria-describedby="invite-email-error"
+    />
+    <app-button
+      type="submit"
+      size="small"
+      [label]="isSending() ? 'Sending…' : 'Invite'"
+      [disabled]="isSending()"
+      [busy]="isSending()"
+    />
+  </div>
+  <p id="invite-email-error" class="invite-form__error" aria-live="polite">{{ error?.message }}</p>
+  <app-form-error [message]="refusal()" />
+</form>

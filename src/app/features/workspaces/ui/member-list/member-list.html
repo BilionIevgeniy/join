@@ -1,0 +1,24 @@
+<ul class="member-list">
+  @for (member of members(); track member.id) {
+    @let name = (member.firstName + ' ' + member.lastName).trim();
+    <li class="member-list__item">
+      <app-avatar size="medium" [initials]="member.initials" [color]="member.color" />
+      <div class="member-list__text">
+        <span class="member-list__name">{{ name }}{{ member.id === ownId() ? ' (you)' : '' }}</span>
+        @if (member.email) {
+          <span class="member-list__email">{{ member.email }}</span>
+        }
+      </div>
+      <span class="member-list__role">{{ member.role === 'owner' ? 'Owner' : 'Member' }}</span>
+      @if (canRemove() && member.id !== ownId()) {
+        <app-button
+          variant="outline"
+          size="small"
+          label="Remove"
+          [ariaLabel]="'Remove ' + name"
+          (click)="removed.emit(member)"
+        />
+      }
+    </li>
+  }
+</ul>

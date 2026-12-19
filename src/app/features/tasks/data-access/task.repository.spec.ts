@@ -16,8 +16,7 @@ const row: TaskRow = {
   subtasks: [],
   files: [],
   created_at: '2026-12-01T10:00:00Z',
-  owner_id: 'u1',
-  is_demo: false,
+  workspace_id: 'w1',
   version: 1,
 };
 const draft: TaskDraft = {
@@ -50,7 +49,7 @@ describe('TaskRepository', () => {
   it('loads the tasks with their assignees', async () => {
     const { client, requests } = fakeSupabase({ body: [rowWithEmil] }, { body: [] });
 
-    const tasks = await new TaskRepository(client).loadAll(new AbortController().signal);
+    const tasks = await new TaskRepository(client).loadAll('w1', new AbortController().signal);
 
     expect(tasks).toEqual([
       expect.objectContaining({
@@ -64,19 +63,24 @@ describe('TaskRepository', () => {
       ['/tasks', 'gt.t1', 'id.asc'],
     ]);
     expect(requests[0].params['select']).toContain('task_contacts');
+    expect(requests[0].params['workspace_id']).toBe('eq.w1');
   });
 
   it('creates a task and its assignments in one request, then reads it back', async () => {
     const { client, requests } = fakeSupabase({ body: row }, { body: [rowWithEmil] });
 
-    const task = await new TaskRepository(client).add(draft, {});
+    const task = await new TaskRepository(client).add('w1', draft, {});
 
     expect(task.assignees).toEqual([expect.objectContaining({ id: 'c1', firstName: 'Emil' })]);
     expect(requests[0]).toMatchObject({
       method: 'POST',
       path: '/rpc/create_task_with_contacts',
     });
-    expect(requests[0].body).toEqual({ task_data: taskData, contact_ids: ['c1'] });
+    expect(requests[0].body).toEqual({
+      p_workspace_id: 'w1',
+      task_data: taskData,
+      contact_ids: ['c1'],
+    });
     expect(requests[1]).toMatchObject({ method: 'GET', path: '/tasks', params: { id: 'eq.t1' } });
   });
 
@@ -110,7 +114,7 @@ describe('TaskRepository', () => {
   ])('returns a created task when reading it back %s', async (_case, readBack) => {
     const { client } = fakeSupabase({ body: row }, readBack);
 
-    const task = await new TaskRepository(client).add(draft, { c1: emil });
+    const task = await new TaskRepository(client).add('w1', draft, { c1: emil });
 
     expect(task).toMatchObject({ id: 't1', assignees: [emil] });
   });
@@ -194,8 +198,8 @@ describe('TaskRepository', () => {
   });
 
   it.each([
-    ['loadAll', (tasks: TaskRepository) => tasks.loadAll(new AbortController().signal)],
-    ['add', (tasks: TaskRepository) => tasks.add(draft, {})],
+    ['loadAll', (tasks: TaskRepository) => tasks.loadAll('w1', new AbortController().signal)],
+    ['add', (tasks: TaskRepository) => tasks.add('w1', draft, {})],
     ['update', (tasks: TaskRepository) => tasks.update('t1', draft, 4, {})],
     ['find', (tasks: TaskRepository) => tasks.find('t1')],
     ['move', (tasks: TaskRepository) => tasks.move('t1', 'done')],

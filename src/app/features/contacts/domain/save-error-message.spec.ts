@@ -9,6 +9,12 @@ describe('saveErrorMessage', () => {
     );
   });
 
+  it('says that the email address is taken', () => {
+    expect(saveErrorMessage(new DataError('duplicate-contact', null), 'Failed.')).toBe(
+      'There is already a contact with this email address.',
+    );
+  });
+
   it.each([new DataError('unknown', null), new Error('offline'), null, 'x'])(
     'keeps every other error behind the general message',
     (err) => {

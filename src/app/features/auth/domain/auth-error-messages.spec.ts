@@ -30,7 +30,9 @@ describe('demoErrorMessage', () => {
 
 describe('signUpErrorMessage', () => {
   it('names an email address that already has an account', () => {
-    expect(signUpErrorMessage(error('email-taken'))).toBe('This email is already registered.');
+    expect(signUpErrorMessage(error('email-taken'))).toBe(
+      'This email is already registered. Please log in instead.',
+    );
     expect(signUpErrorMessage(error('unknown'))).toBe('Registration failed.');
   });
 });

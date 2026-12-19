@@ -39,24 +39,42 @@ describe('ToastContainer', () => {
     const fixture = await renderWith('First', 'Second');
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
 
-    await user.click(screen.getAllByRole('button', { name: 'close' })[0]);
+    await user.click(screen.getAllByRole('button', { name: 'Close message' })[0]);
     await fixture.whenStable();
 
     expect(screen.queryByText('Second')).not.toBeInTheDocument();
     expect(screen.getByText('First')).toBeInTheDocument();
   });
 
-  it('closes a toast by itself after three seconds', async () => {
-    const fixture = await renderWith('First');
+  it.each([
+    ['success', 4000],
+    ['error', 10_000],
+  ] as const)('closes a %s toast by itself after %d milliseconds', async (type, duration) => {
+    const { fixture } = await render(ToastContainer);
+    TestBed.inject(ToastService)[type]('Message');
+    await fixture.whenStable();
 
     // With a margin: the time also goes on by itself.
-    vi.advanceTimersByTime(2500);
+    vi.advanceTimersByTime(duration - 500);
     await fixture.whenStable();
-    expect(screen.getByText('First')).toBeInTheDocument();
+    expect(screen.getByText('Message')).toBeInTheDocument();
 
     vi.advanceTimersByTime(500);
     await fixture.whenStable();
+    expect(screen.queryByText('Message')).not.toBeInTheDocument();
+  });
 
-    expect(screen.queryByText('First')).not.toBeInTheDocument();
+  it('stays as long as the pointer is on it', async () => {
+    const fixture = await renderWith('Long text');
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+    await user.hover(screen.getByText('Long text'));
+    vi.advanceTimersByTime(60_000);
+    await fixture.whenStable();
+    expect(screen.getByText('Long text')).toBeInTheDocument();
+
+    await user.unhover(screen.getByText('Long text'));
+    vi.advanceTimersByTime(10_000);
+    await fixture.whenStable();
+    expect(screen.queryByText('Long text')).not.toBeInTheDocument();
   });
 });

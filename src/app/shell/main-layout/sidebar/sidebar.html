@@ -19,8 +19,16 @@
           }"
         >
           <a [routerLink]="'/' + item.route">
-            <img [src]="item.icon" [alt]="item.label" class="nav-icon" />
+            <img [src]="item.icon" alt="" class="nav-icon" />
             <span class="nav-text">{{ item.label }}</span>
+            @if (item.route === membersRoute && invitationCount() > 0) {
+              <span class="nav-count">
+                {{ invitationCount() }}
+                <span class="visually-hidden">
+                  {{ invitationCount() === 1 ? 'open invitation' : 'open invitations' }}
+                </span>
+              </span>
+            }
           </a>
         </li>
       }

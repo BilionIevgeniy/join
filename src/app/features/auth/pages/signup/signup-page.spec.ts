@@ -6,7 +6,7 @@ import { AuthStore } from '../../data-access/auth.store';
 import { SignupPage } from './signup-page';
 
 describe('SignupPage', () => {
-  const authStore = { signUp: vi.fn() };
+  const authStore = { signUp: vi.fn(), formError: () => null, clearFormError: vi.fn() };
   const toast = { success: vi.fn() };
   let page: SignupPage;
 

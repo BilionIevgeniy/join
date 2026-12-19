@@ -1,5 +1,5 @@
-import { patchState, signalStore, withMethods } from '@ngrx/signals';
-import { logAndNotify } from '@shared/ui/toast/log-and-notify';
+import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
+import { logUnexpected } from '@shared/util/log-unexpected';
 import { Account, SignUpDraft } from '../domain/account.model';
 import {
   demoErrorMessage,
@@ -10,30 +10,41 @@ import { CurrentUser } from '../domain/current-user.model';
 import { GREETING_INTRO_SESSION_KEY } from '../domain/session-keys';
 import { withSession } from './with-session';
 
-/** How a sign-up ended; `failed` has already been shown to the user. */
+/** How a sign-up ended; `formError` says why it `failed`. */
 export type SignUpOutcome = 'signed-in' | 'confirm-email' | 'failed';
 /** How far a sign-out reached; `failed` has already been shown to the user. */
 export type SignOutOutcome = 'everywhere' | 'this-device' | 'failed';
 
 /**
- * The session and its commands: sign up, sign in, try the demo, sign out. A command shows its
- * error and returns its result; the page decides where to go. The store knows no other feature:
+ * The session and its commands: sign up, sign in, try the demo, sign out. A command returns its
+ * result, and the page decides where to go. The login and sign-up page show `formError` in their
+ * form; every other error is a toast. The store knows no other feature:
  * those that hold data of the user load it by `currentUserId`.
  */
 export const AuthStore = signalStore(
   { providedIn: 'root' },
   withSession(),
+  /** Why the last sign-in, sign-up or demo was refused; gone with the next attempt. */
+  withState({ formError: null as string | null }),
+  withMethods((store) => ({
+    _showInForm: (formError: string) => patchState(store, { formError }),
+    /** For a page that opens, and for a user who corrects the input. */
+    clearFormError: () => patchState(store, { formError: null }),
+  })),
   withMethods((store) => ({
     /** Runs a command; an error is shown and becomes `failed`. */
     async _run<T>(
       operation: string,
       command: () => Promise<T>,
       messageFor: (err: unknown) => string,
+      show: (message: string) => void = store._showInForm,
     ): Promise<T | 'failed'> {
+      store.clearFormError();
       try {
         return await command();
       } catch (err) {
-        logAndNotify(store._toast, operation, err, messageFor(err));
+        logUnexpected(operation, err);
+        show(messageFor(err));
         return 'failed';
       }
     },
@@ -45,7 +56,7 @@ export const AuthStore = signalStore(
      * be opened again.
      */
     async _enterFresh(account: Account): Promise<boolean> {
-      if (await store._enter(account)) return true;
+      if (await store._enter(account, store._showInForm)) return true;
       if (!account.isAnonymous) await store._repository.forgetSession();
       return false;
     },
@@ -56,7 +67,7 @@ export const AuthStore = signalStore(
       /** Called once on startup, before any routing: restores a stored session, if any. */
       async loadSession(): Promise<void> {
         const account = await store._repository.storedAccount();
-        if (account) await store._enter(account);
+        if (account) await store._enter(account, (message) => store._toast.error(message));
       },
 
       signUp(draft: SignUpDraft): Promise<SignUpOutcome> {
@@ -68,7 +79,7 @@ export const AuthStore = signalStore(
         return store._run('signUp', command, signUpErrorMessage);
       },
 
-      /** @returns Whether the user is signed in; an error has already been shown. */
+      /** @returns Whether the user is signed in; `formError` says why not. */
       async signIn(email: string, password: string): Promise<boolean> {
         const command = () => enterWith(store._repository.signIn(email, password));
         return (await store._run('signIn', command, signInErrorMessage)) === true;
@@ -90,18 +101,20 @@ export const AuthStore = signalStore(
         store._forgetUser();
         return reach;
       };
-      return store._run('signOut', command, () => 'Failed to sign out.');
+      const show = (message: string) => store._toast.error(message);
+      return store._run('signOut', command, () => 'Failed to sign out.', show);
     },
 
     /**
-     * Takes the name, initials and color of the user's own contact after it was edited, so the
-     * header and the greeting show them. Contacts depend on auth, so the contacts feature calls
-     * this; a contact of anyone else changes nothing.
+     * Takes the name, initials and color of the user's own contact after it was edited, in
+     * whichever workspace, so the header and the greeting show them. Contacts depend on auth, so
+     * the contacts feature calls this; a contact of anyone else changes nothing.
      */
-    applyOwnContact(contact: CurrentUser): void {
-      if (store.currentUser()?.id !== contact.id) return;
-      const { id, firstName, lastName, color, initials } = contact;
-      patchState(store, { currentUser: { id, firstName, lastName, color, initials } });
+    applyOwnContact(contact: Omit<CurrentUser, 'id'> & { authUserId: string | null }): void {
+      const user = store.currentUser();
+      if (!user || contact.authUserId !== store.currentUserId()) return;
+      const { firstName, lastName, color, initials } = contact;
+      patchState(store, { currentUser: { id: user.id, firstName, lastName, color, initials } });
     },
   })),
 );

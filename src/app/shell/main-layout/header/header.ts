@@ -4,11 +4,13 @@ import { RoutesEnum } from '@core/navigation/route-paths';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { AuthStore } from '@features/auth';
+import { WorkspacesStore } from '@features/workspaces';
+import { WorkspaceSwitcher } from '@features/workspaces/ui';
 
 /** Header — top bar with the user avatar and its account/logout dropdown menu. */
 @Component({
   selector: 'app-header',
-  imports: [Avatar, RouterLink],
+  imports: [Avatar, RouterLink, WorkspaceSwitcher],
   templateUrl: './header.html',
   styleUrl: './header.scss',
   host: { '(document:click)': 'onDocumentClick($event)' },
@@ -18,6 +20,8 @@ export class Header {
   private authStore = inject(AuthStore);
   private router = inject(Router);
   private toast = inject(ToastService);
+  /** Read by the template for the switcher. */
+  workspacesStore = inject(WorkspacesStore);
 
   // ─── OUTPUTS ──────────────────────────────────────────────
   /** The user is signed out, but the login page could not be opened. */

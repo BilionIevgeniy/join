@@ -12,10 +12,9 @@ export type Database = {
           first_name: string;
           id: string;
           initials: string;
-          is_demo: boolean;
           last_name: string;
-          owner_id: string | null;
           phone: string | null;
+          workspace_id: string;
         };
         ComputedFields: never;
         Insert: {
@@ -26,10 +25,9 @@ export type Database = {
           first_name: string;
           id?: string;
           initials: string;
-          is_demo?: boolean;
           last_name: string;
-          owner_id?: string | null;
           phone?: string | null;
+          workspace_id?: string;
         };
         Update: {
           auth_user_id?: string | null;
@@ -39,41 +37,58 @@ export type Database = {
           first_name?: string;
           id?: string;
           initials?: string;
-          is_demo?: boolean;
           last_name?: string;
-          owner_id?: string | null;
           phone?: string | null;
+          workspace_id?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'contacts_member_fkey';
+            columns: ['workspace_id', 'auth_user_id'];
+            isOneToOne: false;
+            referencedRelation: 'workspace_members';
+            referencedColumns: ['workspace_id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'contacts_workspace_id_fkey';
+            columns: ['workspace_id'];
+            isOneToOne: false;
+            referencedRelation: 'workspaces';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       task_contacts: {
         Row: {
           contact_id: string;
           task_id: string;
+          workspace_id: string;
         };
         ComputedFields: never;
         Insert: {
           contact_id: string;
           task_id: string;
+          workspace_id: string;
         };
         Update: {
           contact_id?: string;
           task_id?: string;
+          workspace_id?: string;
         };
         Relationships: [
           {
-            foreignKeyName: 'task_contacts_contact_id_fkey';
-            columns: ['contact_id'];
+            foreignKeyName: 'task_contacts_contact_fkey';
+            columns: ['workspace_id', 'contact_id'];
             isOneToOne: false;
             referencedRelation: 'contacts';
-            referencedColumns: ['id'];
+            referencedColumns: ['workspace_id', 'id'];
           },
           {
-            foreignKeyName: 'task_contacts_task_id_fkey';
-            columns: ['task_id'];
+            foreignKeyName: 'task_contacts_task_fkey';
+            columns: ['workspace_id', 'task_id'];
             isOneToOne: false;
             referencedRelation: 'tasks';
-            referencedColumns: ['id'];
+            referencedColumns: ['workspace_id', 'id'];
           },
         ];
       };
@@ -85,13 +100,12 @@ export type Database = {
           due_date: string | null;
           files: NonNullable<Json>;
           id: string;
-          is_demo: boolean;
-          owner_id: string | null;
           priority: string;
           status: string;
           subtasks: NonNullable<Json>;
           title: string;
           version: number;
+          workspace_id: string;
         };
         ComputedFields: never;
         Insert: {
@@ -101,13 +115,12 @@ export type Database = {
           due_date?: string | null;
           files?: NonNullable<Json>;
           id?: string;
-          is_demo?: boolean;
-          owner_id?: string | null;
           priority?: string;
           status?: string;
           subtasks?: NonNullable<Json>;
           title: string;
           version?: number;
+          workspace_id?: string;
         };
         Update: {
           category?: string;
@@ -116,13 +129,114 @@ export type Database = {
           due_date?: string | null;
           files?: NonNullable<Json>;
           id?: string;
-          is_demo?: boolean;
-          owner_id?: string | null;
           priority?: string;
           status?: string;
           subtasks?: NonNullable<Json>;
           title?: string;
           version?: number;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'tasks_workspace_id_fkey';
+            columns: ['workspace_id'];
+            isOneToOne: false;
+            referencedRelation: 'workspaces';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      workspace_invitations: {
+        Row: {
+          answered_at: string | null;
+          created_at: string;
+          email: string;
+          expires_at: string;
+          id: string;
+          invited_by: string;
+          status: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answered_at?: string | null;
+          created_at?: string;
+          email: string;
+          expires_at?: string;
+          id?: string;
+          invited_by: string;
+          status?: string;
+          workspace_id: string;
+        };
+        Update: {
+          answered_at?: string | null;
+          created_at?: string;
+          email?: string;
+          expires_at?: string;
+          id?: string;
+          invited_by?: string;
+          status?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'workspace_invitations_workspace_id_fkey';
+            columns: ['workspace_id'];
+            isOneToOne: false;
+            referencedRelation: 'workspaces';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      workspace_members: {
+        Row: {
+          joined_at: string;
+          role: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          joined_at?: string;
+          role?: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          joined_at?: string;
+          role?: string;
+          user_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'workspace_members_workspace_id_fkey';
+            columns: ['workspace_id'];
+            isOneToOne: false;
+            referencedRelation: 'workspaces';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      workspaces: {
+        Row: {
+          created_at: string;
+          demo_user_id: string | null;
+          id: string;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          demo_user_id?: string | null;
+          id?: string;
+          name: string;
+        };
+        Update: {
+          created_at?: string;
+          demo_user_id?: string | null;
+          id?: string;
+          name?: string;
         };
         Relationships: [];
       };
@@ -131,30 +245,67 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      create_task_with_contacts: {
-        Args: { contact_ids: string[]; task_data: Json };
+      accept_invitation: { Args: { p_id: string }; Returns: string };
+      create_task_with_contacts:
+        | {
+            Args: { contact_ids: string[]; task_data: Json };
+            Returns: {
+              category: string;
+              created_at: string | null;
+              description: string | null;
+              due_date: string | null;
+              files: NonNullable<Json>;
+              id: string;
+              priority: string;
+              status: string;
+              subtasks: NonNullable<Json>;
+              title: string;
+              version: number;
+              workspace_id: string;
+            };
+            SetofOptions: {
+              from: '*';
+              to: 'tasks';
+              isOneToOne: true;
+              isSetofReturn: false;
+            };
+          }
+        | {
+            Args: { contact_ids: string[]; p_workspace_id: string; task_data: Json };
+            Returns: {
+              category: string;
+              created_at: string | null;
+              description: string | null;
+              due_date: string | null;
+              files: NonNullable<Json>;
+              id: string;
+              priority: string;
+              status: string;
+              subtasks: NonNullable<Json>;
+              title: string;
+              version: number;
+              workspace_id: string;
+            };
+            SetofOptions: {
+              from: '*';
+              to: 'tasks';
+              isOneToOne: true;
+              isSetofReturn: false;
+            };
+          };
+      decline_invitation: { Args: { p_id: string }; Returns: undefined };
+      invite_member: { Args: { p_email: string; p_workspace_id: string }; Returns: undefined };
+      leave_workspace: { Args: { p_workspace_id: string }; Returns: undefined };
+      my_invitations: {
+        Args: Record<PropertyKey, never>;
         Returns: {
-          category: string;
-          created_at: string | null;
-          description: string | null;
-          due_date: string | null;
-          files: NonNullable<Json>;
+          expires_at: string;
           id: string;
-          is_demo: boolean;
-          owner_id: string | null;
-          priority: string;
-          status: string;
-          subtasks: NonNullable<Json>;
-          title: string;
-          version: number;
-        };
-        SetofOptions: {
-          from: '*';
-          to: 'tasks';
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
+          inviter_name: string;
+          workspace_name: string;
+        }[];
       };
+      remove_member: { Args: { p_user_id: string; p_workspace_id: string }; Returns: undefined };
       update_task_with_contacts:
         | {
             Args: { contact_ids: string[]; p_task_id: string; task_data: Json };
@@ -165,13 +316,12 @@ export type Database = {
               due_date: string | null;
               files: NonNullable<Json>;
               id: string;
-              is_demo: boolean;
-              owner_id: string | null;
               priority: string;
               status: string;
               subtasks: NonNullable<Json>;
               title: string;
               version: number;
+              workspace_id: string;
             };
             SetofOptions: {
               from: '*';
@@ -194,13 +344,12 @@ export type Database = {
               due_date: string | null;
               files: NonNullable<Json>;
               id: string;
-              is_demo: boolean;
-              owner_id: string | null;
               priority: string;
               status: string;
               subtasks: NonNullable<Json>;
               title: string;
               version: number;
+              workspace_id: string;
             };
             SetofOptions: {
               from: '*';

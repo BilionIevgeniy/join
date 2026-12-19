@@ -1,6 +1,6 @@
 # 0005. Demo users isolated by ownership until workspaces
 
-- Status: accepted
+- Status: superseded by [0013](0013-workspaces-invitations-and-membership.md)
 - Date: 2026-12-10
 
 ## Context

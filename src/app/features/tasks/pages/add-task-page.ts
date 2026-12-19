@@ -29,7 +29,7 @@ export class AddTaskPage {
   // ─── COMPUTED ─────────────────────────────────────────────
   isSaving = this.tasksStore.isSaving;
   today = injectToday();
-  contacts = this.contactsStore.entities;
+  contacts = this.contactsStore.contacts;
 
   initialStatus = toSignal(
     this.route.queryParamMap.pipe(

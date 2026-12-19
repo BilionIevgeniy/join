@@ -11,8 +11,19 @@
     <div class="layout__content">
       <app-header class="header" (loginUnavailable)="isLeftBehind.set(true)" />
 
-      <main class="main">
-        @if (isLoading()) {
+      <main #main class="main" tabindex="-1">
+        @if (workspacesStore.hasFailed()) {
+          <div class="layout__failed" role="alert">
+            <p>Your workspaces could not be loaded.</p>
+            <app-button label="Try again" (click)="workspacesStore.reload()" />
+          </div>
+        } @else if (workspacesStore.hasNone()) {
+          <div class="layout__failed" role="alert">
+            <h1>Your session has ended</h1>
+            <p>This account has no workspace any more. A demo board is deleted after 7 days.</p>
+            <app-button label="Back to the login" (click)="backToLogin()" />
+          </div>
+        } @else if (isLoading()) {
           <app-loader />
         } @else {
           <router-outlet />

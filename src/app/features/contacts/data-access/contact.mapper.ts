@@ -19,8 +19,12 @@ export function toContact(row: ContactRow): Contact {
 }
 
 /** A new contact; its color is chosen here once and never changes with the name. */
-export function toContactInsert(draft: ContactDraft): ContactTable['Insert'] {
-  return { ...toColumns(draft), color: generateAvatarColor(draft.firstName) };
+export function toContactInsert(workspaceId: string, draft: ContactDraft): ContactTable['Insert'] {
+  return {
+    ...toColumns(draft),
+    workspace_id: workspaceId,
+    color: generateAvatarColor(draft.firstName),
+  };
 }
 
 export function toContactUpdate(draft: ContactDraft): ContactTable['Update'] {

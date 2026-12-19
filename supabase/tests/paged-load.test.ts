@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TaskRepository } from '@features/tasks/data-access/task.repository';
 import { PAGE_SIZE } from '@shared/util/fetch-all-pages';
-import { adminClient, registeredUser, TestUser } from './helpers';
+import { adminClient, ownWorkspaceOf, registeredUser, TestUser } from './helpers';
 
 // The server answers at most `max_rows` (1000) rows and cuts the rest without an error; the
 // board and the contact list load in pages (src/app/shared/util/fetch-all-pages.ts).
@@ -12,7 +12,9 @@ describe('loading more rows than the server answers at once', () => {
 
   beforeAll(async () => {
     reader = await registeredUser('Paula', 'Pager');
+    const workspace_id = await ownWorkspaceOf(reader.id);
     const rows = Array.from({ length: PAGE_SIZE + 1 }, (_, i) => ({
+      workspace_id,
       title: `${marker} ${i}`,
       status: 'todo',
       priority: 'medium',
@@ -35,7 +37,10 @@ describe('loading more rows than the server answers at once', () => {
   });
 
   it('gets every row when it loads in pages', async () => {
-    const tasks = await new TaskRepository(reader.client).loadAll(new AbortController().signal);
+    const tasks = await new TaskRepository(reader.client).loadAll(
+      await ownWorkspaceOf(reader.id),
+      new AbortController().signal,
+    );
 
     const loaded = new Set(tasks.map((task) => task.id));
     expect(seededIds.every((id) => loaded.has(id))).toBe(true);

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createTask, registeredUser, TestUser, uniqueEmail } from './helpers';
+import { createTask, registeredUser, shareWorkspace, TestUser, uniqueEmail } from './helpers';
 
 // Another user deletes a contact while it is still assigned in someone's open task form.
 describe('a save that assigns a deleted contact', () => {
@@ -9,6 +9,7 @@ describe('a save that assigns a deleted contact', () => {
   beforeAll(async () => {
     anna = await registeredUser('Anna', 'Assign');
     ben = await registeredUser('Ben', 'Delete');
+    await shareWorkspace(anna, ben);
   });
 
   async function deletedContactId(): Promise<string> {

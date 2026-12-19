@@ -33,12 +33,24 @@ The seed signs in as `maria.hoffmann@example.com` or `jonas.weber@example.com`, 
 
 ### Data and access
 
-The browser talks to Postgres directly with the public publishable key, so every rule lives in the database ([ADR 0005](docs/adr/0005-demo-users-isolated-by-ownership.md)):
+The browser talks to Postgres directly with the public publishable key, so every rule lives in the database ([ADR 0013](docs/adr/0013-workspaces-invitations-and-membership.md)):
 
 - Without a session nothing is readable or writable
-- **Registered users share all contacts and tasks** until workspaces arrive (feature 8): each of them can read, change and delete all shared data, there is no history to restore it from
-- A demo user (anonymous sign-in) sees only its own demo board, never real data
-- A contact with an account can only be edited by that account and is never deleted by others; `delete-user` deletes only the caller's own account
+- Every task and contact belongs to a workspace, and only its members reach it. A new account gets a workspace of its own
+- An owner invites people by email and removes members; nobody becomes a member without accepting. Inviting needs an address confirmed by email, so it is refused on the hosted projects until feature 9 turns the confirmation on. The two seed users are confirmed, and Jonas is a member of Maria's workspace
+- A demo user (anonymous sign-in) has a demo workspace of their own, deleted after 7 days
+- A contact with an account can only be edited by that account and goes with the membership; `delete-user` deletes only the caller's own account
+
+**The data from before workspaces** is in a workspace "Legacy" without members, which nobody can see. Once per hosted project, its owner is named in the SQL editor. `<user id>` is the id of the account under Authentication → Users; check its creation date and last sign-in first, as anyone can register a free address while the confirmation is off:
+
+```sql
+select private.add_member(w.id, u.id, 'owner')
+from public.workspaces w, auth.users u
+where w.name = 'Legacy' and w.demo_user_id is null and u.id = '<user id>'
+  and not exists (select 1 from public.workspace_members m where m.workspace_id = w.id);
+```
+
+For 14 days after that migration, the old contacts, tasks and assignments are also kept as they were in the schema `backup_before_workspaces`, which only the SQL editor can read. A nightly job then deletes it.
 
 ### Environments
 

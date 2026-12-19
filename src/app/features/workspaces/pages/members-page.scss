@@ -1,0 +1,54 @@
+// Not inline, or Chromium gives a click on a button inside to the host.
+:host {
+  display: block;
+}
+
+.members-page {
+  box-sizing: border-box;
+  max-width: 880px;
+  padding: 64px 80px 80px;
+  font-size: 16px;
+
+  @media (width <= 1025px) {
+    padding: 48px 16px;
+  }
+
+  h2 {
+    margin: 0 0 16px;
+    font-size: 27px;
+  }
+
+  p {
+    margin: 0 0 16px;
+  }
+}
+
+.members-page__title {
+  margin: 0 0 32px;
+  font-size: 61px;
+
+  &:focus {
+    outline: none; // it takes the focus only from a button that is gone; it is no control
+  }
+
+  @media (width <= 1025px) {
+    font-size: 47px;
+  }
+}
+
+.members-page__workspace {
+  overflow-wrap: anywhere;
+}
+
+.members-page__section {
+  position: relative;
+  margin-bottom: 48px;
+}
+
+.members-page__error {
+  margin-bottom: 32px;
+}
+
+.members-page__leave {
+  width: fit-content;
+}

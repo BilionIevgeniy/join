@@ -65,7 +65,8 @@ export class AuthRepository {
   }
 
   /**
-   * The user's own row of `contacts`. Read here and not through the contacts feature, which
+   * The user's own row of `contacts`: the oldest, as they have one in every workspace, all with the
+   * same name (a trigger keeps them equal). Read here and not through the contacts feature, which
    * itself depends on auth (ADR 0009).
    * @returns `null` only when the database confirms that there is none.
    */
@@ -74,6 +75,9 @@ export class AuthRepository {
       .from('contacts')
       .select('id, first_name, last_name, color, initials')
       .eq('auth_user_id', accountId)
+      .order('created_at')
+      .order('id')
+      .limit(1)
       .maybeSingle();
     if (error) throw toDataError(error);
     return data && toCurrentUser(data);

@@ -7,7 +7,9 @@ import {
   adminClient,
   contactOf,
   createTask,
+  ownWorkspaceOf,
   registeredUser,
+  shareWorkspace,
   signUpRaw,
   TestUser,
   uniqueEmail,
@@ -15,11 +17,16 @@ import {
 
 describe('registered users', () => {
   let anna: TestUser;
+  /** A member of Anna's workspace. */
   let ben: TestUser;
+  let stranger: TestUser;
+  let shared: string;
 
   beforeAll(async () => {
     anna = await registeredUser('Anna', 'Arendt');
     ben = await registeredUser('Ben', 'Brecht');
+    stranger = await registeredUser('Stranger');
+    shared = await shareWorkspace(anna, ben);
   });
 
   describe('sign-up trigger', () => {
@@ -31,9 +38,21 @@ describe('registered users', () => {
         email: anna.email,
         initials: 'AA',
         color: generateAvatarColor('Anna'),
-        is_demo: false,
-        owner_id: null,
+        workspace_id: await ownWorkspaceOf(anna.id),
       });
+    });
+
+    it('creates a workspace of their own, with the user as its owner', async () => {
+      const { data } = await stranger.client
+        .from('workspaces')
+        .select('name, demo_user_id, workspace_members(user_id, role)');
+      expect(data).toEqual([
+        {
+          name: "Stranger's workspace",
+          demo_user_id: null,
+          workspace_members: [{ user_id: stranger.id, role: 'owner' }],
+        },
+      ]);
     });
 
     it('makes the same initials as the app, also when one letter has two capitals', async () => {
@@ -93,62 +112,66 @@ describe('registered users', () => {
     );
   });
 
-  describe('shared data until workspaces (feature 8)', () => {
-    it('sees the tasks another registered user created', async () => {
+  describe('shared workspace', () => {
+    it('shows a member the tasks another member created, and a stranger nothing', async () => {
       const task = await createTask(anna.client, 'Shared task');
-      const { data } = await ben.client.from('tasks').select('id').eq('id', task.id);
-      expect(data).toHaveLength(1);
+      const seen = await ben.client.from('tasks').select('id').eq('id', task.id);
+      expect(seen.data).toHaveLength(1);
+      const hidden = await stranger.client.from('tasks').select('id').eq('id', task.id);
+      expect(hidden).toMatchObject({ error: null, data: [] });
     });
 
-    it('keeps shared tasks when their creator deletes the account', async () => {
+    it('keeps its tasks when a member who worked on them deletes the account', async () => {
       const leaver = await registeredUser('Leaver');
-      const task = await createTask(leaver.client, 'Outlives its creator');
+      await shareWorkspace(anna, leaver);
+      const { data: task } = await leaver.client
+        .from('tasks')
+        .insert({ workspace_id: shared, title: 'Outlives its creator', category: 'User Story' })
+        .select('id')
+        .single();
       await adminClient().auth.admin.deleteUser(leaver.id);
 
-      const { data } = await ben.client.from('tasks').select('id').eq('id', task.id);
+      const { data } = await ben.client.from('tasks').select('id').eq('id', task!.id);
       expect(data).toHaveLength(1);
-    });
-
-    it('never sees demo rows', async () => {
-      const { data } = await anna.client.from('contacts').select('id').eq('is_demo', true);
-      expect(data).toEqual([]);
     });
   });
 
   describe('protected columns', () => {
-    it('cannot insert auth_user_id, owner_id or is_demo', async () => {
-      const base = { first_name: 'Eve', last_name: 'X', color: '#000000', initials: 'EX' };
-      for (const extra of [{ auth_user_id: ben.id }, { owner_id: anna.id }, { is_demo: true }]) {
-        const { error } = await anna.client
-          .from('contacts')
-          .insert({ ...base, email: uniqueEmail('eve'), ...extra });
-        expect(error?.code).toBe('42501');
-      }
-      const task = await anna.client
-        .from('tasks')
-        .insert({ title: 'X', category: 'User Story', is_demo: true });
-      expect(task.error?.code).toBe('42501');
+    it('cannot link a new contact to an account', async () => {
+      const { error } = await anna.client.from('contacts').insert({
+        first_name: 'Eve',
+        last_name: 'X',
+        color: '#000000',
+        initials: 'EX',
+        email: uniqueEmail('eve'),
+        auth_user_id: ben.id,
+      });
+      expect(error?.code).toBe('42501');
     });
 
-    it('cannot update auth_user_id, owner_id or is_demo', async () => {
+    it('cannot unlink a contact, or move a contact or task to another workspace', async () => {
       const own = await contactOf(anna.id);
-      for (const patch of [{ auth_user_id: null }, { owner_id: anna.id }, { is_demo: true }]) {
+      const elsewhere = { workspace_id: await ownWorkspaceOf(ben.id) };
+      for (const patch of [{ auth_user_id: null }, elsewhere]) {
         const { error } = await anna.client.from('contacts').update(patch).eq('id', own!.id);
         expect(error?.code).toBe('42501');
       }
+      const task = await createTask(anna.client, 'Stays here');
+      const moved = await anna.client.from('tasks').update(elsewhere).eq('id', task.id);
+      expect(moved.error?.code).toBe('42501');
     });
   });
 
   describe('contacts of other accounts', () => {
     it("cannot edit another account's contact", async () => {
-      const bens = await contactOf(ben.id);
+      const bens = await contactOf(ben.id, shared);
       const { data } = await anna.client
         .from('contacts')
         .update({ first_name: 'Hacked' })
         .eq('id', bens!.id)
         .select();
       expect(data).toEqual([]);
-      expect((await contactOf(ben.id))?.first_name).toBe('Ben');
+      expect((await contactOf(ben.id, shared))?.first_name).toBe('Ben');
     });
 
     it('can edit its own contact', async () => {
@@ -163,9 +186,9 @@ describe('registered users', () => {
 
     it('cannot delete a contact that has an account, its own included', async () => {
       for (const user of [ben, anna]) {
-        const contact = await contactOf(user.id);
+        const contact = await contactOf(user.id, shared);
         await anna.client.from('contacts').delete().eq('id', contact!.id);
-        expect(await contactOf(user.id)).not.toBeNull();
+        expect(await contactOf(user.id, shared)).not.toBeNull();
       }
     });
 
@@ -202,7 +225,7 @@ describe('registered users', () => {
   describe('task RPCs', () => {
     it('create and update a task with assignees', async () => {
       const annas = await contactOf(anna.id);
-      const bens = await contactOf(ben.id);
+      const bens = await contactOf(ben.id, shared);
       const task = await createTask(anna.client, 'With assignees', [annas!.id]);
 
       const { error } = await ben.client.rpc('update_task_with_contacts', {

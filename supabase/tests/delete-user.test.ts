@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { FunctionsHttpError } from '@supabase/supabase-js';
-import { adminClient, anonClient, contactOf, createTask, registeredUser } from './helpers';
+import {
+  adminClient,
+  anonClient,
+  contactOf,
+  createTask,
+  ownWorkspaceOf,
+  registeredUser,
+  shareWorkspace,
+} from './helpers';
 
 async function exists(userId: string): Promise<boolean> {
   const { data } = await adminClient().auth.admin.getUserById(userId);
@@ -35,8 +43,11 @@ describe('delete-user Edge Function', () => {
 
   it("deletes the caller's own account with its contact, and the shared tasks stay", async () => {
     const leaver = await registeredUser('Leaver');
-    const contact = await contactOf(leaver.id);
-    const task = await createTask(leaver.client, 'Stays after the account is gone');
+    const colleague = await registeredUser('Colleague');
+    const shared = await shareWorkspace(colleague, leaver);
+    const contact = await contactOf(leaver.id, shared);
+    const own = await ownWorkspaceOf(leaver.id);
+    const task = await createTask(colleague.client, 'Stays after the account is gone');
     const { error } = await leaver.client.functions.invoke('delete-user', {
       body: { auth_user_id: leaver.id },
     });
@@ -50,5 +61,8 @@ describe('delete-user Edge Function', () => {
       .select('id')
       .eq('id', contact!.id);
     expect(contacts).toEqual([]);
+    // Nobody else was in it: a workspace without members would keep data nobody can reach.
+    const { data: workspaces } = await adminClient().from('workspaces').select('id').eq('id', own);
+    expect(workspaces).toEqual([]);
   });
 });

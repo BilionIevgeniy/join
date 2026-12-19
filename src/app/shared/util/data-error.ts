@@ -3,6 +3,9 @@
  * - `gone`: someone else deleted the row
  * - `conflict`: someone else changed the task since it was opened
  * - `assignee-deleted`: a contact picked for a task no longer exists
+ * - `duplicate-contact`: the workspace has a contact with this email address
+ * - `email-not-proven`: the user has to confirm their own address first
+ * - `already-member`, `too-many-invitations`, `owner-cannot-leave`: the workspace refused it
  * - `demo-quota`: the demo board has reached its limit
  * - `network`: a sign-in or sign-up request never reached the server
  * - `rate-limited`: too many sign-in requests from this network
@@ -13,6 +16,11 @@ export type DataErrorCode =
   | 'gone'
   | 'conflict'
   | 'assignee-deleted'
+  | 'duplicate-contact'
+  | 'email-not-proven'
+  | 'already-member'
+  | 'too-many-invitations'
+  | 'owner-cannot-leave'
   | 'demo-quota'
   | 'network'
   | 'rate-limited'
@@ -33,4 +41,12 @@ export class DataError extends Error {
     super(`Request failed: ${code}`, { cause });
     this.name = 'DataError';
   }
+}
+
+/** The message of a feature for an expected refusal, or `undefined` for any other error. */
+export function messageFor(
+  err: unknown,
+  messages: Partial<Record<DataErrorCode, string>>,
+): string | undefined {
+  return err instanceof DataError ? messages[err.code] : undefined;
 }

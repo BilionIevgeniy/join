@@ -7,6 +7,16 @@ describe('toDataError', () => {
   it.each([
     ['P0002', 'task 1 not found', 'gone'],
     ['PGRST116', 'Cannot coerce the result to a single JSON object', 'gone'],
+    ['23505', 'duplicate key value violates "contacts_email_per_workspace"', 'duplicate-contact'],
+    [
+      '23503',
+      'insert or update on table "task_contacts" violates foreign key constraint',
+      'assignee-deleted',
+    ],
+    ['JN001', 'The inviter has not confirmed their email address', 'email-not-proven'],
+    ['JN002', 'This person is already a member', 'already-member'],
+    ['JN003', 'The workspace has 20 open invitations', 'too-many-invitations'],
+    ['JN004', 'The owner cannot leave the workspace', 'owner-cannot-leave'],
     ['PT409', 'task 1 was changed by someone else', 'conflict'],
     [
       '42501',

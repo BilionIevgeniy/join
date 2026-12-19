@@ -18,11 +18,16 @@ type ContactsById = Readonly<Record<string, Contact>>;
 export class TaskRepository {
   constructor(private readonly client: JoinSupabaseClient) {}
 
-  async loadAll(signal: AbortSignal): Promise<Task[]> {
+  /** The tasks of one workspace: the database lets a user read all of theirs. */
+  async loadAll(workspaceId: string, signal: AbortSignal): Promise<Task[]> {
     try {
       const rows = await fetchAllPages(
         (afterId) => {
-          const query = this.client.from('tasks').select(TASK_WITH_CONTACTS).abortSignal(signal);
+          const query = this.client
+            .from('tasks')
+            .select(TASK_WITH_CONTACTS)
+            .eq('workspace_id', workspaceId)
+            .abortSignal(signal);
           return (afterId ? query.gt('id', afterId) : query).order('id').limit(PAGE_SIZE);
         },
         () => !signal.aborted,
@@ -48,8 +53,9 @@ export class TaskRepository {
    * Creates the task and its assignments in one transaction.
    * @param contactsById - The loaded contacts, for the case that the task cannot be read back.
    */
-  async add(draft: TaskDraft, contactsById: ContactsById): Promise<Task> {
+  async add(workspaceId: string, draft: TaskDraft, contactsById: ContactsById): Promise<Task> {
     const { data, error } = await this.client.rpc('create_task_with_contacts', {
+      p_workspace_id: workspaceId,
       task_data: toTaskData(draft),
       contact_ids: draft.assigneeIds,
     });

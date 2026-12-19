@@ -14,6 +14,9 @@ values
   ('00000000-0000-0000-0000-000000000000', 'dddddddd-0000-4000-8000-000000000003', 'authenticated',
    'authenticated', 'old.account@example.com', false, '{"first_name": "Old"}', now() - interval '90 days');
 
+create temporary table old_board as
+select id as workspace_id from public.workspaces where demo_user_id = 'dddddddd-0000-4000-8000-000000000001';
+
 select is((select active from cron.job where jobname = 'delete-old-demo-users'), true,
   'the cleanup job is active');
 
@@ -28,7 +31,8 @@ select is_empty(
   $$select 1 from auth.users where id = 'dddddddd-0000-4000-8000-000000000001'$$,
   'a demo user older than 7 days is deleted');
 select is_empty(
-  $$select 1 from public.tasks where owner_id = 'dddddddd-0000-4000-8000-000000000001'$$,
+  $$select 1 from public.tasks t join old_board b using (workspace_id)
+    union all select 1 from public.workspaces w join old_board b on b.workspace_id = w.id$$,
   'and so is the demo board');
 select isnt_empty(
   $$select 1 from auth.users where id = 'dddddddd-0000-4000-8000-000000000002'$$,

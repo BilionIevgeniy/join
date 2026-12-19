@@ -1,6 +1,6 @@
 # 0010. State in NgRx SignalStores, loaded with resource() and keyed by the user
 
-- Status: accepted
+- Status: accepted, amended by [0013](0013-workspaces-invitations-and-membership.md)
 - Date: 2026-12-18
 
 ## Context

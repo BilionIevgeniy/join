@@ -5,15 +5,15 @@
 >
   <div class="toast__icon">
     @if (toast().type === 'success') {
-      <img src="assets/icons/check.svg" alt="success" />
+      <img src="assets/icons/check.svg" alt="Success:" />
     } @else {
-      <img src="assets/icons/x-black-icon.svg" alt="error" />
+      <img src="assets/icons/x-black-icon.svg" alt="Error:" />
     }
   </div>
 
   <span class="toast__message">{{ toast().message }}</span>
 
-  <button class="toast__close" (click)="handleClose()">
-    <img src="assets/icons/x-black-icon.svg" alt="close" />
+  <button type="button" class="toast__close" aria-label="Close message" (click)="handleClose()">
+    <img src="assets/icons/x-white-icon.svg" alt="" />
   </button>
 </div>

@@ -2,13 +2,14 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthStore } from '@features/auth';
+import { WorkspacesStore } from '@features/workspaces';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { DataError } from '@shared/util/data-error';
 import { Contact, ContactDraft } from '../domain/contact.model';
 import { CONTACT_REPOSITORY } from './contact.repository';
 import { ContactsStore } from './contacts.store';
 
-const anna = { id: 'c1', firstName: 'Anna', lastName: 'Arendt' } as Contact;
+const anna = { id: 'c1', firstName: 'Anna', lastName: 'Arendt', authUserId: null } as Contact;
 const draft: ContactDraft = {
   firstName: 'Annabel',
   lastName: 'Arendt',
@@ -17,22 +18,41 @@ const draft: ContactDraft = {
 };
 
 describe('ContactsStore', () => {
-  const currentUserId = signal<string | null>(null);
+  /** Whose data of which workspace; it changes with the user and with a switch alike. */
+  const contextKey = signal<string | null>(null);
   const applyOwnContact = vi.fn();
   const toast = { error: vi.fn() };
-  const repository = { loadAll: vi.fn(), add: vi.fn(), update: vi.fn(), delete: vi.fn() };
+  const removedUserIds = signal<string[]>([]);
+  const forgetRemovedUsers = vi.fn();
+  const repository = {
+    loadAll: vi.fn(),
+    find: vi.fn(),
+    add: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+  };
   let store: InstanceType<typeof ContactsStore>;
 
   beforeEach(() => {
     vi.resetAllMocks();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    currentUserId.set('anna');
+    contextKey.set('anna');
+    removedUserIds.set([]);
     repository.loadAll.mockResolvedValue([anna]);
     TestBed.configureTestingModule({
       providers: [
         { provide: CONTACT_REPOSITORY, useValue: repository },
         { provide: ToastService, useValue: toast },
-        { provide: AuthStore, useValue: { currentUserId, applyOwnContact } },
+        { provide: AuthStore, useValue: { currentUserId: () => 'u1', applyOwnContact } },
+        {
+          provide: WorkspacesStore,
+          useValue: {
+            contextKey,
+            requireCurrentId: () => 'w1',
+            removedUserIds,
+            forgetRemovedUsers,
+          },
+        },
       ],
     });
     store = TestBed.inject(ContactsStore);
@@ -46,7 +66,7 @@ describe('ContactsStore', () => {
   }
 
   // The store lives as long as the tab; its data must not outlive the user it was loaded for.
-  describe('when the user changes', () => {
+  describe('when the user or the workspace changes', () => {
     it('shows the loaded contacts to the user who loaded them', async () => {
       await loaded();
 
@@ -56,7 +76,7 @@ describe('ContactsStore', () => {
     it('forgets the contacts on sign-out', async () => {
       await loaded();
 
-      currentUserId.set(null);
+      contextKey.set(null);
 
       expect(store.entities()).toEqual([]);
     });
@@ -64,8 +84,8 @@ describe('ContactsStore', () => {
     it('drops an answer that arrives after the next user has signed in', async () => {
       TestBed.tick();
       repository.loadAll.mockResolvedValue([]);
-      currentUserId.set(null);
-      currentUserId.set('demo-visitor');
+      contextKey.set(null);
+      contextKey.set('demo-visitor');
       await loaded();
 
       expect(store.entities()).toEqual([]);
@@ -78,7 +98,7 @@ describe('ContactsStore', () => {
       repository.add.mockImplementation(answer);
       repository.loadAll.mockResolvedValue([]);
       const save = store.add(draft);
-      currentUserId.set('demo-visitor');
+      contextKey.set('demo-visitor');
 
       expect(await save).toBeNull();
       expect(store.entities()).toEqual([]);
@@ -90,12 +110,46 @@ describe('ContactsStore', () => {
   it('takes a contact that is gone off the list and says so', async () => {
     await loaded();
     repository.update.mockRejectedValue(new DataError('gone', null));
+    repository.find.mockResolvedValue(null);
 
     expect(await store.update('c1', draft)).toBeNull();
     expect(store.entities()).toEqual([]);
     expect(toast.error).toHaveBeenCalledWith('This contact no longer exists.');
     // Its tasks drop it too: the task form could not show it, and every save would be refused.
     expect(store.deletedIds()).toEqual(['c1']);
+  });
+
+  // The owner had added them by hand; since they accepted the invitation, it is their contact.
+  it.each([
+    ['edit', (store: InstanceType<typeof ContactsStore>) => store.update('c1', draft)],
+    ['delete', (store: InstanceType<typeof ContactsStore>) => store.delete('c1')],
+  ])('keeps a contact that has become a member when one tries to %s it', async (_case, change) => {
+    await loaded();
+    const joined = { ...anna, authUserId: 'u-anna' };
+    repository.update.mockRejectedValue(new DataError('gone', null));
+    repository.delete.mockRejectedValue(new DataError('gone', null));
+    repository.find.mockResolvedValue(joined);
+
+    expect(await change(store)).toBeFalsy();
+    expect(store.entities()).toEqual([joined]);
+    expect(store.deletedIds()).toEqual([]);
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+      'This contact is a member of the workspace now and edits their details themselves.',
+    );
+  });
+
+  it('hides a member the owner has removed, and takes them off the tasks', async () => {
+    repository.loadAll.mockResolvedValue([anna, { ...anna, id: 'c2', authUserId: 'u-ben' }]);
+    await loaded();
+    removedUserIds.set(['u-ben']);
+
+    expect(store.contacts().map(({ id }) => id)).toEqual(['c1']);
+    expect(store.deletedIds()).toEqual(['c2']);
+
+    // The next load tells who is there, also when they have come back.
+    store.reload();
+    await loaded();
+    expect(forgetRemovedUsers).toHaveBeenLastCalledWith(['u-ben']);
   });
 
   it('hands a saved contact to auth, so the header shows the new name', async () => {

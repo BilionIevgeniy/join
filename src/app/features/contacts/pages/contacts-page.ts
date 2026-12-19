@@ -28,7 +28,7 @@ export class ContactsPage {
   private selectedId = signal<string | null>(null);
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  contacts = this.contactsStore.entities;
+  contacts = this.contactsStore.contacts;
   groupedContacts = this.contactsStore.groups;
   isSaving = this.contactsStore.isSaving;
   selectedContact = computed(
@@ -68,15 +68,17 @@ export class ContactsPage {
    * Deletes a contact without an account. The detail closes by itself when the contact leaves
    * the list, and stays on another contact the user opened meanwhile. A second click while one
    * runs does nothing.
-   * @param whenDeleted - Runs before the message, so a dialog is gone when it shows.
+   * @param whenDeleted - Runs once the contact is out of reach, and before the message, so a
+   * dialog is gone when it shows.
    */
   async deleteContact(
     contact: Contact,
     whenDeleted: () => Promise<void> = () => Promise.resolve(),
   ): Promise<void> {
-    if (this.isSaving() || !(await this.contactsStore.delete(contact.id))) return;
-    await whenDeleted();
-    this.toast.success('Contact deleted successfully.');
+    if (this.isSaving()) return;
+    const isDeleted = await this.contactsStore.delete(contact.id);
+    if (isDeleted || this.isOutOfReach(contact)) await whenDeleted();
+    if (isDeleted) this.toast.success('Contact deleted successfully.');
   }
 
   /** The mobile FAB edits the selected contact when that is allowed, else adds a new one. */
@@ -96,8 +98,7 @@ export class ContactsPage {
         // The dialog closes only when the request worked; after an error the input stays.
         save: async (data: ContactDraft) => {
           const saved = await this.saveContact(mode, contact, data);
-          const isGone = !!contact && !this.contactsStore.entityMap()[contact.id];
-          if (!saved && !isGone) return;
+          if (!saved && !(contact && this.isOutOfReach(contact))) return;
           await modal.close();
           if (saved) {
             this.toast.success(`Contact ${contact ? 'updated' : 'added'} successfully.`);
@@ -107,6 +108,11 @@ export class ContactsPage {
         closed: () => modal.close(),
       },
     });
+  }
+
+  /** Deleted, or turned into the contact of a member: a dialog about it has to go. */
+  private isOutOfReach({ id, authUserId }: Contact): boolean {
+    return this.contactsStore.entityMap()[id]?.authUserId !== authUserId;
   }
 
   /** @returns Whether the contact was saved; a second click while a save runs does nothing. */
