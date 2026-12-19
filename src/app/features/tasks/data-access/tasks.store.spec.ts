@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CLOCK } from '@core/time/clock';
 import { AuthStore } from '@features/auth';
 import { ContactsStore } from '@features/contacts';
 import { ToastService } from '@shared/ui/toast/toast.service';
@@ -65,6 +66,7 @@ describe('TasksStore', () => {
           },
         },
         { provide: ToastService, useValue: toast },
+        { provide: CLOCK, useValue: () => new Date(2026, 11, 18, 12) },
         { provide: AuthStore, useValue: { currentUserId } },
         {
           provide: ContactsStore,
@@ -87,6 +89,57 @@ describe('TasksStore', () => {
     load.requests[0].resolve([task]);
     await settled();
   }
+
+  describe('what the board and the summary show', () => {
+    async function loadTasks(...tasks: Partial<Task>[]): Promise<void> {
+      TestBed.tick();
+      load.requests[0].resolve(tasks.map((fields, i) => ({ ...task, id: `t${i}`, ...fields })));
+      await settled();
+    }
+
+    it('has one column per status, the oldest task first', async () => {
+      await loadTasks(
+        { id: 'new', status: 'todo', createdAt: '2026-12-02T10:00:00Z' },
+        { id: 'old', status: 'todo', createdAt: '2026-12-01T10:00:00Z' },
+        { id: 'started', status: 'inProgress' },
+        { id: 'waiting', status: 'awaitingFeedback' },
+        { id: 'finished', status: 'done' },
+      );
+
+      const ids = (tasks: Task[]) => tasks.map(({ id }) => id);
+      expect(ids(store.todoTasks())).toEqual(['old', 'new']);
+      expect(ids(store.inProgressTasks())).toEqual(['started']);
+      expect(ids(store.awaitingFeedbackTasks())).toEqual(['waiting']);
+      expect(ids(store.doneTasks())).toEqual(['finished']);
+    });
+
+    it('counts the tasks of each column and of the board', async () => {
+      await loadTasks(
+        { status: 'todo' },
+        { status: 'todo' },
+        { status: 'inProgress' },
+        { status: 'awaitingFeedback' },
+        { status: 'done' },
+      );
+
+      expect(store.todoCount()).toBe(2);
+      expect(store.inProgressCount()).toBe(1);
+      expect(store.awaitingCount()).toBe(1);
+      expect(store.doneCount()).toBe(1);
+      expect(store.totalCount()).toBe(5);
+    });
+
+    it('gives the summary the open urgent tasks and the next deadline from today on', async () => {
+      await loadTasks(
+        { priority: 'urgent', dueDate: '2026-12-17' },
+        { priority: 'urgent', dueDate: '2026-12-18', status: 'done' },
+        { priority: 'low', dueDate: '2026-12-20' },
+      );
+
+      expect(store.urgentCount()).toBe(1);
+      expect(store.upcomingDeadline()).toBe('2026-12-20');
+    });
+  });
 
   // The store lives as long as the tab; its data must not outlive the user it was loaded for.
   describe('when the user changes', () => {

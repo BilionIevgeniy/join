@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModalService } from './modal.service';
@@ -8,6 +8,18 @@ class FirstDialog {}
 
 @Component({ selector: 'app-second-dialog', template: 'second' })
 class SecondDialog {}
+
+@Component({
+  selector: 'app-form-dialog',
+  template: `<button (click)="saved.emit(name())">
+    {{ name() }}{{ isSaving() ? ' (saving)' : '' }}
+  </button>`,
+})
+class FormDialog {
+  name = input('');
+  isSaving = input(false);
+  saved = output<string>();
+}
 
 describe('ModalService', () => {
   let modal: ModalService;
@@ -53,6 +65,56 @@ describe('ModalService', () => {
     second.close();
     vi.runAllTimers();
     expect(modal.isOpen()).toBe(false);
+  });
+
+  describe('a dialog with inputs and outputs', () => {
+    /** Renders the dialog and gives its button. */
+    function button(): HTMLButtonElement {
+      TestBed.tick();
+      return modal.hostElement()!.querySelector('button')!;
+    }
+
+    it('gets its inputs and reports its outputs', () => {
+      const saved = vi.fn();
+      modal.open(FormDialog, { inputs: { name: 'Plan' }, actions: { saved } });
+
+      button().click();
+
+      expect(saved).toHaveBeenCalledExactlyOnceWith('Plan');
+    });
+
+    it('follows a signal while it is open', () => {
+      const isSaving = signal(false);
+      modal.open(FormDialog, { inputs: { name: 'Plan' }, syncInputs: { isSaving } });
+      expect(button().textContent.trim()).toBe('Plan');
+
+      isSaving.set(true);
+
+      expect(button().textContent.trim()).toBe('Plan (saving)');
+    });
+
+    it.each([
+      [
+        'closed',
+        () => {
+          modal.close();
+          vi.runAllTimers();
+        },
+      ],
+      ['replaced by another dialog', () => modal.open(SecondDialog)],
+    ])('stops following the signal once it is %s', (_case, leave) => {
+      const source = signal(false);
+      const read = vi.fn(() => source());
+      modal.open(FormDialog, { syncInputs: { isSaving: computed(read) } });
+      TestBed.tick();
+      leave();
+      read.mockClear();
+
+      source.set(true);
+      TestBed.tick();
+
+      expect(read).not.toHaveBeenCalled();
+    });
   });
 
   describe('the promise of close', () => {
