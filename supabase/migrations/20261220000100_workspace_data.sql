@@ -16,6 +16,37 @@ begin;
 set local lock_timeout = '15s';
 lock table auth.users, public.contacts, public.tasks, public.task_contacts in access exclusive mode;
 
+-- What this migration changes for good, as it was: a way back if something was wrong. In a schema
+-- the API does not expose and no client role can enter. Demo rows are not kept. The copy holds
+-- personal data, so a job drops it after 14 days (README, "Data and access").
+create schema backup_before_workspaces;
+create table backup_before_workspaces.taken as select now() as taken_at;
+create table backup_before_workspaces.contacts as select * from public.contacts where not is_demo;
+create table backup_before_workspaces.tasks as select * from public.tasks where not is_demo;
+create table backup_before_workspaces.task_contacts as
+  select tc.* from public.task_contacts tc join public.tasks t on t.id = tc.task_id
+  where not t.is_demo;
+
+create function private.drop_old_backup()
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if exists (
+    select 1 from backup_before_workspaces.taken where taken_at < now() - interval '14 days'
+  ) then
+    drop schema backup_before_workspaces cascade;
+    perform cron.unschedule('drop-backup-before-workspaces');
+  end if;
+end;
+$$;
+
+select cron.schedule(
+  'drop-backup-before-workspaces', '0 4 * * *', 'select private.drop_old_backup()'
+);
+
 delete from auth.users where is_anonymous;
 
 -- ─── The old rules go ──────────────────────────────────────────

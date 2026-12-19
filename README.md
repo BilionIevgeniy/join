@@ -50,6 +50,8 @@ where w.name = 'Legacy' and w.demo_user_id is null and u.id = '<user id>'
   and not exists (select 1 from public.workspace_members m where m.workspace_id = w.id);
 ```
 
+For 14 days after that migration, the old contacts, tasks and assignments are also kept as they were in the schema `backup_before_workspaces`, which only the SQL editor can read. A nightly job then deletes it.
+
 ### Environments
 
 | Environment | Supabase                          | App                                             | Schema from                                     |
