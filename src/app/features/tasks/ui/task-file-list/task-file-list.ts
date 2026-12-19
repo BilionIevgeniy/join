@@ -1,4 +1,5 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
+import { downloadName } from '@shared/util/download-name';
 import { TaskFile } from '../../domain/task.model';
 
 /**
@@ -17,6 +18,10 @@ import { TaskFile } from '../../domain/task.model';
 export class TaskFileList {
   files = input.required<TaskFile[]>();
   variant = input<'editable' | 'readonly'>('readonly');
+
+  protected items = computed(() =>
+    this.files().map((file) => ({ file, downloadName: downloadName(file.name, file.data) })),
+  );
 
   /** Emitted when a file's "view" action is clicked — opens the Image Viewer (AT-10). */
   view = output<TaskFile>();

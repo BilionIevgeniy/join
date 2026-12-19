@@ -14,6 +14,10 @@ export const SUPABASE = new InjectionToken<JoinSupabaseClient>('SUPABASE', {
   providedIn: 'root',
   factory: () => {
     const config = inject(APP_CONFIG);
-    return createClient<Database>(config.supabaseUrl, config.supabasePublishableKey);
+    return createClient<Database>(config.supabaseUrl, config.supabasePublishableKey, {
+      // By default the client takes a session from the address of the page: a link could sign a
+      // user in to the account of its sender, who then reads what they add.
+      auth: { detectSessionInUrl: false },
+    });
   },
 });

@@ -30,6 +30,20 @@ describe('delete-user Edge Function', () => {
     expect(await exists(target.id)).toBe(true);
   });
 
+  it('refuses a copy of the token once the user has signed out', async () => {
+    const user = await registeredUser('Signedout');
+    const { data } = await user.client.auth.getSession();
+    const token = data.session!.access_token;
+    await user.client.auth.signOut();
+
+    const { error } = await anonClient().functions.invoke('delete-user', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    expect(await statusOf(error)).toBe(401);
+    expect(await exists(user.id)).toBe(true);
+  });
+
   it("refuses another user's id and deletes nobody", async () => {
     const caller = await registeredUser('Caller');
     const target = await registeredUser('Target');
