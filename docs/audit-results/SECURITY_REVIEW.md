@@ -19,6 +19,21 @@ What is left is around the database: the app accepts a session from a link, and 
 | Medium   | 3        |
 | Low      | 5        |
 
+## Status on 2026-12-19
+
+Published after the fixes were live in production (PR #115). The findings below describe the state before them.
+
+| Finding                          | Status                                                                                                                                                                             |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1 session from a link           | Fixed, with a browser test. PKCE comes with the callback of feature 25                                                                                                             |
+| M2 install scripts and the token | Fixed: `npm ci --ignore-scripts`, the migration job ran with it                                                                                                                    |
+| M3 write access and production   | A pull request of anybody but the owner needs the owner's approval ([ADR 0014](../adr/0014-owner-approval-for-main.md)). Accepted: the preview token, for people with write access |
+| L1 token after a sign-out        | Fixed, with an integration test                                                                                                                                                    |
+| L2 attachment as a program       | Fixed in the app: the extension comes from the data. The rule for stored names comes with Storage (feature 10)                                                                     |
+| L3 mail link of a contact        | Fixed                                                                                                                                                                              |
+| L4 deleted account in the copy   | The privacy policy names the copy; it ends by itself after 14 days                                                                                                                 |
+| L5 vulnerable dependencies       | Dependabot alerts and security updates are on; `npm audit` in CI stays in feature 19                                                                                               |
+
 ## What became of the audit after feature 3 (2026-12-16)
 
 - H1, M1 to M3, L1, L2, L4 and L5 were fixed then, and the fixes are still in the schema
