@@ -1,4 +1,6 @@
-<div class="toast-container">
+<!-- The live region is there before the first toast, or a screen reader would miss it. Only the
+     new toast is read (aria-atomic), not the whole stack again. -->
+<div class="toast-container" role="status" aria-atomic="false">
   @for (toast of toasts(); track toast.id) {
     <app-toast [toast]="toast" (closed)="onClose($event)" />
   }

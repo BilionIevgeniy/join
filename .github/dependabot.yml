@@ -23,6 +23,10 @@ updates:
             '@angular-eslint/*',
           ]
         update-types: [minor, patch]
+      # @vitest/coverage-v8 accepts exactly its own version of vitest.
+      vitest:
+        patterns: ['vitest', '@vitest/*']
+        update-types: [minor, patch]
       minor-and-patch:
         update-types: [minor, patch]
         # Angular packages must move in lockstep (exact peer versions), so they
@@ -34,8 +38,15 @@ updates:
             '@schematics/angular',
             'angular-eslint',
             '@angular-eslint/*',
+            'vitest',
+            '@vitest/*',
           ]
     ignore:
+      # A Vitest major waits for the Angular version whose unit-test builder accepts it.
+      - dependency-name: 'vitest'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@vitest/*'
+        update-types: ['version-update:semver-major']
       - dependency-name: '@angular/*'
         update-types: ['version-update:semver-major']
       - dependency-name: '@angular-devkit/*'

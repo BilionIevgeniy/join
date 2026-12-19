@@ -11,8 +11,7 @@
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
-          "style": "scss",
-          "skipTests": true
+          "style": "scss"
         }
       },
       "root": "",
@@ -105,7 +104,18 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "setupFiles": ["src/test-setup.ts"],
+            "runnerConfig": "vitest-base.config.mjs",
+            "coverageInclude": ["src/app/**/*.ts"],
+            "coverageExclude": [
+              "**/*.spec.ts",
+              "src/app/core/supabase/database.types.ts",
+              "src/app/core/supabase/testing/**"
+            ],
+            "coverageReporters": ["text-summary", "html"]
+          }
         },
         "lint": {
           "builder": "@angular-eslint/builder:lint",

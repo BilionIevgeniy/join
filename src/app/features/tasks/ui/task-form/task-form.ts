@@ -117,12 +117,6 @@ export class TaskForm implements OnInit {
     );
   });
 
-  /** The save button says what it does, and that it is doing it while the request runs. */
-  saveLabel = computed(() => {
-    if (this.isLoading()) return 'Saving…';
-    return this.task() ? 'Save Task' : 'Create Task';
-  });
-
   // True only when the current form + subtasks actually differ in value
   // from the original snapshot — not just "something fired a change event".
   // Typing a character and deleting it again correctly stays "unchanged".
@@ -216,11 +210,19 @@ export class TaskForm implements OnInit {
   // ─── CATEGORY ─────────────────────────────────────────────
 
   toggleCategoryDropdown(): void {
-    this.isCategoryDropdownOpen.update((v) => !v);
+    if (this.isCategoryDropdownOpen()) this.closeCategoryDropdown();
+    else this.isCategoryDropdownOpen.set(true);
   }
 
+  /** Closing the list without a choice shows that the category is required. */
   closeCategoryDropdown(): void {
     this.isCategoryDropdownOpen.set(false);
+    this.form.controls.category.markAsTouched();
+  }
+
+  /** The field loses the focus also to its own open list: then the user is still choosing. */
+  onCategoryBlur(): void {
+    if (!this.isCategoryDropdownOpen()) this.form.controls.category.markAsTouched();
   }
 
   selectCategory(cat: TaskCategory): void {

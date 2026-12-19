@@ -10,7 +10,7 @@ Why this layout: the Angular style guide asks to organise by feature, not by typ
 src/app/
   app.ts, app.config.ts, app.routes.ts   bootstrap, root providers, top-level routes only
   core/                                   app-wide infrastructure, no UI, no feature knowledge
-    supabase/                             the Supabase client (InjectionToken), generated database.types.ts
+    supabase/                             the Supabase client (InjectionToken), generated database.types.ts; testing/ holds its fake, for specs only
     config/                               APP_CONFIG token, loader and schema of config.json (feature 2)
     error/                                global ErrorHandler, logger
     navigation/                           the route paths
@@ -100,4 +100,5 @@ Each rule the lint enforces gets a line here with the rule name. The config is `
 - Node scripts (`scripts/**/*.mjs`, the deploy path) and the tool configs in the repo root: `@eslint/js` recommended with Node globals (`globals`); `console` is allowed there (CLI output)
 - Boundaries between folders (rules 1–4 and the role table): `@sheriff-arch/sheriff/dependency-rule`, `encapsulation` and `deep-import`, configured in `sheriff.config.ts` with one tag per feature and per role. A new feature needs its `feature:` line there, and a feature with public components its `componentsOf(…)` in the features that render them, or the lint fails. What Sheriff cannot see stays for the review: a `ui/` component that injects a service of another feature, and a page that `app.routes.ts` imports without `loadComponent`
 - Only repositories use the Supabase client (rule 1): `no-restricted-imports`, and `no-restricted-syntax` for `import()`, for `@supabase/*` and `supabase-client` in `src/app`; `core/supabase`, `*.repository.ts` and specs are exempt
+- Test helpers (`core/supabase/testing/`) only in specs: `no-restricted-imports`, in repositories and `core/supabase` as well
 - No rule that fights Prettier: `eslint-config-prettier`, last in the config
