@@ -47,9 +47,11 @@ Deno.serve(async (req) => {
   );
 
   const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? '';
-  const { data, error } = await admin.auth.getClaims(token);
-  const callerId = data?.claims?.sub;
-  if (error || !callerId || data?.claims?.role !== 'authenticated') {
+  // Asks Auth and does not only check the signature: a token stays valid for up to an hour after
+  // the sign-out, and a copy of it must not delete the account then.
+  const { data, error } = await admin.auth.getUser(token);
+  const callerId = data?.user?.id;
+  if (error || !callerId) {
     return json({ error: 'not signed in' }, 401);
   }
 

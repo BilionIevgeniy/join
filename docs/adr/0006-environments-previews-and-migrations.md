@@ -1,6 +1,6 @@
 # 0006. Supabase environments, pull request previews and migrations from CI
 
-- Status: accepted
+- Status: accepted, amended by [0014](0014-owner-approval-for-main.md)
 - Date: 2026-12-10
 
 ## Context

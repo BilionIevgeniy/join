@@ -47,7 +47,7 @@ Option 3. Every account gets a workspace of its own at sign-up and can be a memb
 
 - Row level security alone no longer decides what a page shows: a member of two workspaces may read both, so every list filters by the current one
 - A removed member gets empty lists and no error. The app loads the memberships again when the tab becomes visible, opens another workspace and says why
-- Migration: the old shared rows went to a workspace "Legacy" without members, which nobody can see until its owner is named (README). Each registered user's contact moved to their own workspace and lost its assignments, contacts with the same email became one, demo boards were deleted
+- Migration: the old shared rows went to a workspace "Legacy" without members, which nobody can see until its owner is named (README). Each registered user's contact moved to their own workspace and lost its assignments, contacts with the same email became one, demo boards were deleted. The migration keeps a copy of what it changed in a closed schema for 14 days, as a dump needs the password of the database and leaves personal data on a laptop
 - A migration with more than one statement opens its own transaction: the Supabase CLI opens none
 - Tabs with the older app keep working in the user's own workspace, until feature 29 drops the defaults
 - An owner cannot leave until feature 29. If they delete their account, the other members keep a workspace without an owner until then

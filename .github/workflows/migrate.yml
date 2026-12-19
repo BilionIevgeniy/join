@@ -36,7 +36,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - run: npm ci
+      # No install scripts of any package: this job holds the token of the database project. The
+      # Supabase CLI comes as a ready binary and needs none.
+      - run: npm ci --ignore-scripts
 
       # GitHub runners have no IPv6, and a project's direct database host is IPv6-only.
       # `link` saves the project's pooler URL (IPv4), which `db push --remote` then uses,

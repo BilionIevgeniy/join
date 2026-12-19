@@ -20,6 +20,6 @@ The feature reaches `main` through a PR merged on GitHub after green checks, nev
 5. Before the push, handle the open Dependabot PRs ("Dependency updates (Dependabot)" in `context/ai-interaction.md`), then `git fetch` and `git merge origin/main` into the feature branch, and run the checks of step 1 again if anything came in
 6. Push the feature branch and open the PR if there is none: `gh pr create --base main` (title = the main commit message)
 7. Wait for the required checks: `gh pr checks <number> --watch`. Red: fix, commit, push, wait again
-8. Once all required checks are green, merge without asking: `gh pr merge <number> --merge --delete-branch`. A red, pending or missing check means no merge
+8. Once all required checks are green, merge without asking: `gh pr merge <number> --merge --admin --delete-branch` (`--admin` is the owner's exception from the approval, ADR 0014; the checks stay required). A red, pending or missing check means no merge
 9. `git switch main`, `git pull --ff-only`; if the feature branch still exists locally, check `git merge-base --is-ancestor <branch> main`, then `git branch -D <branch>`
 10. Confirm the deploy of the merge commit (checks and the hosting status) and report it

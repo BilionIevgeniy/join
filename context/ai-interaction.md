@@ -21,9 +21,9 @@ This is the common workflow for every feature and fix. Each step names the skill
 7. **Iterate** - Iterate and change things if needed
 8. **Commit** (`/feature complete`) - Only after the checks are green and everything works. The reset of @context/current-feature.md and the entry in context/feature-history.md go into the feature's own commit
 9. **PR and CI** (`/feature complete`) - Push the branch, open the PR with `gh`, wait for the required checks to be green
-10. **Merge** (`/feature complete`) - Once the required checks are green, merge the PR on GitHub (`gh pr merge --merge --delete-branch`) without asking: it is the natural end of the task. Then update the local `main` and delete the local branch. A red or missing check means no merge
+10. **Merge** (`/feature complete`) - Once the required checks are green, merge the PR on GitHub (`gh pr merge --merge --admin --delete-branch`) without asking: it is the natural end of the task. Then update the local `main` and delete the local branch. A red or missing check means no merge
 
-Do NOT commit until the checks are green. Run them again right before the commit, not only earlier in the feature. If a test or the build fails, fix the issues first; never skip, disable or delete a test to get a commit through. `main` changes only through a PR merged on GitHub: the ruleset `main: PR only` rejects direct pushes, force pushes and deletion for everyone, admins included, needs no approval (a solo author cannot approve their own PR), allows merge commits only and requires the checks below to be green.
+Do NOT commit until the checks are green. Run them again right before the commit, not only earlier in the feature. If a test or the build fails, fix the issues first; never skip, disable or delete a test to get a commit through. `main` changes only through a PR merged on GitHub: the ruleset `main: PR only` rejects direct pushes, force pushes and deletion for everyone, admins included, allows merge commits only and requires the checks below to be green. The second ruleset, `main: approval by the owner`, asks for one approval and lets only the owner merge without it, as nobody can approve their own PR (ADR 0014). `--admin` uses that exception; it skips no check, because the first ruleset has none. It is for the owner's own PRs and for Dependabot: a PR of somebody else is read and approved by the owner, never merged with `--admin`.
 
 ### Required checks
 
@@ -112,7 +112,7 @@ A code comment that points at deferred work names the spec or the before-live fi
 Dependabot (`.github/dependabot.yml`) opens PRs every week. Angular majors are ignored there: they go through `ng update` (which runs the migrations) as a feature of their own, never as a raw version bump.
 
 - **When**: `/feature start` before it creates the branch, and `/feature complete` before it pushes. The list: `gh pr list --author app/dependabot --state open --json number,title,mergeable,statusCheckRollup`
-- **A minor/patch group**: merged on GitHub once the required checks are green (`gh pr merge <number> --merge --delete-branch`). A feature branch then takes the new `main` (`git merge main`), and the checks of `/feature complete` run again before the push
+- **A minor/patch group**: merged on GitHub once the required checks are green (`gh pr merge <number> --merge --admin --delete-branch`). A feature branch then takes the new `main` (`git merge main`), and the checks of `/feature complete` run again before the push
 - **A major outside a group**: a small task of its own, never merged in passing. Its changelog and peer ranges are read, a needed fix goes on its branch, and it is merged on green checks
 - **Out of date or in conflict**: `@dependabot rebase` as a comment on the PR
 - **A red check**: no merge. The cause is read in the run and fixed on the bot's branch, or named in the final message

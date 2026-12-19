@@ -1,44 +1,45 @@
 # Security review
 
-- Date: 2026-12-16
-- Type: full audit, after feature 3 (Supabase as code and security lockdown)
-- Scope: `supabase/migrations/` (seven migrations), `supabase/functions/delete-user`, `supabase/config.jsonc`, `supabase/seed.sql`, `supabase/tests/`, auth, session and file handling in `src/app`, `.github/workflows/ci.yml` and `migrate.yml`, ADRs 0005, 0006 and 0007, README "Environments"
-- Method: code reading, the catalog of the local Postgres, and requests to the local stack as `anon`, a demo user and registered users. No hosted project was read or probed
+- Date: 2026-12-19
+- Type: full audit, after feature 8 (workspaces, invitations and RLS)
+- Scope: all twelve migrations in order, the Edge Function `delete-user`, `supabase/config.jsonc`, the seed and the database tests; auth, session, storage and file handling in `src/app`; `config.json` and the security headers; the workflows, the GitHub settings of the repository, the dependencies
+- Method: code reading, the catalog of the local Postgres, requests to the local stack as `anon`, demo visitors, members, owners and strangers, and the app in a local browser. No hosted project and no live site was read or probed
+- "Confirmed" means reproduced locally. "By reading" means concluded from the code, the settings or the documentation
 
 ## Result
 
-The lockdown holds. `anon` has no privilege on the three tables or the two RPCs, RLS is on everywhere, demo users are isolated from registered data and from each other, the protected columns cannot be written, and `delete-user` acts only on the caller.
+The separation of workspaces holds. A user of one workspace reads and changes nothing of another one, by id, through a table or through a function. Members cannot do what only the owner may, `anon` has no access, an unproven address sees and accepts no invitation, and the backup schema is not reachable through the API.
 
-The main gap is availability: a demo visitor can still store far more than the quota allows. The second is a default privilege that looks revoked and is not, which matters as soon as a migration adds a function.
+What is left is around the database: the app accepts a session from a link, and the path that deploys to production trusts more than it has to.
 
 | Severity | Findings |
 | -------- | -------- |
 | Critical | 0        |
-| High     | 1        |
+| High     | 0        |
 | Medium   | 3        |
-| Low      | 6        |
+| Low      | 5        |
 
-## Status on 2026-12-16
+## Status on 2026-12-19
 
-Published after the fixes were live in production (PR #100, migration `20261216000000_audit_limits_and_defaults.sql`). The findings below describe the state before it.
+Published after the fixes were live in production (PR #115). The findings below describe the state before them.
 
-| Finding                          | Status                                                                                                            |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| H1 size of `subtasks`            | Fixed; the same gap for titles and names padded with spaces, found while fixing it, too                           |
-| M1, M2 default privileges        | Fixed ([ADR 0008](../adr/0008-closed-default-privileges.md)), tested with pgTAP                                   |
-| M3 size of the account metadata  | Fixed                                                                                                             |
-| L1 sign-out without a connection | Fixed                                                                                                             |
-| L2 race in the demo quota        | Fixed                                                                                                             |
-| L3 email of a contact            | Planned: feature 8 takes it from `auth.users` and matches invitations only against the confirmed address          |
-| L4 database details on sign-up   | Fixed                                                                                                             |
-| L5 password change               | Fixed in `config.jsonc`; on hosted projects a dashboard setting (README, "Environments"). The screen is feature 9 |
-| L6 token after sign-out          | Planned: features 8 (membership check) and 9 (`jwt_expiry`)                                                       |
+| Finding                          | Status                                                                                                                                                                             |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1 session from a link           | Fixed, with a browser test. PKCE comes with the callback of feature 25                                                                                                             |
+| M2 install scripts and the token | Fixed: `npm ci --ignore-scripts`, the migration job ran with it                                                                                                                    |
+| M3 write access and production   | A pull request of anybody but the owner needs the owner's approval ([ADR 0014](../adr/0014-owner-approval-for-main.md)). Accepted: the preview token, for people with write access |
+| L1 token after a sign-out        | Fixed, with an integration test                                                                                                                                                    |
+| L2 attachment as a program       | Fixed in the app: the extension comes from the data. The rule for stored names comes with Storage (feature 10)                                                                     |
+| L3 mail link of a contact        | Fixed                                                                                                                                                                              |
+| L4 deleted account in the copy   | The privacy policy names the copy; it ends by itself after 14 days                                                                                                                 |
+| L5 vulnerable dependencies       | Dependabot alerts and security updates are on; `npm audit` in CI stays in feature 19                                                                                               |
 
-The review of the fix found four more points. Fixed with it: many demo visitors from one address (3 MB of files per board instead of 20, 200 boards in all), the quota counted compressed bytes, and a long `full_name` was copied into every row of the Auth audit log (now limited, and the log is kept for 90 days). Planned for feature 9: the length of MFA factor names.
+## What became of the audit after feature 3 (2026-12-16)
 
-Remaining risk: a script can use up the 200 demo boards and lock other visitors out of the demo until the cleanup. Only CAPTCHA prevents that (`context/todo-before-live.md`).
-
-"Confirmed" means reproduced on the local stack. "By reading" means concluded from the code or the documentation.
+- H1, M1 to M3, L1, L2, L4 and L5 were fixed then, and the fixes are still in the schema
+- **L3, email of a contact: closed.** A member's contact shows the address of the account, a client cannot change it, and a new address counts only after its link was opened. Invitations match only a proven address
+- **L6, token after sign-out: half closed.** A deleted account and a removed member lose access with the next request. After a sign-out the old token still works for up to an hour: see L1 below, and feature 9 for `jwt_expiry`
+- **Remaining risks:** registered users no longer share data (closed by workspaces). Using up the 200 demo boards is still possible until the CAPTCHA of feature 9. The length of MFA factor names is still planned for feature 9. The preview token is M3 below
 
 ## Critical
 
@@ -46,164 +47,120 @@ None.
 
 ## High
 
-### H1. A demo visitor can fill the database through `subtasks`
-
-`supabase/migrations/20261210000600_data_limits.sql:18` (check) and `:85` (quota trigger). Confirmed.
-
-- **Scenario:** a demo user (one click, no account) sends `PATCH /rest/v1/tasks?id=eq.<own task>` with `{"subtasks":[{"id":"<20 MB string>","title":"x","done":true}]}`. The answer is 204 and the row holds 20,000,040 characters. The check limits the number of subtasks and the length of `title`, but not the length of `id`, extra keys, or the total size. The quota counts only `files`, and its trigger fires only on `insert or update of files`
-- **Impact:** 50 tasks of this size are about 1 GB for one visitor. The test string compresses well, so it used little disk; incompressible data would be stored at close to full size (not tested). Supabase documents read-only mode at 95 % of the Free plan's 2 GB disk: then nobody can write. A registered user can do the same to a shared task, and every user's board load (`select *`) then downloads it. ADR 0005 states that one click must not be able to fill the database
-- **Fix:** a new migration, after checking the existing rows against the limit:
-
-```sql
-alter table public.tasks
-  add constraint tasks_subtasks_size check (octet_length(subtasks::text) <= 65536);
-```
-
-50 subtasks with 200-character titles fit, unless most titles use 4-byte characters. Also limit `id` to 64 characters in the path expression. Add tests for an oversized `id` and an oversized extra key, for a demo and a registered user.
+None.
 
 ## Medium
 
-### M1. New functions in `public` are executable by `anon`
+### M1. A link can sign a user in to somebody else's account
 
-`supabase/migrations/20261210000300_lockdown.sql:22`. Confirmed (in a rolled-back transaction).
+`src/app/core/supabase/supabase-client.ts:17`. Confirmed in a browser.
 
-- **Scenario:** a later migration creates a function in `public` and forgets the `revoke`. `anon` can call it with the publishable key through `POST /rest/v1/rpc/<name>`. A probe function got the ACL `{=X/postgres,…}`, and `has_function_privilege('anon', …, 'execute')` was true
-- **Why:** `alter default privileges in schema public revoke … from public` has no effect. The Postgres documentation says that per-schema defaults are added to the global ones and cannot remove the built-in `EXECUTE` for `PUBLIC`
-- **Impact:** nothing is exposed today, because both RPCs have an explicit `revoke`. Features 8, 14 and 18 add RPCs, and a `security definer` one would be open to everyone. `context/architecture-rules.md:76` promises the opposite
-- **Fix:**
+- **Scenario:** the client is created without `auth` options, so auth-js uses its defaults: it takes a session from the address of the page (`detectSessionInUrl`) and stores it in place of the current one. An attacker with an account of their own sends a link to the real JOIN domain that carries their own session. The victim opens it and is in the attacker's account, without a question or a message; their own session in this browser is gone. The attacker chose the name of that account, so the header can show the victim's name
+- **Impact:** tasks, contacts with email and phone, and images that the victim then adds land in the attacker's workspace. The victim's existing data is not exposed. JOIN has no flow that needs this: no OAuth, no magic link, and feature 9 plans `verifyOtp` with a `token_hash`
+- **Fix:** switch it off, and choose PKCE now for feature 25 (a PKCE callback works only in the browser that started the sign-in):
 
-```sql
-alter default privileges for role postgres revoke execute on functions from public;
+```ts
+createClient<Database>(config.supabaseUrl, config.supabasePublishableKey, {
+  auth: { detectSessionInUrl: false, flowType: 'pkce' },
+});
 ```
 
-Add an integration test that lists the functions in `public` that `anon` may execute and expects none.
+Add an E2E test: a signed-in user who opens such a link stays who they are. Feature 25 has to handle its callback on one route only, not on every page.
 
-### M2. New tables give `authenticated` every privilege
+### M2. Install scripts of all dev dependencies run in the job that holds the production database token
 
-`supabase/migrations/20261210000300_lockdown.sql:20`. Confirmed (in a rolled-back transaction).
+`.github/workflows/migrate.yml:39`. By reading.
 
-- **Scenario:** a later migration adds a table. `authenticated`, which includes demo users, gets `SELECT, INSERT, UPDATE, DELETE, TRUNCATE` on all its columns by default. If the migration forgets RLS, any demo visitor reads and writes the table. If it has RLS but relies on column grants, a client can write `workspace_id` or the author column, because the table-level grant is already there
-- **Why:** the defaults were revoked only from `anon`. The rule "every new column needs its own grant" therefore holds for the existing tables, not for new ones
-- **Impact:** nothing is exposed today. Features 8, 10, 16, 17 and 21 add about ten tables
-- **Fix:**
+- **Scenario:** the job runs `npm ci` for the whole project and then, on the same runner, the step with `SUPABASE_ACCESS_TOKEN`. A compromised release of any package with an install script, direct or transitive, runs first and can replace the files that the next step executes. It then has the token
+- **Impact:** the token may write to the production database and deploy Edge Functions, so it reaches all personal data. The probability is low (lockfile with hashes, signatures verified today), the damage is the largest in the system. The `deploy` job already avoids this: it installs nothing from the project
+- **Fix:** `npm ci --ignore-scripts` in this job. According to the lockfile the `supabase` package has no install script, so the CLI should keep working; check it on `dev` first. Better still, install only the CLI there, not the 550 other packages
 
-```sql
-alter default privileges for role postgres in schema public revoke all on tables from authenticated;
-alter default privileges for role postgres in schema public revoke all on sequences from authenticated;
-alter default privileges for role postgres in schema public revoke execute on functions from authenticated;
-```
+### M3. Write access to the repository is enough to reach production
 
-Each new table and RPC then states its grants.
+`.github/workflows/ci.yml:134` (environment `preview`), the ruleset `main: PR only` and the environment `production`. By reading of the settings.
 
-### M3. A demo visitor can grow its Auth metadata without a visible limit
-
-`supabase/migrations/20261210000600_data_limits.sql:52` (the quota covers `public` only). Confirmed.
-
-- **Scenario:** a demo user calls `PUT /auth/v1/user` with `{"data":{"k0":"<900 KB>"}}`, then `k1`, `k2` and so on. Auth merges the keys: four calls left 3.6 MB in `raw_user_meta_data`. A single 5 MB request is refused (413), but the total was not limited in the test
-- **Impact:** the same as H1, through a table that the quota does not see. The hosted Auth version and its rate limits may differ
-- **Fix:** a trigger on `auth.users`, like the existing conversion block:
-
-```sql
-create function private.limit_user_metadata() returns trigger
-language plpgsql security definer set search_path = '' as $$
-begin
-  if octet_length(new.raw_user_meta_data::text) > 8192 then
-    raise exception 'The user metadata is too large' using errcode = 'P0001';
-  end if;
-  return new;
-end;
-$$;
-revoke execute on function private.limit_user_metadata() from public, anon, authenticated;
-create trigger on_auth_user_metadata_size
-  before insert or update on auth.users
-  for each row execute function private.limit_user_metadata();
-```
+- **Scenario 1:** an account with write access pushes a branch with a changed workflow. The environment `preview` is open to every branch, so the job gets the Vercel token, which can also deploy to production (ADR 0006)
+- **Scenario 2:** the same account opens a pull request that also changes the checks themselves, so they pass, and merges it: the ruleset asks for no approval. The workflow then runs on `main` with the production database token
+- **Impact:** control of the live site, and through it of every session in a browser, or of the production data. ADR 0006 accepts scenario 1 "for a solo-author repository". That holds only while the author is the only one with write access, and nobody checks that. A stolen account of any collaborator has the same power
+- **Fix:** reduce every other account to read access (a contributor to a public repository can work through a fork), and review the list regularly. If others need write access: the author as required reviewer of the environments `production` and `preview`, plus CODEOWNERS for `.github/`, `scripts/` and `supabase/` with a required review. In any case a separate Vercel project for previews ends scenario 1. Amend ADR 0006
 
 ## Low
 
-### L1. Sign-out reports success when the session is still stored
+### L1. A token from before the sign-out can delete the account
 
-`src/app/core/services/auth.service.ts:121`. By reading (auth-js 2.120.0).
+`supabase/functions/delete-user/index.ts:50`. Confirmed.
 
-- **Scenario:** on a shared computer the user signs out while offline or during an Auth outage. `signOut()` returns `{ error }` and does not throw; with the default scope `global` it returns before removing the local session. The app ignores `error`, clears its signals and shows "You have been signed out". The next person reloads the page and is signed in as that user
-- **Fix:** check `error`, and on failure call `signOut({ scope: 'local' })`, which removes the stored session before it sends the request. Add a unit test. The other session gaps (`onAuthStateChange`, sign-out across tabs) are already in feature 9
+- **Scenario:** a user signs out everywhere, for example because a device was stolen. Whoever has the old access token calls `delete-user` within its lifetime (one hour) and gets 200. The account and its own workspace are gone for good. `getClaims` checks the signature and the expiry, not whether the session still exists; the Auth server refuses the same token with 403
+- **Fix:** ask the Auth server, which checks the session: `const { data, error } = await admin.auth.getUser(token)`, with `data.user.id` as the caller. Add an integration test with a token from before the sign-out. The password re-entry of feature 9 has to be checked by the function as well, not only in the dialog
 
-### L2. Parallel requests pass the demo quota
+### L2. An attachment can be a program
 
-`supabase/migrations/20261210000600_data_limits.sql:72`. Confirmed.
+`supabase/migrations/20261210000600_data_limits.sql` (`tasks_files_valid`), `src/app/features/tasks/ui/task-file-list/task-file-list.html` and `src/app/shared/ui/image-viewer/image-viewer.ts` (download). Confirmed.
 
-- **Scenario:** a demo user sends 150 `create_task_with_contacts` calls at once and ends with 52 tasks instead of 50: each transaction counts before the others commit. The 20 MB file limit uses the same pattern
-- **Impact:** small here; the overshoot depends on how many transactions run in parallel
-- **Fix:** take a lock per visitor at the start of `limit_demo_rows`: `perform pg_advisory_xact_lock(hashtextextended(new.owner_id::text, 0));`
+- **Scenario:** a member saves a file through the API whose content is not an image and whose name ends in `.exe`. The check looks only at the beginning of `data` and at the type of `name`. A colleague clicks "Download" in JOIN and the browser saves it under that name
+- **Impact:** small, as it needs a malicious member and a colleague who opens the file. But JOIN promises images only
+- **Fix:** build the name of the download from the base name and the extension of the checked type (`png`, `jpg`), in one helper for both places. In the database, limit the length of `name` and allow only image extensions. Feature 10 needs the same rule for `task_files.name` and `Content-Disposition`
 
-### L3. A contact can carry another person's name and email
+### L3. The email of a contact can add fields to a mail
 
-`supabase/migrations/20261210000300_lockdown.sql:26`. Confirmed.
+`src/app/features/contacts/pages/contacts-page.html:126`, `contacts_email_valid`. Confirmed.
 
-- **Scenario:** registered user A updates their own contact to B's first name and email. The answer is 200, and everyone sees two accounts with the same identity. Email confirmation is off in the local config, so the sign-up email is unverified there too
-- **Impact:** misleading assignments today. It becomes serious if feature 8 matches invitations by `contacts.email`
-- **Fix:** for a contact with `auth_user_id`, take `email` from `auth.users` in a trigger and refuse client changes. In feature 8, match invitations only against the confirmed `auth.users.email`
+- **Scenario:** a member saves a contact whose address carries mail parameters after a question mark. The database accepts it, and the page puts it into a `mailto:` link unchanged. A colleague who clicks it gets a mail with a hidden copy to the attacker already filled in
+- **Fix:** encode the address in the link (`encodeURIComponent`, keeping the `@`). No change in the database is needed, as a question mark is legal in an address
 
-### L4. A failed sign-up returns database internals
+### L4. A deleted account stays in the backup copy
 
-`supabase/migrations/20261210000200_contact_from_auth_user.sql:126`. Confirmed.
+`supabase/migrations/20261220000100_workspace_data.sql` (`backup_before_workspaces`). By reading.
 
-- **Scenario:** `POST /auth/v1/signup` with `first_name: "<b>"` returns 500 with the table name, the constraint name and `Failing row contains (…)`. The values are the caller's own, so no other user's data leaks
-- **Fix:** check the name length and markup in `handle_new_user` before the insert, and raise a plain message
+- **Scenario:** a user from before the migration deletes their account within the 14 days. Name, email and phone go from `contacts` but stay in the copy until the job drops it. The README names the copy, the privacy policy does not
+- **Impact:** only the database owner can read the copy, and it ends by itself. It is still an erasure (GDPR Art. 17) that is not complete at once
+- **Fix:** once the migrated data is checked on both projects, drop the schema by hand instead of waiting. Until then, delete the person's rows there by hand with each account deletion. A later backup of this kind gets a delete trigger from the start
 
-### L5. A session alone is enough to change the password
+### L5. Nobody is told about a vulnerable dependency
 
-`supabase/config.jsonc:263` and `README.md:73`. Confirmed locally.
+GitHub settings of the repository. Confirmed in the settings.
 
-- **Scenario:** someone with a stolen access token, or at an unlocked browser, calls `PUT /auth/v1/user` with a new password and takes the account over for good. The current password is not asked for. The README checklist for the hosted projects does not mention this setting
-- **Fix:** with feature 9, turn on `secure_password_change` (and consider `require_current_password`), and add it to the README checklist
-
-### L6. An access token outlives sign-out
-
-`supabase/functions/delete-user/index.ts:60` and the RLS policies. Confirmed for sign-out; by reading for account deletion.
-
-- **Scenario:** after a global sign-out the old access token still read `contacts` (200). Supabase access tokens stay valid until they expire (`jwt_expiry`, one hour). The policies on shared rows do not check that the user exists, so a deleted account should keep reading and writing shared data for the same time
-- **Fix:** accept it and write it down in the ADR of feature 9, or shorten `jwt_expiry`. The membership check of feature 8 closes it for deleted accounts, because the membership row is gone
+- **Scenario:** an advisory for `supabase-js` or Angular is published. Dependabot alerts and security updates are off, and no check runs `npm audit` (planned in feature 19). The fix comes at best with the weekly group, and nothing marks it as urgent
+- **Fix:** turn on Dependabot alerts and security updates (free, no code). Bring the audit step of feature 19 forward if it is still far away
 
 ## Accepted risks
 
-Known before this audit, listed without a new rating:
+Written down before this audit, not rated again:
 
-- Registered users share all non-demo data until feature 8 (ADR 0005). This covers integrity as well as confidentiality: one `DELETE /rest/v1/tasks?id=not.is.null` from any registered user removes every shared task, with no history to restore it from. ADR 0005 names only confidentiality and could say this too
-- The preview Vercel token can deploy to production (ADR 0006)
-- No CAPTCHA, and no storage quota for registered users (`context/todo-before-live.md`)
-- `Access-Control-Allow-Origin: *` on `delete-user`: the function needs a bearer token and uses no cookies
-- Default privileges of `supabase_admin` in `public`
-
-Already planned: security headers and a CSP (feature 19). `scripts/prepare-vercel-output.mjs` sets only `Cache-Control` today.
+- No email confirmation until feature 9. Inviting is therefore refused on the hosted projects, and sign-up tells whether an address is registered; `invite_member` does not
+- An owner who deletes their account leaves a workspace without an owner until feature 29. An invitation cannot be withdrawn until then either
+- No CAPTCHA until feature 9, no quota for registered users (`context/todo-before-live.md`). All 200 demo boards at their limit are about 1.3 GB: above the 500 MB quota of the Free plan, and not far from the read-only mode at 95 % of its 2 GB disk
+- No full CSP until feature 19. The session is in `localStorage`, so a script injection would read it; none was found
+- Other tabs do not notice a sign-out or a change of the account until feature 9. The database decides by the new session, so nothing is written to the wrong workspace
+- Every member may delete all tasks and contacts without an account, and there is no history before feature 17
+- `Access-Control-Allow-Origin: *` on `delete-user`: it needs a bearer token and uses no cookies
 
 ## Checked without findings
 
-- **RLS and grants:** RLS on all three tables; per-command policies with `with check` on writes; restrictive demo policy on `contacts` and `tasks`; assignments follow the RLS of both ends; a registered user could not assign a demo contact, and the answer does not reveal whether a task id exists
-- **Functions:** RPCs are `security invoker`; definer functions live in `private`, have `search_path = ''` and no client `EXECUTE`; no dynamic SQL
-- **Triggers on `auth.users`:** names are validated by the table checks; converting a demo user is refused
-- **Cleanup job:** active, limited to anonymous users older than 7 days
-- **`delete-user`:** takes the account from the verified token, refuses other ids (by reading)
-- **Storage and GraphQL:** no buckets, creating one as a demo user is refused; `pg_graphql` is not enabled locally
-- **App:** no secret key in `src/`; the config guard and the deploy script accept only publishable keys; no `bypassSecurityTrust…`; the image viewer escapes file names; uploads are checked in the form and in the database
-- **CI:** actions pinned by commit, `contents: read` by default, `persist-credentials: false`, the Supabase token only in the step that migrates, no hosted credentials in the pull request checks
+- **RLS and grants:** RLS on all six tables, a policy per command, `with check` on writes. `workspace_invitations` has no grant and no policy. `workspace_id` can be set on insert and never changed; `auth_user_id` and `version` cannot be written. A refused insert into a foreign workspace says nothing about what is in it
+- **Functions:** every `security definer` function has an empty `search_path` and checks the caller or is closed for clients. `anon` can execute none. No dynamic SQL
+- **Invitations:** a member cannot invite or remove, a stranger cannot accept, a removed member reads nothing more. With the confirmation off, neither a one-time link, nor asking for the mail again, nor a second sign-up made an address count as proven
+- **Assignments:** a task takes no contact from another workspace, also not from a member of both
+- **Demo:** conversion by email or phone is refused, a demo visitor cannot invite
+- **Schemas:** `private`, `backup_before_workspaces`, `auth`, `cron` and `storage` are not exposed. No table is published through Realtime. There are no buckets, and a client cannot create one
+- **Jobs:** the four `pg_cron` jobs are active and limited to what their names say
+- **App:** no secret in `src/`, `config.json` or the git history (searched for Supabase key patterns). The config guard and the deploy script accept publishable keys only. No `bypassSecurityTrust…`; the image viewer escapes file names. After a sign-out the browser keeps only the id of the last open workspace per user id
+- **Headers:** the header route comes before the files and covers every answer, and the `deploy` job checks the live site
+- **CI:** actions pinned by commit, read-only token by default, no secrets in the pull request checks, production secrets only for `main`, secret scanning with push protection on
+- **Dependencies:** `npm audit` reports 0 vulnerabilities, registry signatures verified
+- **Tests:** `npm run test:db` and `npm run db:lint` pass; the last run on `main` is green
 
 ## Test gaps
 
-- No test for the size of `subtasks` (H1), default privileges (M1, M2), metadata size (M3) or parallel quota use (L2)
-- No test runs the cleanup statement against an old and a recent demo user
-- No test that a demo user cannot update or delete a registered user's contact by id
+- `delete-user` with a token from before the sign-out (L1)
+- A session in the address of the page (M1)
+- File names and mail links with unusual values (L2, L3)
 
 ## Not verified
 
-- The hosted projects: their auth settings, rate limits, data and whether their schema matches the migrations
-- GitHub settings: environment protection rules, the ruleset on `main`, the scopes of the tokens
-- `delete-user` at runtime: the local Edge Runtime was stopped
-- The integration test suite was read, not run
-- `.env*` files and `.claude/settings.json` were not read
-
-## Side effect on the local stack
-
-A probe deleted data in the local development database. An unfiltered `DELETE` on `tasks` as a registered user was sent with `Prefer: tx=rollback`, which the local stack does not honour, so it was committed. All non-demo tasks, the four seeded ones included, and their assignments are gone. No hosted project was touched.
-
-The probes also left two registered test users (last name "Audit"), a demo user with 48 extra tasks, and a second demo user with 3.6 MB of metadata. `npm run db:reset` restores the seed and removes all of this, along with any other local data.
+- The hosted projects: auth settings, rate limits, data, and whether their schema matches the migrations and the backup job runs there
+- The live site and its headers: only the script and the check in the workflow were read
+- The permissions and expiry dates of the Supabase and Vercel tokens
+- M2 was not tried, and `--ignore-scripts` was not tested in the workflow
+- The integration and E2E suites were not run here; their last result on `main` was used
+- `.env*` files were not read

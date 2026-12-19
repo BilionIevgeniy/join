@@ -123,7 +123,7 @@
           @if (contact.email) {
             <div class="contacts-page__detail-field">
               <span class="contacts-page__field-label">Email</span>
-              <a class="contacts-page__field-email" [href]="'mailto:' + contact.email">{{
+              <a class="contacts-page__field-email" [href]="selectedMailto()">{{
                 contact.email
               }}</a>
             </div>

@@ -1,6 +1,7 @@
 @if (files().length > 0) {
   <ul class="file-list">
-    @for (file of files(); track file.id) {
+    @for (item of items(); track item.file.id) {
+      @let file = item.file;
       <li class="file-item">
         <div class="file-thumb-wrapper">
           <img class="file-thumb" [src]="file.data" [alt]="file.name" />
@@ -36,7 +37,7 @@
               <a
                 class="file-action file-action--download"
                 [href]="file.data"
-                [download]="file.name"
+                [download]="item.downloadName"
                 [attr.aria-label]="'Download ' + file.name"
               >
                 <img
