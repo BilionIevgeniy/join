@@ -7,6 +7,7 @@ import { Avatar } from '@shared/ui/avatar/avatar';
 import { Button } from '@shared/ui/button/button';
 import { ContactModal } from '../ui/contact-modal/contact-modal';
 import { AuthStore } from '@features/auth';
+import { mailto } from '@shared/util/mailto';
 import { canDeleteContact, canEditContact } from '../domain/contact-permissions';
 
 /** ContactsPage — page listing all contacts grouped alphabetically, with add/edit/delete via modal. */
@@ -34,6 +35,7 @@ export class ContactsPage {
   selectedContact = computed(
     () => this.contacts().find((contact) => contact.id === this.selectedId()) ?? null,
   );
+  selectedMailto = computed(() => mailto(this.selectedContact()?.email ?? ''));
   /** Edit and Delete only where the database allows them (RLS stays the guard). */
   canEditSelected = computed(() => {
     const contact = this.selectedContact();

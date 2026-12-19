@@ -59,3 +59,27 @@ test('a wrong password is explained in the form until it is corrected', async ({
   await page.getByLabel('Password', { exact: true }).fill('Another-password-1!');
   await expect(form.getByRole('alert')).toBeEmpty();
 });
+
+// Somebody could send a link to the real address of JOIN that carries their own session.
+test('a link with a session in its address signs nobody in', async ({ page, request }) => {
+  const config = await (await request.get('/config.json')).json();
+  const answer = await request.post(`${config.supabaseUrl}/auth/v1/signup`, {
+    headers: { apikey: config.supabasePublishableKey },
+    data: {
+      email: uniqueEmail('sender'),
+      password: 'Browser-test-1!',
+      data: { first_name: 'Sender', last_name: 'Test' },
+    },
+  });
+  const { access_token, refresh_token, expires_in } = await answer.json();
+  expect(access_token).toBeTruthy();
+
+  await page.goto(
+    `/summary#access_token=${access_token}&refresh_token=${refresh_token}` +
+      `&expires_in=${expires_in}&token_type=bearer&type=magiclink`,
+  );
+
+  await expect(page).toHaveURL(/\/login/);
+  await page.goto('/summary');
+  await expect(page).toHaveURL(/\/login/);
+});

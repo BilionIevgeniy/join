@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import Viewer from 'viewerjs';
 import { ImageViewerService, ViewerImage } from './image-viewer.service';
+import { downloadName } from '@shared/util/download-name';
 import { formatFileSize } from '@shared/util/format-file-size';
 
 /**
@@ -120,7 +121,7 @@ export class ImageViewer {
     if (!file) return;
     const link = document.createElement('a');
     link.href = file.data;
-    link.download = file.name;
+    link.download = downloadName(file.name, file.data);
     link.click();
   }
 }
