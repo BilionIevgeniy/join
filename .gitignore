@@ -41,6 +41,10 @@ __screenshots__/
 /playwright-report/
 /test-results/
 
+# Personal notes and instructions, on this computer only
+/docs/learning/
+/CLAUDE.local.md
+
 # System files
 .DS_Store
 Thumbs.db
