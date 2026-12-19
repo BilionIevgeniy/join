@@ -54,6 +54,8 @@ Rules for every line of JOIN. Check Angular APIs against the installed version (
 ## UI/UX
 
 - Feedback at once: a button that starts a request shows its pending state and is disabled until the result, so it cannot be sent twice
+- A refused form says why inside the form, above its button (`app-form-error`), until the user corrects the input or tries again; a toast is for an action without a form and never the only place of a form's error
+- Every state a feature adds (pending, empty, error, success, refused) is looked at in the browser on desktop and on a phone before the review, not only tested
 - A toast never runs ahead of the screen: "created" shows when the dialog has closed and the item is visible
 - Destructive actions ask for confirmation; Undo where it is cheap
 - No layout shift: skeletons mirror the size of the content

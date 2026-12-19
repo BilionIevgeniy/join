@@ -40,20 +40,20 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 
 ### How does "Try the demo" work without an account?
 
-**Answer:** The button calls `signInAnonymously()`, so the visitor gets a real Supabase session with the JWT claim `is_anonymous`. A trigger on `auth.users` gives that user a "Guest" contact and a small private board. Demo rows carry `owner_id` and `is_demo`, and a restrictive RLS policy keeps them apart from real data in both directions. Before this, the guest was a fake user in memory, which forced the tables to accept requests without any session.
+**Answer:** The button calls `signInAnonymously()`, so the visitor gets a real Supabase session with the JWT claim `is_anonymous`. A trigger on `auth.users` gives that user a workspace of their own with a "Guest" contact and a small board. It is a workspace like any other, so the same policies keep it apart from everybody else; `demo_user_id` only marks it for the limits and the cleanup. Before this, the guest was a fake user in memory, which forced the tables to accept requests without any session.
 
-**Code:** `src/app/features/auth/data-access/auth.repository.ts`, `supabase/migrations/20261210000200_contact_from_auth_user.sql`, `supabase/migrations/20261210000300_lockdown.sql`
+**Code:** `src/app/features/auth/data-access/auth.repository.ts`, `supabase/migrations/20261220000100_workspace_data.sql`, `supabase/tests/demo.test.ts`
 
 **Follow-ups:**
 
 - _Can a visitor fill your database?_ No: a demo board holds at most 50 tasks, 50 contacts and 3 MB of files, at most 200 boards exist at a time, the Auth rate limit allows 30 demo sessions per hour per IP, and a nightly `pg_cron` job deletes demo users after 7 days, their rows with them.
 - _Can a demo user turn into a real account?_ Not yet: `updateUser({ email })` would convert it, so a trigger refuses the flip of `is_anonymous` until feature 9 builds the conversion properly.
 
-### Why is the contact created by a database trigger and not by the app after sign-up?
+### Why are the workspace and the contact created by a trigger and not by the app after sign-up?
 
-**Answer:** The old app upserted the contact on `email` from the browser, so anyone could sign up with an existing contact's email and take that row over. Now `signUp` only passes the names as metadata, and a `security definer` trigger on `auth.users` inserts a new contact for the new account, validated by check constraints. The client cannot write `auth_user_id` at all, because `INSERT` and `UPDATE` are granted per column.
+**Answer:** The old app upserted the contact on `email` from the browser, so anyone could sign up with an existing contact's email and take that row over. Now `signUp` only passes the names as metadata, and a `security definer` trigger on `auth.users` creates the workspace, the membership and the contact with the account in one transaction, so no account is ever without them. The client cannot write `auth_user_id` at all, because `INSERT` and `UPDATE` are granted per column.
 
-**Code:** `supabase/migrations/20261210000200_contact_from_auth_user.sql`, `supabase/migrations/20261210000100_ownership_and_integrity.sql`
+**Code:** `supabase/migrations/20261220000100_workspace_data.sql` (`handle_new_user`, `add_member`)
 
 **Follow-ups:**
 
@@ -62,15 +62,16 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 
 ## 4. Data flow: Supabase, repositories, stores
 
-### What happens to the loaded data when a user signs out?
+### What happens to the loaded data when a user signs out or switches the workspace?
 
-**Answer:** Each store loads through a `resource()` whose parameter is the id of the signed-in user, and its entities are linked to that resource. When the id changes, the running load is cancelled and the lists are empty at the next read, without anybody calling `reset()`. Before, the auth service cleared the other services, which made auth depend on every feature with data. A write that is still running remembers its user, and its answer is dropped when somebody else is signed in. RLS cannot help there, because the rows were fetched with the first user's token.
+**Answer:** The stores of a workspace load through a `resource()` whose parameter is a key made of the user and the workspace, and their entities are linked to that resource. When the key changes, the running load is cancelled and the lists are empty at the next read, without anybody calling `reset()`. Before, the auth service cleared the other services, which made auth depend on every feature with data. A write that is still running remembers its key, and its answer is dropped when that is no longer the current one. RLS cannot help there, because the rows were fetched with the first user's token.
 
 **Code:** `src/app/core/state/with-linked-entities.ts`, `src/app/features/auth/data-access/with-session.ts`, `src/app/features/auth/data-access/with-user-writes.ts`
 
 **Follow-ups:**
 
 - _Why not an `effect()` that clears the data?_ An effect runs later, so there is a moment with the new user and the old data. A `linkedSignal` is already reset at the first read.
+- _Why the user in the key, and not only the workspace?_ Two people who use the same browser can be in the same workspace. The second one must not get a half-finished change of the first.
 - _And in a second tab?_ That tab does not notice yet and keeps showing the old data, until feature 9 listens to the auth events. Its requests already use the new session, so the database still decides what it gets.
 - _Why does the auth repository read the `contacts` table itself?_ It needs only the user's own row. Going through the contacts feature would be a cycle, since contacts depends on auth.
 
@@ -173,6 +174,17 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 - _Why are the assignees written as a difference?_ Deleting and inserting all of them would look like new assignments on every save to the activity log and the notifications that come later.
 
 ## 9. Loading, error and empty states
+
+### Where do you show an error, in a toast or in the form?
+
+**Answer:** In the form, when a form was refused: the message stands above the button until the user changes the input or tries again. A toast is for an action without a form. I learned that from a wrong password: the toast was there, but for three seconds in a corner, and whoever looked at the keyboard saw nothing. Toasts now also wait longer for errors and stay while the pointer or the focus is on them.
+
+**Code:** `src/app/shared/ui/form-error/form-error.ts`, `src/app/shared/ui/toast/toast/toast.ts`, `e2e/auth.spec.ts`
+
+**Follow-ups:**
+
+- _How does a screen reader get it?_ The alert region is in the page before the message, so the change is read out.
+- _Do you log a wrong password?_ No. A refusal the app knows by its code is an answer to the user; only unexpected errors go to the log.
 
 ### What happens when a save fails?
 
@@ -292,18 +304,53 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 
 ### The browser talks to Postgres directly. How is the data protected?
 
-**Answer:** Everything is enforced in the database, because the publishable key is public. RLS is on for every table, the `anon` role has no privilege at all, registered users share non-demo rows until workspaces arrive, and demo users see only their own rows. Columns the database owns (`owner_id`, `is_demo`, `auth_user_id`) have no client grant, and every writable column has a check constraint, so a request built by hand gets the same answer as the app.
+**Answer:** Everything is enforced in the database, because the publishable key is public. RLS is on for every table, the `anon` role has no privilege at all, and everybody else reaches only the workspaces they are a member of. Columns the database owns (`auth_user_id`, `version`) have no client grant, the workspace of a row can be set and never changed, and every writable column has a check constraint, so a request built by hand gets the same answer as the app.
 
-**Code:** `supabase/migrations/20261210000300_lockdown.sql`, `supabase/migrations/20261210000600_data_limits.sql`, ADR 0005
+**Code:** `supabase/migrations/20261220000100_workspace_data.sql`, `supabase/migrations/20261210000600_data_limits.sql`, ADR 0013
 
 **Follow-ups:**
 
 - _What did production allow before?_ RLS was off and `anon` held every privilege, including `TRUNCATE`; `delete-user` deleted any account whose id it was sent. Integration tests now prove each of these is closed.
 - _Why check jsonb in the database?_ Subtasks and files are shared between users; without a shape check one user could store an `https` link or a malformed value that every other user's browser loads or crashes on.
 
+### How do you build multi-tenancy with row-level security?
+
+**Answer:** Every contact, task and assignment has a `workspace_id`, and all policies ask the same question: is this workspace in the list of workspaces the caller is a member of? That list comes from a `security definer` function without an argument, so Postgres evaluates it once per statement and not for every row. The foreign keys of an assignment contain the workspace too, so a task cannot get an assignee from another one, even if a policy had a mistake. The integration tests try each read, write and function with a second user and the real ids.
+
+**Code:** `supabase/migrations/20261220000100_workspace_data.sql`, `supabase/tests/workspace-data.test.ts`, ADR 0013
+
+**Follow-ups:**
+
+- _Why not put the role into the JWT?_ The token stays valid for up to an hour after a change. The membership row is read with each request, so a removed member is out at once.
+- _Is RLS enough for what the page shows?_ No. A member of two workspaces may read both, so every list also filters by the current one.
+- _What does a removed member see?_ Empty lists, as RLS gives no error. The app loads the memberships again when the tab becomes visible, opens another workspace and says why.
+
+### How does an invitation work, and what keeps strangers out?
+
+**Answer:** The owner enters an email address, and the owner of that address accepts; nobody is added without consent. The answer to the inviter is always the same, so it does not tell who has an account. The address has to be proven by a mail. While email confirmation is off, Supabase marks every address as confirmed, so whoever registers an invited address first would get in. I check that a confirmation mail was really sent, and until that feature exists, inviting is refused in production.
+
+**Code:** `supabase/migrations/20261220000200_invitations.sql`, `supabase/tests/invitations.test.ts`, `src/app/features/workspaces/`
+
+**Follow-ups:**
+
+- _Why can nobody read the invitations table?_ It holds addresses of people who may not know JOIN. Functions give the invitee the two names they need and nothing else, and a nightly job deletes old rows.
+- _The owner had already added that person as a contact. What now?_ Accepting links that contact to the account, so its tasks stay assigned.
+- _What if someone accepts twice at the same moment?_ The first update locks the invitation and changes its status, the second finds no open one.
+
+### How did you move live data into the new model?
+
+**Answer:** In one migration file with its own transaction, because the Supabase CLI opens none: production has either the old rules or the new ones. I rehearsed it on prepared bad data, such as two contacts with the same address or an account without a contact, and rolled it back. Old shared data has no clear owner, so it went to a workspace without members that nobody can see until its owner is named by hand. Giving it to everybody would have kept the leak.
+
+**Code:** `supabase/migrations/20261220000100_workspace_data.sql`, README ("Data and access")
+
+**Follow-ups:**
+
+- _What about browser tabs with the old app?_ They name no workspace, so a column default fills in the user's own one. The browser tests of the old app ran green against the new schema.
+- _How do you limit the downtime?_ The lock waits at most 15 seconds and then gives up without having changed anything.
+
 ### What does the `delete-user` Edge Function check?
 
-**Answer:** It takes the caller from the verified JWT and deletes only that account; a request without a session gets 401 and any other id in the body gets 403. It is the only place that uses the service role. The account's contact goes with it through `on delete cascade`, so the person's name, email and phone are erased, while shared tasks stay.
+**Answer:** It takes the caller from the verified JWT and deletes only that account; a request without a session gets 401 and any other id in the body gets 403. It is the only place that uses the service role. The memberships go with the account, and with each membership the person's contact, so name, email and phone are erased while the tasks of a shared workspace stay. A workspace without another member is deleted with everything in it.
 
 **Code:** `supabase/functions/delete-user/index.ts`, `supabase/tests/delete-user.test.ts`
 
@@ -315,7 +362,7 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 
 ### How is the app structured, and why by feature?
 
-**Answer:** Code that changes together lives together: each feature has its own folder, and inside it four roles. Pages connect data and components, `ui` only displays and emits, `data-access` holds the state and talks to Supabase, and `domain` has the types and pure rules. Features depend on each other in one direction, from board to tasks to contacts to auth. The old structure by file type spread one feature over four folders and had no boundary to check.
+**Answer:** Code that changes together lives together: each feature has its own folder, and inside it four roles. Pages connect data and components, `ui` only displays and emits, `data-access` holds the state and talks to Supabase, and `domain` has the types and pure rules. Features depend on each other in one direction, from board to tasks to contacts to workspaces to auth. The old structure by file type spread one feature over four folders and had no boundary to check.
 
 **Code:** `src/app/features/`, `context/architecture-rules.md`, `docs/adr/0009-feature-folders-and-sheriff.md`
 

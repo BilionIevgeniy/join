@@ -23,7 +23,7 @@ src/app/
     util/                                 pure helpers with no feature knowledge (collection, file, image, date), each with its test
   features/
     auth/        data-access/ (auth.store, auth.repository), domain/, guards/, pages/ (login, signup…), index.ts
-    workspaces/  data-access/, ui/, pages/, index.ts        (feature 8)
+    workspaces/  data-access/ (workspaces.store, members.store, invitations.store, workspace.repository), domain/ (permissions), ui/ (switcher, member list…), pages/ (members), index.ts
     contacts/    data-access/ (contacts.store, contact.repository), domain/ (contact.model), ui/, pages/, index.ts
     tasks/       data-access/ (tasks.store, task.repository, mappers), domain/ (task.model), ui/ (task-form, task-detail, file-picker, comments, activity…), pages/ (incl. labels), index.ts
     notifications/ data-access/, ui/ (bell, list), index.ts  (feature 21)
@@ -49,8 +49,8 @@ e2e/                                      Playwright journeys
 
 1. Only `*.repository.ts` files and `core/supabase` touch the Supabase client. Stores call repositories; components never do.
 2. A feature imports another feature only through its public entries, never a deep path: `index.ts` (services, guards, types, pure rules) and, where another feature renders its components, `ui/index.ts`. Pages are in no entry: only `app.routes.ts` imports them, lazily and by their path (ADR 0009).
-3. Dependencies between features point one way: `board → tasks → contacts → workspaces → auth`, `summary → tasks, auth`, `notifications → tasks`, `legal` depends on nothing. No cycles. `shell` may import features' `index.ts`; no feature imports `shell`.
-   3a. Stores never call each other's reset or load methods: a store's `resource()` is keyed by the context it depends on (`currentUserId()`, `currentWorkspaceId()`), so a sign-out or a workspace switch empties it by itself.
+3. Dependencies between features point one way: `board → tasks → contacts → workspaces → auth`, `summary → tasks, auth`, `notifications → tasks`, `legal` depends on nothing. No cycles. `shell` may import features' `index.ts` and `workspaces/ui` (the switcher in the header, ADR 0013); no feature imports `shell`.
+   3a. Stores never call each other's reset or load methods: a store's `resource()` is keyed by the context it depends on (`currentUserId()`, or `contextKey()` of `WorkspacesStore`: user and workspace), so a sign-out or a workspace switch empties it by itself.
 4. `shared/` and `core/` never import from `features/` or `shell/`.
 5. Every feature's pages are lazy-loaded (`loadComponent`/`loadChildren`); a store with per-page state is provided at route level, a store with app-wide state (`auth`, the current workspace) or with data that all signed-in pages share (contacts, tasks) in root.
 6. Security lives in the database (RLS, Storage policies, Edge Functions). Guards and hidden buttons are UX only.
@@ -71,13 +71,15 @@ e2e/                                      Playwright journeys
 
 ## Data and security
 
-- Every table has RLS enabled; policies per command; access is by workspace membership (feature 8); `anon` gets nothing on user data (no grant at all in `public`). Default privileges are closed for `anon` and `authenticated`: every new table, sequence and function states its grants in its migration (tested in `supabase/tests/database/`)
-- Until feature 8 registered users share all non-demo rows; demo (anonymous) users see only the rows they own, through a restrictive `is_demo = is_anonymous` policy per table (ADR 0005)
-- `INSERT`/`UPDATE` are granted per column; columns the database sets (`owner_id`, `is_demo`, `auth_user_id`, later `workspace_id`) have no client grant, and every new column gets its grant in its migration
+- Every table has RLS enabled; policies per command; access is by workspace membership, `workspace_id in (select private.my_workspace_ids())` (ADR 0013); `anon` gets nothing on user data (no grant at all in `public`). Default privileges are closed for `anon` and `authenticated`: every new table, sequence and function states its grants in its migration (tested in `supabase/tests/database/`)
+- A table of a workspace has `workspace_id not null` and, where it refers to another one, the workspace in the foreign key, so that rows of two workspaces cannot be joined. Every list in the app filters by the current workspace: a user may read all of theirs
+- A demo board is a workspace with `demo_user_id`; memberships and invitations are written only by functions that check the caller, and only an address proven by email counts for an invitation (`private.proven_email`)
+- `INSERT`/`UPDATE` are granted per column; columns the database sets (`auth_user_id`, `version`, the `workspace_id` of an assignment) have no client grant, `workspace_id` of a contact or task can be inserted and never updated, and every new column gets its grant in its migration
 - Every column a client can write has a `check` constraint (allowed values, the raw length or size and not only the trimmed one, jsonb shape and total size): the forms mirror the limits, the database decides; a demo board has a row quota
-- Rows tied to an account are created by triggers on `auth.users` (the contact on sign-up, the demo board), never by the client; trigger functions live in the unexposed schema `private`
+- Rows tied to an account are created by triggers on `auth.users` (the workspace with its member and contact on sign-up, the demo board), never by the client; trigger functions live in the unexposed schema `private`
 - Server-side operations: only account deletion needs the service role (Edge Function `delete-user`, called with `supabase.functions.invoke`); everything else, including the data export (`export_my_data()` RPC), runs under RLS
 - Writes that must be atomic (a task with its assignees) go through one RPC, `security invoker` unless the ADR says otherwise
+- A migration with more than one statement has its own `begin` and `commit`: the Supabase CLI opens no transaction
 - `security definer` functions have `set search_path = ''`, check the caller and are not executable by `anon`
 - Concurrent edits: `tasks.version` with `expected_version` in the update RPCs (a mapped `conflict` error); subtasks are rows, not a jsonb array; ordering by fractional `position` keys through `move_task`
 - History is written only by `security definer` triggers (`task_activity`); clients have no insert policy on it
