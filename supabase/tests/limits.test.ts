@@ -4,7 +4,9 @@ import {
   contactOf,
   createTask,
   demoUser,
+  ownWorkspaceOf,
   registeredUser,
+  shareWorkspace,
   TestUser,
   uniqueEmail,
 } from './helpers';
@@ -180,6 +182,16 @@ describe('data limits', () => {
     expect(error?.message).toContain('The demo board is full');
   });
 
+  it('does not tell a stranger that a demo board is full', async () => {
+    const quota = await demoUser();
+    const board = await ownWorkspaceOf(quota.id);
+    for (let i = 0; i < 46; i++) await createTask(quota.client, `Task ${i}`);
+    const { error } = await member.client
+      .from('tasks')
+      .insert({ workspace_id: board, title: 'Probe', category: 'User Story' });
+    expect(error?.code).toBe('42501');
+  });
+
   it('caps the files of a demo board at 3 MB', async () => {
     const quota = await demoUser();
     const files = [
@@ -308,7 +320,8 @@ describe('isolation by id', () => {
 
   it('deleting an account deletes its contact and keeps the shared tasks', async () => {
     const leaver = await registeredUser('Erased');
-    const own = await contactOf(leaver.id);
+    const workspaceId = await shareWorkspace(member, leaver);
+    const own = await contactOf(leaver.id, workspaceId);
     const shared = await createTask(member.client, 'Assigned to the leaver', [own!.id]);
     await adminClient().auth.admin.deleteUser(leaver.id);
 

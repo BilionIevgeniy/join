@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { contactOf, createTask, registeredUser, TestUser } from './helpers';
+import { contactOf, createTask, registeredUser, shareWorkspace, TestUser } from './helpers';
 
 // Two people edit the same task: the second save must not overwrite the first (feature 8).
 describe('task versions', () => {
@@ -9,6 +9,7 @@ describe('task versions', () => {
   beforeAll(async () => {
     anna = await registeredUser('Anna', 'Version');
     ben = await registeredUser('Ben', 'Version');
+    await shareWorkspace(anna, ben);
   });
 
   function save(user: TestUser, taskId: string, title: string, expectedVersion: number) {

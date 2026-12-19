@@ -71,6 +71,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/contacts/pages/contacts-page').then((m) => m.ContactsPage),
       },
+      {
+        path: RoutesEnum.MEMBERS,
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/workspaces/pages/members-page').then((m) => m.MembersPage),
+      },
     ],
   },
 

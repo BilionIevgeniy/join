@@ -37,6 +37,7 @@
   margin-bottom: 0;
 
   a {
+    position: relative;
     box-sizing: border-box;
     display: flex;
     gap: 12px;
@@ -69,6 +70,18 @@
   flex-shrink: 0;
   width: 24px;
   height: 24px;
+}
+
+.nav-count {
+  min-width: 24px;
+  padding: 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 24px;
+  color: #091931;
+  text-align: center;
+  background: white;
+  border-radius: 12px;
 }
 
 .nav-text {
@@ -143,17 +156,21 @@
     justify-content: space-around;
   }
 
+  // Five items share the width of a phone.
   .nav-item {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 84px;
     height: 100%;
 
     a {
       flex-direction: column; // Icon über Text
       gap: 4px;
       justify-content: center;
-      width: 76px;
+      width: 100%;
       height: 100%;
-      padding: 8px 4px;
-      font-size: 16px;
+      padding: 8px 2px;
+      font-size: 14px;
 
       &:hover {
         background-color: var(--nav-active-bg);
@@ -165,6 +182,12 @@
       background-color: var(--nav-active-bg);
       border-radius: 16px;
     }
+  }
+
+  .nav-count {
+    position: absolute;
+    top: 6px;
+    right: 8px;
   }
 
   // Icons etwas kleiner

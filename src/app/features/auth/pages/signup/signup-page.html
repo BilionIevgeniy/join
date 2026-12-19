@@ -163,10 +163,12 @@
       </span>
     }
 
+    <app-form-error [message]="formError()" />
+
     <!-- Buttons -->
     <div class="signup__actions">
       <app-button
-        label="Sign up"
+        [label]="isLoading() ? 'Signing up…' : 'Sign up'"
         variant="primary"
         size="xlarge"
         fontSize="large"
@@ -174,6 +176,7 @@
         type="submit"
         [fullWidth]="false"
         [disabled]="!isFormValid() || isLoading()"
+        [busy]="isLoading()"
       />
     </div>
   </form>

@@ -60,6 +60,30 @@ export async function registeredUser(
 }
 
 /**
+ * Signs up a user who has proven their address, as with email confirmation on: Auth makes the
+ * link it would send by mail, and the user opens it.
+ */
+export async function provenUser(
+  firstName: string,
+  email = uniqueEmail(firstName.toLowerCase()),
+): Promise<TestUser> {
+  const link = await adminClient().auth.admin.generateLink({
+    type: 'signup',
+    email,
+    password: PASSWORD,
+    options: { data: { first_name: firstName, last_name: 'Tester' } },
+  });
+  if (link.error) throw link.error;
+  const client = anonClient();
+  const { data, error } = await client.auth.verifyOtp({
+    type: 'signup',
+    token_hash: link.data.properties.hashed_token,
+  });
+  if (error || !data.user) throw error ?? new Error('the link returned no user');
+  return { id: data.user.id, email, client };
+}
+
+/**
  * A sign-up as plain HTTP: auth-js replaces the body of a 500 answer with its own message, so
  * only the raw response shows what the server gives away.
  */
@@ -79,18 +103,57 @@ export async function demoUser(): Promise<TestUser> {
   return { id: data.user.id, email: '', client };
 }
 
-/** The contact row the sign-up trigger created for an account, read as the service role. */
-export async function contactOf(userId: string) {
+/** The workspace the sign-up trigger created for an account. */
+export async function ownWorkspaceOf(userId: string): Promise<string> {
   const { data, error } = await adminClient()
-    .from('contacts')
-    .select('*')
-    .eq('auth_user_id', userId)
+    .from('workspace_members')
+    .select('workspace_id')
+    .eq('user_id', userId)
+    .eq('role', 'owner')
+    .order('joined_at')
+    .limit(1)
+    .single();
+  if (error) throw error;
+  return data.workspace_id;
+}
+
+/** The contact of an account in a workspace, by default its own one; read as the service role. */
+export async function contactOf(userId: string, workspaceId?: string) {
+  const query = adminClient().from('contacts').select('*').eq('auth_user_id', userId);
+  const { data, error } = await (workspaceId ? query.eq('workspace_id', workspaceId) : query)
+    .order('created_at')
+    .limit(1)
     .maybeSingle();
   if (error) throw error;
   return data;
 }
 
-/** A shared task created through the RPC by the given user. */
+/**
+ * Makes `user` a member of the own workspace of `owner`, with a contact there, as accepting an
+ * invitation does. Written as the service role: for tests about what members may do.
+ * @returns The id of the shared workspace.
+ */
+export async function shareWorkspace(owner: TestUser, user: TestUser): Promise<string> {
+  const workspaceId = await ownWorkspaceOf(owner.id);
+  const member = await adminClient()
+    .from('workspace_members')
+    .insert({ workspace_id: workspaceId, user_id: user.id, role: 'member' });
+  if (member.error) throw member.error;
+  const { first_name, last_name, email, color, initials } = (await contactOf(user.id))!;
+  const contact = await adminClient().from('contacts').insert({
+    workspace_id: workspaceId,
+    auth_user_id: user.id,
+    first_name,
+    last_name,
+    email,
+    color,
+    initials,
+  });
+  if (contact.error) throw contact.error;
+  return workspaceId;
+}
+
+/** A task created through the RPC, in the own workspace of the given user. */
 export async function createTask(client: Client, title: string, contactIds: string[] = []) {
   const { data, error } = await client.rpc('create_task_with_contacts', {
     task_data: { title, status: 'todo', priority: 'medium', category: 'User Story' },
@@ -98,4 +161,14 @@ export async function createTask(client: Client, title: string, contactIds: stri
   });
   if (error) throw error;
   return data;
+}
+
+/**
+ * Assigns a contact by a direct insert, as any client can send it. The workspace is left out, as
+ * a trigger fills it; the generated types do not know that.
+ */
+export function assign(client: Client, row: { task_id: string; contact_id: string }) {
+  return client
+    .from('task_contacts')
+    .insert(row as Database['public']['Tables']['task_contacts']['Insert']);
 }

@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormBuilder,
@@ -19,6 +19,7 @@ import {
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { withLoading } from '@shared/util/with-loading';
 import { Button } from '@shared/ui/button/button';
+import { FormError } from '@shared/ui/form-error/form-error';
 import { CheckboxButton } from '@shared/ui/checkbox-button/checkbox-button';
 import { BackButton } from '@shared/ui/back-button/back-button';
 
@@ -36,7 +37,7 @@ function passwordsMatchValidator(control: AbstractControl): ValidationErrors | n
 /** SignupPage — account creation form (name, email, password, privacy policy consent). */
 @Component({
   selector: 'app-signup-page',
-  imports: [ReactiveFormsModule, RouterLink, Button, CheckboxButton, BackButton],
+  imports: [ReactiveFormsModule, RouterLink, Button, CheckboxButton, BackButton, FormError],
   templateUrl: './signup-page.html',
   styleUrl: './signup-page.scss',
 })
@@ -73,6 +74,16 @@ export class SignupPage {
   // ─── COMPUTED ─────────────────────────────────────────────
   hasPasswordInput = computed(() => !!this.formValue().password);
   hasConfirmPasswordInput = computed(() => !!this.formValue().confirmPassword);
+
+  /** Why the last attempt was refused; it goes once the user corrects the input. */
+  formError = this.authStore.formError;
+
+  constructor() {
+    this.authStore.clearFormError();
+    this.form.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.authStore.clearFormError());
+  }
 
   // ─── PUBLIC API ───────────────────────────────────────────
 

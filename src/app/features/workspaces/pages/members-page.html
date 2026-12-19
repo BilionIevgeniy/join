@@ -1,0 +1,75 @@
+<div class="members-page">
+  <h1 #heading class="members-page__title" tabindex="-1">Members</h1>
+
+  @if (invitationsStore.entities().length > 0) {
+    <section class="members-page__section" aria-labelledby="invitations-heading">
+      <h2 id="invitations-heading">Invitations for you</h2>
+      <app-invitation-list
+        [invitations]="invitationsStore.entities()"
+        [isSaving]="invitationsStore.isSaving()"
+        (accepted)="accept($event)"
+        (declined)="decline($event)"
+      />
+    </section>
+  } @else if (invitationsStore.loadError()) {
+    <div class="members-page__error" role="alert">
+      <p>Your invitations could not be loaded.</p>
+      <app-button
+        variant="outline"
+        size="small"
+        label="Try again"
+        ariaLabel="Load invitations again"
+        (click)="invitationsStore.reload()"
+      />
+    </div>
+  }
+
+  <section class="members-page__section" aria-labelledby="members-heading">
+    <h2 id="members-heading" class="members-page__workspace">{{ workspace()?.name }}</h2>
+    @if (isLoadingMembers()) {
+      <app-loader />
+    } @else if (membersStore.entities().length > 0) {
+      <app-member-list
+        [members]="membersStore.entities()"
+        [ownId]="ownId()"
+        [canRemove]="permissions().canRemoveMembers"
+        (removed)="confirmRemoval($event)"
+      />
+    } @else if (membersStore.loadError()) {
+      <div class="members-page__error" role="alert">
+        <p>The members could not be loaded.</p>
+        <app-button
+          variant="outline"
+          size="small"
+          label="Try again"
+          ariaLabel="Load members again"
+          (click)="membersStore.reload()"
+        />
+      </div>
+    }
+  </section>
+
+  @if (permissions().canInvite) {
+    <section class="members-page__section" aria-labelledby="invite-heading">
+      <h2 id="invite-heading">Invite someone</h2>
+      <p>They become a member once they accept. The invitation is open for 14 days.</p>
+      <app-invite-form
+        [isSending]="membersStore.isSaving()"
+        [refusal]="inviteRefusal()"
+        (edited)="inviteRefusal.set(null)"
+        (invited)="invite($event)"
+      />
+    </section>
+  } @else if (workspace()?.isDemo) {
+    <p>This demo board is yours alone. Sign up to work with a team.</p>
+  }
+
+  @if (permissions().canLeave) {
+    <app-button
+      class="members-page__leave"
+      variant="outline"
+      label="Leave this workspace"
+      (click)="confirmLeaving()"
+    />
+  }
+</div>

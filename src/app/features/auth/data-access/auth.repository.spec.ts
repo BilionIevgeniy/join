@@ -6,7 +6,8 @@ import { AuthRepository } from './auth.repository';
 describe('AuthRepository', () => {
   const auth = { signUp: vi.fn(), signInAnonymously: vi.fn(), signOut: vi.fn() };
   const maybeSingle = vi.fn();
-  const from = () => ({ select: () => ({ eq: () => ({ maybeSingle }) }) });
+  const query = { eq: () => query, order: () => query, limit: vi.fn(() => query), maybeSingle };
+  const from = () => ({ select: () => query });
   const repository = new AuthRepository({ auth, from } as unknown as JoinSupabaseClient);
   const draft = {
     firstName: 'Anna',
@@ -17,6 +18,7 @@ describe('AuthRepository', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    query.limit.mockReturnValue(query);
   });
 
   it('passes the names as metadata for the database trigger', async () => {
@@ -69,6 +71,8 @@ describe('AuthRepository', () => {
       color: '#1',
       initials: 'AA',
     });
+    // One per workspace: without the limit, a second one would lock the user out.
+    expect(query.limit).toHaveBeenCalledWith(1);
   });
 
   // The caller ends the session of an account without a contact, so the two must not mix.

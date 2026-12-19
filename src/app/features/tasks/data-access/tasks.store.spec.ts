@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLOCK } from '@core/time/clock';
 import { AuthStore } from '@features/auth';
 import { ContactsStore } from '@features/contacts';
+import { WorkspacesStore } from '@features/workspaces';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { DataError } from '@shared/util/data-error';
 import { Task, TaskDraft } from '../domain/task.model';
@@ -33,7 +34,8 @@ function answeredByHand<T>() {
 }
 
 describe('TasksStore', () => {
-  const currentUserId = signal<string | null>(null);
+  /** Whose data of which workspace; it changes with the user and with a switch alike. */
+  const contextKey = signal<string | null>(null);
   const contactsById = signal({ c1: { id: 'c1' } });
   const toast = { error: vi.fn() };
   let load: ReturnType<typeof answeredByHand<Task[]>>;
@@ -48,7 +50,7 @@ describe('TasksStore', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    currentUserId.set('anna');
+    contextKey.set('anna');
     load = answeredByHand();
     add = answeredByHand();
     move = answeredByHand();
@@ -72,7 +74,11 @@ describe('TasksStore', () => {
         },
         { provide: ToastService, useValue: toast },
         { provide: CLOCK, useValue: () => new Date(2026, 11, 18, 12) },
-        { provide: AuthStore, useValue: { currentUserId } },
+        { provide: AuthStore, useValue: { currentUserId: () => 'u1' } },
+        {
+          provide: WorkspacesStore,
+          useValue: { contextKey, requireCurrentId: () => 'w1' },
+        },
         {
           provide: ContactsStore,
           useValue: { entityMap: contactsById, deletedIds: signal([]) },
@@ -147,7 +153,7 @@ describe('TasksStore', () => {
   });
 
   // The store lives as long as the tab; its data must not outlive the user it was loaded for.
-  describe('when the user changes', () => {
+  describe('when the user or the workspace changes', () => {
     it('shows the loaded tasks to the user who loaded them', async () => {
       await loadTask();
 
@@ -157,15 +163,15 @@ describe('TasksStore', () => {
     it('forgets the tasks on sign-out', async () => {
       await loadTask();
 
-      currentUserId.set(null);
+      contextKey.set(null);
 
       expect(store.tasks()).toEqual([]);
     });
 
     it('drops an answer that arrives after the next user has signed in', async () => {
       TestBed.tick();
-      currentUserId.set(null);
-      currentUserId.set('demo-visitor');
+      contextKey.set(null);
+      contextKey.set('demo-visitor');
       load.requests[0].resolve([task]);
       await settled();
 
@@ -175,7 +181,7 @@ describe('TasksStore', () => {
     it('does not roll a failed move back into the list of the next user', async () => {
       await loadTask();
       const moving = store.move('t1', 'done');
-      currentUserId.set('demo-visitor');
+      contextKey.set('demo-visitor');
       move.requests[0].reject(offline);
       await moving;
 
@@ -187,7 +193,7 @@ describe('TasksStore', () => {
     it('shows the next user the loaded column, not the move that is still on its way', async () => {
       await loadTask();
       const moving = store.move('t1', 'done');
-      currentUserId.set('ben');
+      contextKey.set('ben');
       await settled();
       load.requests[1].resolve([{ ...task }]);
       await settled();
@@ -204,14 +210,14 @@ describe('TasksStore', () => {
       void store.add(draft);
       expect(store.isSaving()).toBe(true);
 
-      currentUserId.set('ben');
+      contextKey.set('ben');
 
       expect(store.isSaving()).toBe(false);
     });
 
     it('says nothing to the next user when a save finishes late', async () => {
       const saving = store.add(draft);
-      currentUserId.set('demo-visitor');
+      contextKey.set('demo-visitor');
       add.requests[0].resolve(task);
 
       expect(await saving).toBeNull();
@@ -239,7 +245,7 @@ describe('TasksStore', () => {
 
       expect(await saving).toBe(task);
       expect(store.tasks()).toHaveLength(1);
-      expect(add.method).toHaveBeenCalledWith(draft, contactsById());
+      expect(add.method).toHaveBeenCalledWith('w1', draft, contactsById());
     });
 
     it('takes a task that someone else deleted off the board, with a message', async () => {
@@ -348,7 +354,7 @@ describe('TasksStore', () => {
     it('sends nothing for the next user when the wait ends after a sign-out', async () => {
       void store.updateSubtasks('t1', []);
       const saving = store.update('t1', draft, 1);
-      currentUserId.set('ben');
+      contextKey.set('ben');
       toggle.requests[0].resolve(2);
 
       expect(await saving).toBe('failed');

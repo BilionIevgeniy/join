@@ -1,6 +1,6 @@
 # 0009. Feature folders with public entries, boundaries checked by Sheriff
 
-- Status: accepted
+- Status: accepted, amended by [0013](0013-workspaces-invitations-and-membership.md)
 - Date: 2026-12-17
 
 ## Context

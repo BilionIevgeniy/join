@@ -14,8 +14,7 @@ const row: ContactRow = {
   initials: 'EE',
   auth_user_id: null,
   created_at: '2026-12-01T10:00:00Z',
-  owner_id: 'u1',
-  is_demo: false,
+  workspace_id: 'w1',
 };
 const draft: ContactDraft = {
   firstName: 'Emil',
@@ -40,12 +39,16 @@ describe('ContactRepository', () => {
       { body: [] },
     );
 
-    const contacts = await new ContactRepository(client).loadAll(new AbortController().signal);
+    const contacts = await new ContactRepository(client).loadAll(
+      'w1',
+      new AbortController().signal,
+    );
 
     expect(contacts.map(({ id, firstName }) => [id, firstName])).toEqual([
       ['c1', 'Emil'],
       ['c2', 'Emil'],
     ]);
+    expect(requests.map(({ params }) => params['workspace_id'])).toEqual(Array(3).fill('eq.w1'));
     expect(requests.map(({ path, params }) => [path, params['id'], params['order']])).toEqual([
       ['/contacts', undefined, 'id.asc'],
       ['/contacts', 'gt.c1', 'id.asc'],
@@ -56,14 +59,14 @@ describe('ContactRepository', () => {
   it('creates a contact with its initials and a color', async () => {
     const { client, requests } = fakeSupabase({ status: 201, body: row });
 
-    const contact = await new ContactRepository(client).add(draft);
+    const contact = await new ContactRepository(client).add('w1', draft);
 
     expect(contact).toMatchObject({ id: 'c1', firstName: 'Emil', initials: 'EE' });
     expect(requests).toEqual([
       expect.objectContaining({
         method: 'POST',
         path: '/contacts',
-        body: { ...columns, color: expect.stringMatching(/^#/) },
+        body: { ...columns, workspace_id: 'w1', color: expect.stringMatching(/^#/) },
       }),
     ]);
   });
@@ -105,13 +108,26 @@ describe('ContactRepository', () => {
 
     await expect(new ContactRepository(client).delete('c1')).rejects.toMatchObject({
       name: 'DataError',
-      code: 'unknown',
+      code: 'gone',
     });
   });
 
+  it('finds one contact as it is now, or nothing', async () => {
+    const { client, requests } = fakeSupabase({ body: [row] }, { body: [] });
+    const contacts = new ContactRepository(client);
+
+    expect(await contacts.find('c1')).toMatchObject({ id: 'c1', firstName: 'Emil' });
+    expect(requests[0].params['id']).toBe('eq.c1');
+    expect(await contacts.find('c1')).toBeNull();
+  });
+
   it.each([
-    ['loadAll', (contacts: ContactRepository) => contacts.loadAll(new AbortController().signal)],
-    ['add', (contacts: ContactRepository) => contacts.add(draft)],
+    ['find', (contacts: ContactRepository) => contacts.find('c1')],
+    [
+      'loadAll',
+      (contacts: ContactRepository) => contacts.loadAll('w1', new AbortController().signal),
+    ],
+    ['add', (contacts: ContactRepository) => contacts.add('w1', draft)],
     ['update', (contacts: ContactRepository) => contacts.update('c1', draft)],
     ['delete', (contacts: ContactRepository) => contacts.delete('c1')],
   ])('%s throws a DataError when the server fails', async (_method, request) => {

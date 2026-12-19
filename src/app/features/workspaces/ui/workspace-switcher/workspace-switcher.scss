@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+.workspace-switcher {
+  width: 100%;
+  max-width: 280px;
+  height: 40px;
+  padding: 0 8px;
+  text-overflow: ellipsis;
+  font-size: 16px;
+  color: #2a3647;
+  cursor: pointer;
+  background: white;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}

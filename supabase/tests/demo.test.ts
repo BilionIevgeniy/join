@@ -1,8 +1,17 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { adminClient, contactOf, createTask, demoUser, registeredUser, TestUser } from './helpers';
+import {
+  adminClient,
+  assign,
+  contactOf,
+  createTask,
+  demoUser,
+  ownWorkspaceOf,
+  registeredUser,
+  TestUser,
+} from './helpers';
 
 // Demo visitors sign in anonymously. Each gets a private board and never sees the data of
-// registered users or of other visitors (ADR 0005).
+// registered users or of other visitors: it is a workspace like any other (ADR 0013).
 describe('demo users (anonymous sign-in)', () => {
   let visitor: TestUser;
   let other: TestUser;
@@ -20,8 +29,7 @@ describe('demo users (anonymous sign-in)', () => {
     expect(await contactOf(visitor.id)).toMatchObject({
       first_name: 'Guest',
       email: null,
-      is_demo: true,
-      owner_id: visitor.id,
+      workspace_id: await ownWorkspaceOf(visitor.id),
     });
     const tasks = await visitor.client.from('tasks').select('status');
     const statuses = new Set(tasks.data?.map((task) => task.status));
@@ -41,8 +49,12 @@ describe('demo users (anonymous sign-in)', () => {
   });
 
   it("sees nothing of another visitor's board", async () => {
-    const { data } = await visitor.client.from('contacts').select('owner_id');
-    expect(data?.every((row) => row.owner_id === visitor.id)).toBe(true);
+    const own = await ownWorkspaceOf(visitor.id);
+    for (const table of ['contacts', 'tasks', 'task_contacts'] as const) {
+      const { data } = await visitor.client.from(table).select('workspace_id');
+      expect(data?.length).toBeGreaterThan(0);
+      expect(data?.every((row) => row.workspace_id === own)).toBe(true);
+    }
     const { data: guest } = await visitor.client
       .from('contacts')
       .select('id')
@@ -64,7 +76,7 @@ describe('demo users (anonymous sign-in)', () => {
   it('creates demo tasks through the RPC, invisible to registered users', async () => {
     const guest = await contactOf(visitor.id);
     const task = await createTask(visitor.client, 'Try it out', [guest!.id]);
-    expect(task).toMatchObject({ is_demo: true, owner_id: visitor.id });
+    expect(task).toMatchObject({ workspace_id: await ownWorkspaceOf(visitor.id) });
     const { data } = await member.client.from('tasks').select('id').eq('id', task.id);
     expect(data).toEqual([]);
   });
@@ -72,9 +84,10 @@ describe('demo users (anonymous sign-in)', () => {
   it('cannot assign a contact of a registered user', async () => {
     const memberContact = await contactOf(member.id);
     const own = await visitor.client.from('tasks').select('id').limit(1).single();
-    const { error } = await visitor.client
-      .from('task_contacts')
-      .insert({ task_id: own.data!.id, contact_id: memberContact!.id });
+    const { error } = await assign(visitor.client, {
+      task_id: own.data!.id,
+      contact_id: memberContact!.id,
+    });
     expect(error).not.toBeNull();
   });
 
@@ -86,15 +99,16 @@ describe('demo users (anonymous sign-in)', () => {
 
   it('takes its whole board along when the visitor is deleted', async () => {
     const leaving = await demoUser();
+    const workspaceId = await ownWorkspaceOf(leaving.id);
     await adminClient().auth.admin.deleteUser(leaving.id);
     const { data: contacts } = await adminClient()
       .from('contacts')
       .select('id')
-      .eq('owner_id', leaving.id);
+      .eq('workspace_id', workspaceId);
     const { data: tasks } = await adminClient()
       .from('tasks')
       .select('id')
-      .eq('owner_id', leaving.id);
+      .eq('workspace_id', workspaceId);
     expect(contacts).toEqual([]);
     expect(tasks).toEqual([]);
   });

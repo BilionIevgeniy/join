@@ -1,4 +1,4 @@
-import { DataError, DataErrorCode } from '@shared/util/data-error';
+import { DataErrorCode, messageFor } from '@shared/util/data-error';
 
 type Messages = Partial<Record<DataErrorCode, string>>;
 
@@ -16,7 +16,7 @@ const DEMO: Messages = {
   'rate-limited': 'Too many demo sessions from this network. Please try again later.',
 };
 const SIGN_UP: Messages = {
-  'email-taken': 'This email is already registered.',
+  'email-taken': 'This email is already registered. Please log in instead.',
 };
 
 export function signInErrorMessage(err: unknown): string {
@@ -29,8 +29,4 @@ export function demoErrorMessage(err: unknown): string {
 
 export function signUpErrorMessage(err: unknown): string {
   return messageFor(err, SIGN_UP) ?? 'Registration failed.';
-}
-
-function messageFor(err: unknown, messages: Messages): string | undefined {
-  return err instanceof DataError ? messages[err.code] : undefined;
 }

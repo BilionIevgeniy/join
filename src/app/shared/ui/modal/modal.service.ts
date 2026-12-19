@@ -150,6 +150,9 @@ export class ModalService {
   /** Resolves the promise of the current modal's {@link ModalRef.close}. */
   private resolveClosed: (() => void) | null = null;
 
+  /** What had the focus before the first dialog opened; it gets it back. */
+  private trigger: Element | null = null;
+
   /** Runs while the close animation plays. */
   private closeTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -179,6 +182,8 @@ export class ModalService {
    * {@link close}, or a late answer closes a modal the user has opened since.
    */
   open<T>(component: Type<T>, config: ModalConfig<T> = {}): ModalRef {
+    // A dialog that replaces another one goes back to where the first was opened.
+    if (!this.isOpen()) this.trigger = document.activeElement;
     this.destroyCurrent();
 
     const {
@@ -233,6 +238,7 @@ export class ModalService {
     this.isOpen.set(false);
     this.isClosing.set(false);
     this.unlockScroll();
+    this.restoreFocus();
   }
 
   // ─── PRIVATE ──────────────────────────────────────────────
@@ -284,6 +290,13 @@ export class ModalService {
     this.hostElement.set(null);
     this.resolveClosed?.();
     this.resolveClosed = null;
+  }
+
+  /** Without it a keyboard user starts again at the top of the page. */
+  private restoreFocus(): void {
+    const isLost = !document.activeElement || document.activeElement === document.body;
+    if (isLost && this.trigger instanceof HTMLElement) this.trigger.focus();
+    this.trigger = null;
   }
 
   private lockScroll(): void {

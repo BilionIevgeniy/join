@@ -1,6 +1,7 @@
 import { inject, InjectionToken } from '@angular/core';
 import { JoinSupabaseClient, SUPABASE } from '@core/supabase/supabase-client';
 import { toDataError } from '@core/supabase/to-data-error';
+import { DataError } from '@shared/util/data-error';
 import { fetchAllPages, PAGE_SIZE } from '@shared/util/fetch-all-pages';
 import { Contact, ContactDraft } from '../domain/contact.model';
 import { toContact, toContactInsert, toContactUpdate } from './contact.mapper';
@@ -9,11 +10,16 @@ import { toContact, toContactInsert, toContactUpdate } from './contact.mapper';
 export class ContactRepository {
   constructor(private readonly client: JoinSupabaseClient) {}
 
-  async loadAll(signal: AbortSignal): Promise<Contact[]> {
+  /** The contacts of one workspace: the database lets a user read all of theirs. */
+  async loadAll(workspaceId: string, signal: AbortSignal): Promise<Contact[]> {
     try {
       const rows = await fetchAllPages(
         (afterId) => {
-          const query = this.client.from('contacts').select('*').abortSignal(signal);
+          const query = this.client
+            .from('contacts')
+            .select('*')
+            .eq('workspace_id', workspaceId)
+            .abortSignal(signal);
           return (afterId ? query.gt('id', afterId) : query).order('id').limit(PAGE_SIZE);
         },
         () => !signal.aborted,
@@ -24,17 +30,28 @@ export class ContactRepository {
     }
   }
 
-  async add(draft: ContactDraft): Promise<Contact> {
+  /** One contact as it is now, or `null` when it is gone. */
+  async find(id: string): Promise<Contact | null> {
     const { data, error } = await this.client
       .from('contacts')
-      .insert(toContactInsert(draft))
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw toDataError(error);
+    return data && toContact(data);
+  }
+
+  async add(workspaceId: string, draft: ContactDraft): Promise<Contact> {
+    const { data, error } = await this.client
+      .from('contacts')
+      .insert(toContactInsert(workspaceId, draft))
       .select()
       .single();
     if (error) throw toDataError(error);
     return toContact(data);
   }
 
-  /** @throws `gone` when someone else has deleted the contact. */
+  /** @throws `gone` when it was deleted, or belongs to an account by now. */
   async update(id: string, draft: ContactDraft): Promise<Contact> {
     const { data, error } = await this.client
       .from('contacts')
@@ -46,11 +63,14 @@ export class ContactRepository {
     return toContact(data);
   }
 
-  /** Deletes a contact without an account; the database refuses any other without an error. */
+  /**
+   * Deletes a contact without an account.
+   * @throws `gone` when it was deleted, or belongs to an account by now.
+   */
   async delete(id: string): Promise<void> {
     const { data, error } = await this.client.from('contacts').delete().eq('id', id).select('id');
     if (error) throw toDataError(error);
-    if (data.length === 0) throw toDataError(new Error('The contact was not deleted'));
+    if (data.length === 0) throw new DataError('gone', null);
   }
 }
 

@@ -1,0 +1,16 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.form-error {
+  padding: 12px 16px;
+  margin: 0;
+  font-size: 16px;
+  color: #8f2200; // dark enough on the light red (8:1)
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: #ffece6;
+  border-left: 4px solid var(--error-color);
+  border-radius: 8px;
+}

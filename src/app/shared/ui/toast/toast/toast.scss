@@ -10,7 +10,11 @@
   box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
 
   // Entry animation — slides in from the right while fading in
-  animation: slideInFade 250ms ease-out;
+  animation: slide-in-fade 250ms ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 
   // Fixed min-width (280px) doesn't fit a 320px viewport once the
   // container's 24px right offset is accounted for — the toast runs off
@@ -65,13 +69,13 @@
 
   &__close {
     flex-shrink: 0;
-    width: 16px;
-    height: 16px;
-    padding: 0;
+    width: 28px;
+    height: 28px;
+    padding: 6px;
     cursor: pointer;
     background: transparent;
     border: unset;
-    opacity: 0.5;
+    opacity: 0.8;
     transition: opacity 100ms ease;
 
     img {

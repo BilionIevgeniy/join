@@ -23,7 +23,7 @@ describe('AddTaskPage after a save', () => {
         { provide: ToastService, useValue: toast },
         { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } },
         { provide: TasksStore, useValue: { isSaving: signal(false), add: addTask } },
-        { provide: ContactsStore, useValue: { entities: signal([]) } },
+        { provide: ContactsStore, useValue: { contacts: signal([]) } },
       ],
     });
     // Only the page's logic is under test, not the task form it renders.

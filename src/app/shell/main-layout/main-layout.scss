@@ -20,12 +20,19 @@
   overflow: hidden;
 }
 
-.layout__signed-out {
+.layout__signed-out,
+.layout__failed {
   display: grid;
   gap: 16px;
   place-content: center;
   height: 100vh;
   text-align: center;
+}
+
+.layout__failed {
+  justify-items: center;
+  height: 100%;
+  padding: 0 16px;
 }
 
 .header {
@@ -38,6 +45,7 @@
   position: relative;
   flex: 1;
   overflow-y: auto;
+  outline: none; // it takes the focus when the open page is gone; it is no control
   background-color: var(--main-bg-color);
   isolation: isolate; // a z-index inside a page never covers the user menu of the header
 }

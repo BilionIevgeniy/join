@@ -86,6 +86,8 @@
             formControlName="email"
             placeholder="Email"
             type="email"
+            [readOnly]="hasAccount()"
+            [attr.aria-describedby]="hasAccount() ? 'contact-email-hint' : null"
           />
           <img class="modal__input-icon" src="assets/icons/mail-dark-icon.svg" alt="" />
           <span class="modal__error">
@@ -97,6 +99,11 @@
               Invalid email address
             }
           </span>
+          @if (hasAccount()) {
+            <span id="contact-email-hint" class="modal__hint">
+              This is the address you sign in with.
+            </span>
+          }
         </div>
 
         <!-- Phone -->

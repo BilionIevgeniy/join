@@ -4,13 +4,14 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select plan(3);
 
-insert into public.contacts (id, first_name, last_name, email, color, initials)
+insert into public.workspaces (id, name) values ('99999999-0000-4000-8000-000000000001', 'Team');
+insert into public.contacts (workspace_id, id, first_name, last_name, email, color, initials)
 values
-  ('cccccccc-0000-4000-8000-000000000001', 'Stays', 'On', 'stays@example.com', '#000000', 'SO'),
-  ('cccccccc-0000-4000-8000-000000000002', 'Goes', 'Away', 'goes@example.com', '#000000', 'GA'),
-  ('cccccccc-0000-4000-8000-000000000003', 'Comes', 'In', 'comes@example.com', '#000000', 'CI');
-insert into public.tasks (id, title, category)
-values ('bbbbbbbb-0000-4000-8000-000000000001', 'Assigned', 'User Story');
+  ('99999999-0000-4000-8000-000000000001', 'cccccccc-0000-4000-8000-000000000001', 'Stays', 'On', 'stays@example.com', '#000000', 'SO'),
+  ('99999999-0000-4000-8000-000000000001', 'cccccccc-0000-4000-8000-000000000002', 'Goes', 'Away', 'goes@example.com', '#000000', 'GA'),
+  ('99999999-0000-4000-8000-000000000001', 'cccccccc-0000-4000-8000-000000000003', 'Comes', 'In', 'comes@example.com', '#000000', 'CI');
+insert into public.tasks (workspace_id, id, title, category)
+values ('99999999-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000001', 'Assigned', 'User Story');
 insert into public.task_contacts (task_id, contact_id)
 values
   ('bbbbbbbb-0000-4000-8000-000000000001', 'cccccccc-0000-4000-8000-000000000001'),

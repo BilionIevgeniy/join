@@ -54,10 +54,12 @@
       }
     </div>
 
+    <app-form-error [message]="formError()" />
+
     <!-- Buttons -->
     <div class="login__actions">
       <app-button
-        label="Log in"
+        [label]="isSigningIn() ? 'Logging in…' : 'Log in'"
         variant="primary"
         size="xlarge"
         fontSize="large"
@@ -65,6 +67,7 @@
         type="submit"
         [fullWidth]="true"
         [disabled]="!isFormValid() || isLoading()"
+        [busy]="isSigningIn()"
       />
       <app-button
         label="Guest Log in"

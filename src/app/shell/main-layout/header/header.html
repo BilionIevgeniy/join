@@ -7,6 +7,15 @@
       <img src="assets/img/join-logo-dark.svg" alt="Join Logo" class="header__logo" />
     </div>
 
+    @if (workspacesStore.hasSeveral()) {
+      <app-workspace-switcher
+        class="header__workspace"
+        [workspaces]="workspacesStore.entities()"
+        [currentId]="workspacesStore.currentWorkspaceId()"
+        (opened)="workspacesStore.open($event)"
+      />
+    }
+
     <!-- Benutzer Sektion rechts -->
     @if (isLoggedIn()) {
       <div class="header__user">

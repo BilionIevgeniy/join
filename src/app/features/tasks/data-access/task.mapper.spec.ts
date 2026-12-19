@@ -15,8 +15,7 @@ const row: TaskRowWithContacts = {
   subtasks,
   files: [],
   created_at: '2026-12-01T10:00:00Z',
-  owner_id: null,
-  is_demo: false,
+  workspace_id: 'w1',
   version: 3,
   assigned_contacts: [],
 };

@@ -12,8 +12,7 @@ const row: ContactRow = {
   initials: 'AA',
   auth_user_id: 'u1',
   created_at: '2026-12-01T10:00:00Z',
-  owner_id: 'u1',
-  is_demo: false,
+  workspace_id: 'w1',
 };
 const draft: ContactDraft = {
   firstName: 'Emil',
@@ -46,9 +45,10 @@ describe('a saved draft', () => {
     initials: 'EE',
   };
 
-  it('gets its initials and a color when it is new', () => {
-    expect(toContactInsert(draft)).toEqual({
+  it('gets its workspace, its initials and a color when it is new', () => {
+    expect(toContactInsert('w1', draft)).toEqual({
       ...columns,
+      workspace_id: 'w1',
       color: expect.stringMatching(/^#[0-9A-F]{6}$/),
     });
   });

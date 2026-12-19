@@ -138,7 +138,7 @@ export class BoardPage {
     const modal = this.modalService.open(TaskForm, {
       inputs: {
         ...(task ? { task, isEdit: true } : { initialStatus: status }),
-        contacts: selectableContacts(this.contactsStore.entities(), task),
+        contacts: selectableContacts(this.contactsStore.contacts(), task),
         today: this.today(),
         isModal: true,
       },

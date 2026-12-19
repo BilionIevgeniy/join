@@ -41,10 +41,19 @@ select is(
   (select array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text collate "C") from pg_proc p
    where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
      and has_function_privilege('authenticated', p.oid, 'execute')),
-  array['create_task_with_contacts(jsonb,uuid[])',
+  array['accept_invitation(uuid)',
+        'create_task_with_contacts(jsonb,uuid[])',
+        'create_task_with_contacts(jsonb,uuid[],uuid)',
+        'decline_invitation(uuid)',
+        'invite_member(uuid,text)',
+        'leave_workspace(uuid)',
+        'my_invitations()',
+        'private.my_workspace_ids()',
+        'private.own_workspace_id()',
+        'remove_member(uuid,uuid)',
         'update_task_with_contacts(uuid,jsonb,uuid[])',
         'update_task_with_contacts(uuid,jsonb,uuid[],integer)'],
-  'signed-in users can execute the task RPCs and nothing else');
+  'signed-in users can execute the RPCs and the helpers of policies and defaults, nothing else');
 
 select * from finish();
 rollback;

@@ -48,7 +48,7 @@ Around the features: `core/` (Supabase client, configuration, route paths, the c
 | Feature         | Owns                                                                                       |
 | --------------- | ------------------------------------------------------------------------------------------ |
 | `auth`          | session, sign-in/up, demo (anonymous) sign-in, password reset, account deletion, guards    |
-| `workspaces`    | workspaces, members, invitations, the current workspace (feature 8)                        |
+| `workspaces`    | workspaces, members, invitations, the current workspace                                    |
 | `contacts`      | the contacts of a workspace                                                                |
 | `tasks`         | tasks, subtasks, assignees, labels, files, comments and activity; the task form and detail |
 | `board`         | the Kanban view, drag and drop, search                                                     |
@@ -58,11 +58,13 @@ Around the features: `core/` (Supabase client, configuration, route paths, the c
 
 ## 6. Runtime view
 
-Today: on startup `main.ts` loads and validates `config.json` (a failure shows a static error page), then starts Angular with `APP_CONFIG`; `provideAppInitializer` restores the session (a session whose contact is gone is dropped on the device); "Guest log in" signs in anonymously, and a trigger on `auth.users` creates the Guest contact and a private demo board, as it creates the contact of every sign-up; `AuthStore` then has a `currentUserId`, and the login page opens the summary. `MainLayout` injects `ContactsStore` and `TasksStore`, whose `resource()` loads by that id: no id means no request and an empty store, another id cancels the running load (the public pages use `PublicLayout` and load nothing). Coming back from a public page loads both again.
+Today: on startup `main.ts` loads and validates `config.json` (a failure shows a static error page), then starts Angular with `APP_CONFIG`; `provideAppInitializer` restores the session (a session whose contact is gone is dropped on the device); "Guest log in" signs in anonymously, and a trigger on `auth.users` creates a demo workspace with the Guest contact and a small board, as it creates a workspace and a contact for every sign-up; `AuthStore` then has a `currentUserId`, and the login page opens the summary. `MainLayout` injects the stores: `WorkspacesStore` loads the memberships by that id and opens the last used workspace, then `ContactsStore` and `TasksStore` load by user and workspace. No key means no request and an empty store, another key cancels the running load (the public pages use `PublicLayout` and load nothing). Coming back from a public page loads both again.
 
 A change goes page → store → repository. Creating or editing a task calls one RPC (task and assignees in one transaction) and reads that task back; the store shows an error itself, and the page shows the success once its dialog has closed. Moving a task or toggling a subtask updates the screen first and rolls back on error; a load that finishes meanwhile does not undo it. Saving the edit form names the version of the task the user has seen; when someone else has changed it since, the database refuses the save and the form stays open with the input ([ADR 0012](adr/0012-task-version-against-lost-updates.md)). An answer that arrives after another user has signed in is dropped.
 
-The flows of later features (invitations, uploads to Storage, realtime) are added here by the feature that builds them.
+**Invitation**: the owner enters an address on the members page; `invite_member` checks the owner and writes the invitation, with the same answer whether an account exists or not. The invitee sees it under Members (`my_invitations` matches the address they have proven by email), and `accept_invitation` creates the membership and their contact in one transaction; the app opens the new workspace. Removing a member or leaving deletes the membership, and the contact with it; the next request of that person finds nothing, and their app returns to another workspace when it loads the memberships again ([ADR 0013](adr/0013-workspaces-invitations-and-membership.md)).
+
+The flows of later features (uploads to Storage, realtime) are added here by the feature that builds them.
 
 ## 7. Deployment view
 
@@ -73,7 +75,7 @@ The flows of later features (invitations, uploads to Storage, realtime) are adde
 
 ## 8. Cross-cutting concepts
 
-- **State**: signals; feature stores (NgRx SignalStore) keyed by the user, from feature 8 by the workspace; `computed` for everything derived
+- **State**: signals; feature stores (NgRx SignalStore) keyed by the user and the workspace; `computed` for everything derived
 - **Configuration**: one build for every environment; `config.json` per deploy context, loaded before bootstrap into `APP_CONFIG` ([ADR 0003](adr/0003-runtime-configuration.md))
 - **Data contract**: generated DB types, mapped to camelCase domain models next to the repositories
 - **Concurrency**: the edit form saves only over the `version` it was opened with ([ADR 0012](adr/0012-task-version-against-lost-updates.md)); later subtasks as rows, fractional ordering, activity by triggers (features 10, 14, 17)

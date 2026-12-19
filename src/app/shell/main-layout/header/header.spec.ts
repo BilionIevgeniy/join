@@ -1,8 +1,11 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { screen } from '@testing-library/angular/zoneless';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthStore } from '@features/auth';
+import { WorkspacesStore } from '@features/workspaces';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { Header } from './header';
 
@@ -10,6 +13,17 @@ describe('Header', () => {
   const currentUser = signal({ initials: 'AA', color: '#FF7A00' });
   const authStore = { isLoggedIn: signal(true), currentUser, signOut: vi.fn() };
   const toast = { success: vi.fn() };
+  const hasSeveral = signal(false);
+  const open = vi.fn();
+  const workspaces = {
+    hasSeveral,
+    entities: signal([
+      { id: 'w1', name: "Anna's workspace" },
+      { id: 'w2', name: 'Team' },
+    ]),
+    currentWorkspaceId: signal('w2'),
+    open,
+  };
   let fixture: ComponentFixture<Header>;
 
   beforeEach(() => {
@@ -19,6 +33,7 @@ describe('Header', () => {
         provideRouter([]),
         { provide: AuthStore, useValue: authStore },
         { provide: ToastService, useValue: toast },
+        { provide: WorkspacesStore, useValue: workspaces },
       ],
     });
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
@@ -52,6 +67,20 @@ describe('Header', () => {
     await fixture.componentInstance.logout();
 
     expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
+  });
+
+  it('offers a switch only to someone with several workspaces', async () => {
+    await fixture.whenStable();
+    expect(screen.queryByRole('combobox')).toBeNull();
+
+    hasSeveral.set(true);
+    await fixture.whenStable();
+    const switcher = screen.getByRole('combobox', { name: 'Workspace' });
+    expect(switcher).toHaveDisplayValue(/Team/);
+
+    await userEvent.selectOptions(switcher, 'w1');
+    expect(open).toHaveBeenCalledExactlyOnceWith('w1');
+    hasSeveral.set(false);
   });
 
   it('closes its menu on a click anywhere else', async () => {

@@ -45,6 +45,21 @@ describe('ModalService', () => {
     expect(document.body.style.overflow).toBe('');
   });
 
+  it('gives the focus back to the button that opened the first of two dialogs', () => {
+    modal.dismiss();
+    const button = document.createElement('button');
+    document.body.append(button);
+    button.focus();
+
+    modal.open(FirstDialog);
+    button.blur();
+    modal.open(SecondDialog);
+    modal.dismiss();
+
+    expect(document.activeElement).toBe(button);
+    button.remove();
+  });
+
   it('keeps a dialog that opens while the previous one is still closing', () => {
     modal.close();
     modal.open(SecondDialog);

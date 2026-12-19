@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NavItem } from './nav-item';
 import { RoutesEnum } from '@core/navigation/route-paths';
+import { InvitationsStore } from '@features/workspaces';
 
 /** Sidebar — primary navigation of the signed-in pages. */
 @Component({
@@ -11,6 +12,10 @@ import { RoutesEnum } from '@core/navigation/route-paths';
   styleUrl: './sidebar.scss',
 })
 export class Sidebar {
+  /** Open invitations to the user; the members page answers them. */
+  invitationCount = inject(InvitationsStore).count;
+  readonly membersRoute = RoutesEnum.MEMBERS;
+
   navItems: NavItem[] = [
     {
       label: 'Summary',
@@ -31,6 +36,11 @@ export class Sidebar {
       label: 'Contacts',
       route: RoutesEnum.CONTACTS,
       icon: 'assets/icons/contacts-icon.svg',
+    },
+    {
+      label: 'Members',
+      route: RoutesEnum.MEMBERS,
+      icon: 'assets/icons/members-icon.svg',
     },
   ];
 }

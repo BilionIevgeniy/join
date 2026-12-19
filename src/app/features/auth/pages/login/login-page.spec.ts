@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { render, screen } from '@testing-library/angular/zoneless';
@@ -7,7 +8,13 @@ import { AuthStore } from '../../data-access/auth.store';
 import { LoginPage } from './login-page';
 
 describe('LoginPage', () => {
-  const authStore = { signIn: vi.fn(), signInAsGuest: vi.fn() };
+  const formError = signal<string | null>(null);
+  const authStore = {
+    signIn: vi.fn(),
+    signInAsGuest: vi.fn(),
+    formError,
+    clearFormError: () => formError.set(null),
+  };
   let navigate: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
@@ -46,16 +53,22 @@ describe('LoginPage', () => {
     expect(navigate).toHaveBeenCalledWith(['/', 'summary']);
   });
 
-  // The store shows why in a toast.
-  it('stays and keeps the input when the sign-in is refused', async () => {
-    authStore.signIn.mockResolvedValue(false);
+  it('keeps the input and says why the sign-in is refused, until the user corrects it', async () => {
+    authStore.signIn.mockImplementation(async () => {
+      formError.set('Email or password is incorrect.');
+      return false;
+    });
 
     await signIn();
 
+    expect(screen.getByRole('alert')).toHaveTextContent('Email or password is incorrect.');
     expect(navigate).not.toHaveBeenCalled();
     expect(email()).toHaveValue('anna@example.com');
     expect(password()).toHaveValue('Secret-1!');
     await vi.waitFor(() => expect(loginButton()).toBeEnabled());
+
+    await userEvent.type(password(), '2');
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement();
   });
 
   it('explains a wrong email address once the user leaves the field', async () => {

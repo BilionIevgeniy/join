@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectSummary, signUp } from './support/auth';
+import { uniqueEmail } from './support/test-data';
 import { waitForForm } from './support/wait-for-form';
 import { waitForWrite } from './support/wait-for-write';
 
@@ -42,4 +43,19 @@ test('a user without a connection signs out on this device', async ({ page, cont
   await context.setOffline(false);
   await page.getByRole('link', { name: 'Log in' }).click();
   await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
+});
+
+test('a wrong password is explained in the form until it is corrected', async ({ page }) => {
+  await page.goto('/login');
+  const submit = page.getByRole('button', { name: 'Log in', exact: true });
+  await waitForForm(submit);
+  await page.getByLabel('Email').fill(uniqueEmail('nobody'));
+  await page.getByLabel('Password', { exact: true }).fill('Wrong-password-1!');
+  await submit.click();
+
+  const form = page.locator('form');
+  await expect(form.getByRole('alert')).toHaveText('Email or password is incorrect.');
+  await expect(submit).toBeEnabled();
+  await page.getByLabel('Password', { exact: true }).fill('Another-password-1!');
+  await expect(form.getByRole('alert')).toBeEmpty();
 });

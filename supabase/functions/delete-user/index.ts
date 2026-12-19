@@ -4,7 +4,9 @@
 // cannot delete someone else's account (and does not delete the caller by surprise).
 // The account deletion UI arrives with feature 9. The account's contact (name, email,
 // phone) and a demo user's rows are deleted with it by the foreign keys (`on delete
-// cascade`); shared tasks stay, only the account's assignments go.
+// cascade`); the tasks of a shared
+// workspace stay, only the account's assignments go. A workspace without another member is
+// deleted with everything in it.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
 const corsHeaders = {

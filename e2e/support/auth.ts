@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { expect, Page } from '@playwright/test';
 import { uniqueEmail, uniqueLastName } from './test-data';
 import { waitForForm } from './wait-for-form';
@@ -10,8 +11,7 @@ export interface TestUser {
 }
 
 /** Signs up a new user through the form and ends on the summary, signed in. */
-export async function signUp(page: Page): Promise<TestUser> {
-  const firstName = 'Nora';
+export async function signUp(page: Page, firstName = 'Nora'): Promise<TestUser> {
   const lastName = uniqueLastName();
   const email = uniqueEmail(firstName);
   const password = 'Browser-test-1!';
@@ -36,4 +36,14 @@ export async function signUp(page: Page): Promise<TestUser> {
 export async function expectSummary(page: Page): Promise<void> {
   await expect(page).toHaveURL('/summary');
   await expect(page.getByRole('heading', { name: 'Join 360' })).toBeVisible();
+}
+
+/**
+ * Marks an address as confirmed by email, which invitations ask for. The app has no confirmation
+ * until feature 9, so the journey writes what Auth will write then. The local database only: the
+ * global setup refuses any other.
+ */
+export function confirmAddress(email: string): void {
+  const sql = `update auth.users set confirmation_sent_at = now() where email = '${email}'`;
+  execFileSync('npx', ['supabase', 'db', 'query', sql], { stdio: ['ignore', 'ignore', 'pipe'] });
 }

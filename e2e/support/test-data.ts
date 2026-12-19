@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 
-/** Registered users share one board until feature 8, so every test looks for its own rows by a unique text. */
+/** A text no other run has used: the local database keeps what earlier runs have written. */
 export function uniqueText(text: string): string {
   return `${text} ${randomUUID().slice(0, 8)}`;
 }

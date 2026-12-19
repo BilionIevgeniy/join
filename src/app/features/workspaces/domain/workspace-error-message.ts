@@ -1,0 +1,15 @@
+import { DataErrorCode, messageFor } from '@shared/util/data-error';
+
+const MESSAGES: Partial<Record<DataErrorCode, string>> = {
+  'email-not-proven':
+    'Your email address is not confirmed yet. Invitations open once you can confirm it.',
+  'already-member': 'This person is already a member.',
+  'too-many-invitations':
+    'This workspace has 20 open invitations. Each one ends when it is answered, or after 14 days.',
+  'owner-cannot-leave': 'The owner cannot leave the workspace.',
+};
+
+/** The message for a refused action on a workspace; anything unexpected shows `fallback`. */
+export function workspaceErrorMessage(err: unknown, fallback: string): string {
+  return messageFor(err, MESSAGES) ?? fallback;
+}

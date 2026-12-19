@@ -62,7 +62,7 @@ describe('AuthStore', () => {
       repository.startDemo.mockRejectedValue(new DataError('rate-limited', null));
 
       expect(await store.signInAsGuest()).toBe(false);
-      expect(toast.error).toHaveBeenCalledWith(
+      expect(store.formError()).toBe(
         'Too many demo sessions from this network. Please try again later.',
       );
       expect(store.isLoggedIn()).toBe(false);
@@ -73,8 +73,15 @@ describe('AuthStore', () => {
     repository.signIn.mockRejectedValue(new DataError('invalid-credentials', null));
 
     expect(await store.signIn('anna@example.com', 'wrong')).toBe(false);
-    expect(toast.error).toHaveBeenCalledWith('Email or password is incorrect.');
+    // In the form, where it stays, and not as a toast as well.
+    expect(store.formError()).toBe('Email or password is incorrect.');
+    expect(toast.error).not.toHaveBeenCalled();
     expect(store.currentUserId()).toBeNull();
+
+    repository.signIn.mockResolvedValue(account);
+    const next = store.signIn('anna@example.com', 'Secret-1!');
+    expect(store.formError()).toBeNull();
+    expect(await next).toBe(true);
   });
 
   describe('when the contact cannot be loaded after a sign-in', () => {
@@ -87,6 +94,7 @@ describe('AuthStore', () => {
 
       expect(await store.signIn('anna@example.com', 'Secret-1!')).toBe(false);
       expect(repository.forgetSession).toHaveBeenCalled();
+      expect(store.formError()).toBe('Could not load your data. Please try again.');
     });
 
     it('keeps a demo session, which could never be opened again', async () => {
@@ -119,7 +127,7 @@ describe('AuthStore', () => {
       repository.signUp.mockRejectedValue(new DataError('email-taken', null));
 
       expect(await store.signUp(draft)).toBe('failed');
-      expect(toast.error).toHaveBeenCalledWith('This email is already registered.');
+      expect(store.formError()).toBe('This email is already registered. Please log in instead.');
     });
   });
 
@@ -130,13 +138,15 @@ describe('AuthStore', () => {
     });
 
     it('shows the new name of the own contact in the header and the greeting', () => {
-      store.applyOwnContact({ ...anna, firstName: 'Annabel' });
+      // Their contact in another workspace has another id.
+      const contact = { ...anna, id: 'c-anna-2', authUserId: 'u-anna' };
+      store.applyOwnContact({ ...contact, firstName: 'Annabel' });
 
-      expect(store.currentUser()?.firstName).toBe('Annabel');
+      expect(store.currentUser()).toEqual({ ...anna, firstName: 'Annabel' });
     });
 
     it('ignores the contact of someone else', () => {
-      store.applyOwnContact({ ...anna, id: 'c-ben', firstName: 'Ben' });
+      store.applyOwnContact({ ...anna, authUserId: null, firstName: 'Ben' });
 
       expect(store.currentUser()).toEqual(anna);
     });

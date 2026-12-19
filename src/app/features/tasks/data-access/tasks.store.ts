@@ -12,6 +12,7 @@ import { withLinkedEntities } from '@core/state/with-linked-entities';
 import { injectToday } from '@core/time/inject-today';
 import { withUserWrites } from '@features/auth';
 import { ContactsStore } from '@features/contacts';
+import { WorkspacesStore } from '@features/workspaces';
 import { DataError } from '@shared/util/data-error';
 import { withCurrentAssignees } from '../domain/current-assignees';
 import { countOpenUrgent, nextOpenDeadline } from '../domain/summary-rules';
@@ -23,7 +24,7 @@ import { TASK_REPOSITORY } from './task.repository';
 import { dropGone, sayGone, withPendingWrites, withQuickWrites } from './with-quick-writes';
 
 /**
- * The tasks of the signed-in user. A method shows its error and returns its result; the page
+ * The tasks of the current workspace. A method shows its error and returns its result; the page
  * shows the success once its dialog has closed.
  */
 export const TasksStore = signalStore(
@@ -31,22 +32,23 @@ export const TasksStore = signalStore(
   withProps(() => ({
     _repository: inject(TASK_REPOSITORY),
     _contacts: inject(ContactsStore),
+    _workspaces: inject(WorkspacesStore),
     _today: injectToday(),
   })),
-  withUserWrites(),
-  withProps(({ _auth }) => ({
-    /** Per user: registered users share the tasks, but not their changes on the way. */
+  withUserWrites(() => inject(WorkspacesStore).contextKey),
+  withProps(({ _workspaces }) => ({
+    /** Per user and workspace: members share the tasks, but not their changes on the way. */
     _pendingWrites: computed(() => {
-      _auth.currentUserId();
+      _workspaces.contextKey();
       return new PendingWrites();
     }),
   })),
-  withFeature(({ _repository, _pendingWrites, _auth, _report }) =>
+  withFeature(({ _repository, _pendingWrites, _workspaces, _report }) =>
     withLinkedEntities({
-      key: _auth.currentUserId,
+      key: _workspaces.contextKey,
       load: async (signal) => {
         const writes = _pendingWrites();
-        return { tasks: await _repository.loadAll(signal), writes };
+        return { tasks: await _repository.loadAll(_workspaces.requireCurrentId(), signal), writes };
       },
       toEntities: ({ tasks, writes }): Task[] =>
         tasks.map((task) => withPendingWrites(task, writes)),
@@ -87,13 +89,15 @@ export const TasksStore = signalStore(
     upcomingDeadline: () => nextOpenDeadline(store.tasks(), store._today()),
   })),
   withMethods((store) => ({
-    add: (draft: TaskDraft): Promise<Task | null> =>
-      store._save({
-        write: () => store._repository.add(draft, store._contacts.entityMap()),
+    add: (draft: TaskDraft): Promise<Task | null> => {
+      const workspaceId = store._workspaces.requireCurrentId();
+      return store._save({
+        write: () => store._repository.add(workspaceId, draft, store._contacts.entityMap()),
         onSaved: (task) => patchState(store, setEntity(task)),
         onError: (err) =>
           store._report('add task', err, taskSaveErrorMessage(err, 'Failed to create task.')),
-      }),
+      });
+    },
 
     /**
      * Deletes a task. One that someone else deleted first counts as deleted: what the user

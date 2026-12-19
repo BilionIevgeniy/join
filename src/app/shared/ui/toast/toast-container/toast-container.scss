@@ -1,6 +1,6 @@
 .toast-container {
   position: fixed;
-  top: 24px;
+  top: 112px; // below the header: the user menu, the switcher and "Sign up" stay free
   right: max(24px, calc((100vw - 1700px)));
 
   // Must stay above the modal panel (modal.scss: z-index 2000) — a toast
@@ -11,6 +11,10 @@
   flex-direction: column;
   gap: 12px;
   pointer-events: none; // clicks pass through the container itself
+
+  @media (width <= 1025px) {
+    top: 96px;
+  }
 
   app-toast {
     pointer-events: auto; // but each toast remains clickable (close button)
