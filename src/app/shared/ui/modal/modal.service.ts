@@ -86,6 +86,8 @@ interface ModalConfig<T> {
 
 /** One opened modal; closing it does nothing once another one has replaced it. */
 export interface ModalRef {
+  /** False once the user has closed it, or another modal has replaced it. */
+  isOpen(): boolean;
   /**
    * @returns A promise that resolves once the modal has left the screen, however that happens:
    * after the animation, replaced by another modal, or dismissed with the page.
@@ -202,6 +204,7 @@ export class ModalService {
 
     this.setupSyncEffect(ref, syncInputs);
     return {
+      isOpen: () => this.componentRef === ref && !this.isClosing(),
       close: () => {
         if (this.componentRef === ref) this.close();
         return closed;

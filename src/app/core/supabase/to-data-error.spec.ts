@@ -7,6 +7,7 @@ describe('toDataError', () => {
   it.each([
     ['P0002', 'task 1 not found', 'gone'],
     ['PGRST116', 'Cannot coerce the result to a single JSON object', 'gone'],
+    ['PT409', 'task 1 was changed by someone else', 'conflict'],
     [
       '42501',
       'new row violates row-level security policy for table "task_contacts"',

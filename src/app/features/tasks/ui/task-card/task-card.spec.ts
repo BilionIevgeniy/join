@@ -18,6 +18,7 @@ const task: Task = {
   subtasks: [],
   files: [],
   assignees: [],
+  version: 1,
 };
 
 function assignees(...initials: string[]): Contact[] {

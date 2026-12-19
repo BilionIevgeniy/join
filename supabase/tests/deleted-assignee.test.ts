@@ -37,6 +37,7 @@ describe('a save that assigns a deleted contact', () => {
       p_task_id: task.id,
       task_data: { title: 'Changed' },
       contact_ids: [contactId],
+      expected_version: task.version,
     });
 
     expect(error?.code).toBe('42501');

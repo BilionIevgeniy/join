@@ -128,15 +128,49 @@ A snippet of up to 10 lines may follow **Code:** when the answer depends on it.
 
 ### How does an optimistic move roll back when it fails?
 
-**Answer:** The card moves at once and the write runs in the background. A failure does not put the old value back on its own, because a later move of the same task may still be pending or may already have saved. A small registry counts the writes per task and field; when the last one has answered, the field shows the value of the latest write that saved, or the value before the first write if none did. A write that changed no row means someone else deleted the task, so it leaves the board with a message instead of a false success.
+**Answer:** The card moves at once and the write runs in the background. A failure does not put the old value back on its own, because a later move of the same task may still be pending or may already have saved. A small registry counts the writes per task and field; when the last one has answered, the field shows the newest value the server is known to hold, or the value before the first write if none saved. Newest means the highest version of the task, which the database raises with every change. A write that changed no row means someone else deleted the task, so it leaves the board with a message instead of a false success.
 
 **Code:** `src/app/features/tasks/data-access/pending-writes.ts`, `src/app/features/tasks/data-access/with-quick-writes.ts`
 
 **Follow-ups:**
 
 - _Why not read the task again after a failure?_ The usual failure is a lost connection, and then that read fails too.
-- _What if a full load finishes after the move?_ Its rows may have been read before the move was saved. So a write that is pending, or was saved after the load started, wins over the loaded row.
+- _What if a full load finishes after the move?_ Its row may be older than the move. The version tells: a row with an older version keeps the own move on top, a newer one already contains it and whatever others changed since. A clock in the browser was the first solution, and it could show an old column with a new version.
 - _What stays open?_ A task created or deleted while a load runs can be missing or come back until the next load.
+
+### Two people edit the same task. What happens to the first save?
+
+**Answer:** It stays. Every task has a version that a database trigger raises with each change, and the edit form saves only over the version it was opened with. If someone has changed the task since, the database refuses the save with HTTP 409, and the form stays open with the input and offers to load the current version. This is optimistic locking. A real lock would need a timeout and a way to break it when someone closes the laptop, and last write wins loses data without anyone noticing.
+
+**Code:** `supabase/migrations/20261219000000_task_versions.sql`, `src/app/features/tasks/data-access/tasks.store.ts` (`update`), `e2e/edit-conflict.spec.ts`, ADR 0012
+
+**Follow-ups:**
+
+- _Can two saves at the same moment both pass?_ No. The function locks the row before it compares the version, so the second one waits and then sees the new version.
+- _Why no merge or "save mine anyway"?_ The form sends every field, so that button would undo a change the user has not seen. Merging field by field is possible, but conflicts are rare in a small team.
+- _Is a move checked too?_ No, the last move wins. It raises the version, so an open form notices it.
+
+### Why is ticking a subtask and then saving the form not a conflict with yourself?
+
+**Answer:** The tick raises the version in the database, so a plain comparison would refuse the save. The app remembers the versions its own quick writes answered with. A save first waits for the ones still on their way, and then steps from the opened version over own versions only. At the first version somebody else made it stops, so the database refuses the save, which is right.
+
+**Code:** `src/app/features/tasks/data-access/own-versions.ts`, `src/app/features/tasks/data-access/own-versions.spec.ts`
+
+**Follow-ups:**
+
+- _Why not just take the version of the last answer?_ If Ben changed the task between two of my ticks, the last answer contains his change, and I would overwrite it without having seen it.
+- _And the same user in a second tab?_ Counts as someone else: that tab has its own memory, and its form shows old data too.
+
+### Why does a trigger raise the version and not the save function?
+
+**Answer:** The save function is not the only writer: moves and subtask ticks update the table directly, and an open form has to notice them. The function also runs with the rights of the caller, so it could only write the column if every client could, and then a client could forge the version. The trigger needs no grant.
+
+**Code:** `supabase/migrations/20261219000000_task_versions.sql`, `supabase/tests/task-versions.test.ts`
+
+**Follow-ups:**
+
+- _What do tabs with the old app do after the release?_ They call the function without a version, which stays until feature 29 and saves unchecked, as before.
+- _Why are the assignees written as a difference?_ Deleting and inserting all of them would look like new assignments on every save to the activity log and the notifications that come later.
 
 ## 9. Loading, error and empty states
 

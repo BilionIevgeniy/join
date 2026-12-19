@@ -61,6 +61,8 @@ export interface Task {
   /** An ISO timestamp. */
   createdAt: string;
   assignees: Contact[];
+  /** Raised by the database with every change; a save names the one its form was opened with. */
+  version: number;
 }
 
 /** What the user fills in to create or change a task. */

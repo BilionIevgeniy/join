@@ -26,7 +26,8 @@ interface QuickChange<Field extends 'status' | 'subtasks'> {
   id: string;
   field: Field;
   value: Task[Field];
-  send: () => Promise<void>;
+  /** @returns The version of the task after the write. */
+  send: () => Promise<number>;
   errorMessage: string;
 }
 
@@ -59,9 +60,9 @@ export function withQuickWrites(store: TaskHost) {
 }
 
 /** A loaded task with the quick changes that the load can have missed. */
-export function withPendingWrites(task: Task, writes: PendingWrites, loadStart: number): Task {
-  const status = writes.afterLoad(writeKey(task.id, 'status'), task.status, loadStart);
-  const subtasks = writes.afterLoad(writeKey(task.id, 'subtasks'), task.subtasks, loadStart);
+export function withPendingWrites(task: Task, writes: PendingWrites): Task {
+  const status = writes.afterLoad(writeKey(task.id, 'status'), task.status, task.version);
+  const subtasks = writes.afterLoad(writeKey(task.id, 'subtasks'), task.subtasks, task.version);
   return status === task.status && subtasks === task.subtasks
     ? task
     : { ...task, status, subtasks };
@@ -98,7 +99,7 @@ async function applyChange<Field extends 'status' | 'subtasks'>(
   const key = writeKey(id, field);
   // Kept for the answer: by then another user may have signed in, with writes of their own.
   const writes = store._pendingWrites();
-  const seq = writes.start(key, task[field], value);
+  writes.start(key, task[field], value);
   show(store, id, field, value);
 
   let outcome: WriteOutcome = 'ok';
@@ -110,10 +111,10 @@ async function applyChange<Field extends 'status' | 'subtasks'>(
     // Settled here, whoever is signed in by now: only showing it needs the same user.
     write: async () => {
       try {
-        await send();
-        settled = writes.settle(key, seq, { value });
+        const version = await writes.versions.track(id, send());
+        settled = writes.settle(key, { value, version });
       } catch (err) {
-        settled = writes.settle(key, seq, null);
+        settled = writes.settle(key, null);
         outcome = isGone(err) ? 'gone' : 'failed';
         throw err;
       }

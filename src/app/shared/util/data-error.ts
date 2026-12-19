@@ -1,6 +1,7 @@
 /**
  * Why a request to the backend failed, as far as the app treats it differently:
  * - `gone`: someone else deleted the row
+ * - `conflict`: someone else changed the task since it was opened
  * - `assignee-deleted`: a contact picked for a task no longer exists
  * - `demo-quota`: the demo board has reached its limit
  * - `network`: a sign-in or sign-up request never reached the server
@@ -10,6 +11,7 @@
  */
 export type DataErrorCode =
   | 'gone'
+  | 'conflict'
   | 'assignee-deleted'
   | 'demo-quota'
   | 'network'

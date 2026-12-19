@@ -54,6 +54,17 @@ describe('ModalService', () => {
     expect(modal.hostElement()?.textContent).toBe('second');
   });
 
+  it('tells whether a dialog is still the one on screen', () => {
+    const first = modal.open(FirstDialog);
+    expect(first.isOpen()).toBe(true);
+
+    const second = modal.open(SecondDialog);
+    expect(first.isOpen()).toBe(false);
+
+    void second.close();
+    expect(second.isOpen()).toBe(false);
+  });
+
   it('lets a late answer close only the dialog it belongs to', () => {
     const first = modal.open(FirstDialog);
     const second = modal.open(SecondDialog);

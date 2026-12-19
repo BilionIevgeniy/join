@@ -340,16 +340,21 @@
     </div>
   </form>
 
+  @if (hasConflict()) {
+    <app-task-conflict [isLoading]="isLoading()" (reloadRequested)="reloadRequested.emit()" />
+  }
+
   <div class="add-task__actions">
     @if (isEdit()) {
       <button
         class="add-task__btn-save"
         type="button"
-        [disabled]="!isFormValid() || isLoading() || !hasChanges()"
-        [attr.aria-busy]="isLoading() || null"
+        [disabled]="!isFormValid() || isLoading() || !hasChanges() || hasConflict()"
+        [attr.aria-busy]="(isLoading() && !hasConflict()) || null"
         (click)="onSave()"
       >
-        {{ isLoading() ? 'Saving…' : 'Ok' }} <img src="assets/icons/check.svg" alt="" />
+        {{ isLoading() && !hasConflict() ? 'Saving…' : 'Ok' }}
+        <img src="assets/icons/check.svg" alt="" />
       </button>
     } @else {
       <span class="add-task__hint">

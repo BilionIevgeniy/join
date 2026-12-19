@@ -16,10 +16,12 @@ const task = {
   createdAt: '',
   assignees: [],
   subtasks: [],
+  version: 1,
 } as unknown as Task;
 const draft = { title: 'Plan the sprint', assigneeIds: ['c1'] } as TaskDraft;
 const offline = new DataError('unknown', null);
 const gone = new DataError('gone', null);
+const conflict = new DataError('conflict', null);
 
 /** A repository method whose answers the test gives by hand, in any order. */
 function answeredByHand<T>() {
@@ -36,10 +38,11 @@ describe('TasksStore', () => {
   const toast = { error: vi.fn() };
   let load: ReturnType<typeof answeredByHand<Task[]>>;
   let add: ReturnType<typeof answeredByHand<Task>>;
-  let move: ReturnType<typeof answeredByHand<void>>;
-  let toggle: ReturnType<typeof answeredByHand<void>>;
+  let move: ReturnType<typeof answeredByHand<number>>;
+  let toggle: ReturnType<typeof answeredByHand<number>>;
   let remove: ReturnType<typeof answeredByHand<void>>;
   let update: ReturnType<typeof answeredByHand<Task>>;
+  let find: ReturnType<typeof answeredByHand<Task | null>>;
   let store: InstanceType<typeof TasksStore>;
 
   beforeEach(() => {
@@ -52,6 +55,7 @@ describe('TasksStore', () => {
     toggle = answeredByHand();
     remove = answeredByHand();
     update = answeredByHand();
+    find = answeredByHand();
     TestBed.configureTestingModule({
       providers: [
         {
@@ -60,6 +64,7 @@ describe('TasksStore', () => {
             loadAll: load.method,
             add: add.method,
             update: update.method,
+            find: find.method,
             move: move.method,
             updateSubtasks: toggle.method,
             delete: remove.method,
@@ -239,12 +244,142 @@ describe('TasksStore', () => {
 
     it('takes a task that someone else deleted off the board, with a message', async () => {
       await loadTask();
-      const saving = store.update('t1', draft);
+      const saving = store.update('t1', draft, 1);
+      await settled();
       update.requests[0].reject(gone);
 
-      expect(await saving).toBeNull();
+      expect(await saving).toBe('gone');
       expect(store.tasks()).toEqual([]);
       expect(toast.error).toHaveBeenCalledWith('This task no longer exists.');
+    });
+  });
+
+  // The database refuses a save that names an old version (supabase/tests/task-versions.test.ts).
+  describe('saving a task that has changed since it was opened', () => {
+    beforeEach(loadTask);
+
+    /** The version a save of the form opened with version 1 names. */
+    async function sentVersion(): Promise<unknown> {
+      void store.update('t1', draft, 1);
+      await settled();
+      return (update.method.mock.calls as unknown[][])[0]?.[2];
+    }
+
+    it('reports the conflict without a message, as the form shows it', async () => {
+      const saving = store.update('t1', draft, 1);
+      await settled();
+      update.requests[0].reject(conflict);
+
+      expect(await saving).toBe('conflict');
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(store.tasks()).toHaveLength(1);
+    });
+
+    it('shows the message of any other error', async () => {
+      const saving = store.update('t1', draft, 1);
+      await settled();
+      update.requests[0].reject(offline);
+
+      expect(await saving).toBe('failed');
+      expect(toast.error).toHaveBeenCalledWith('Failed to update task.');
+    });
+
+    it('puts the saved task on the board', async () => {
+      const saving = store.update('t1', draft, 1);
+      await settled();
+      update.requests[0].resolve({ ...task, title: 'Renamed', version: 2 });
+
+      expect(await saving).toBe('saved');
+      expect(store.tasks()[0]).toMatchObject({ title: 'Renamed', version: 2 });
+    });
+
+    it('counts own quick changes, in whatever order they are answered', async () => {
+      const moving = store.move('t1', 'done');
+      const toggling = store.updateSubtasks('t1', []);
+      toggle.requests[0].resolve(3);
+      move.requests[0].resolve(2);
+      await Promise.all([moving, toggling]);
+
+      expect(await sentVersion()).toBe(3);
+    });
+
+    it('waits for a quick change that is still on its way', async () => {
+      const toggling = store.updateSubtasks('t1', []);
+      expect(await sentVersion()).toBeUndefined();
+
+      toggle.requests[0].resolve(2);
+      await toggling;
+      await settled();
+
+      expect((update.method.mock.calls as unknown[][])[0][2]).toBe(2);
+    });
+
+    it('saves after a quick change that failed', async () => {
+      const toggling = store.updateSubtasks('t1', []);
+      toggle.requests[0].reject(offline);
+      await toggling;
+
+      expect(await sentVersion()).toBe(1);
+    });
+
+    it('does not step over a change of someone else between two own ones', async () => {
+      const first = store.move('t1', 'done');
+      move.requests[0].resolve(2);
+      await first;
+      const second = store.move('t1', 'todo');
+      move.requests[1].resolve(4);
+      await second;
+
+      expect(await sentVersion()).toBe(2);
+    });
+
+    it('counts an own move that a running load has missed', async () => {
+      store.reload();
+      await settled();
+      const moving = store.move('t1', 'done');
+      move.requests[0].resolve(2);
+      await moving;
+      load.requests[1].resolve([{ ...task }]);
+      await settled();
+
+      expect(await sentVersion()).toBe(2);
+    });
+
+    it('sends nothing for the next user when the wait ends after a sign-out', async () => {
+      void store.updateSubtasks('t1', []);
+      const saving = store.update('t1', draft, 1);
+      currentUserId.set('ben');
+      toggle.requests[0].resolve(2);
+
+      expect(await saving).toBe('failed');
+      expect(update.method).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it('loads the current version for a new start', async () => {
+      const refreshing = store.refresh('t1');
+      find.requests[0].resolve({ ...task, title: 'From Ben', version: 5 });
+
+      expect(await refreshing).toMatchObject({ title: 'From Ben', version: 5 });
+      expect(store.tasks()[0].title).toBe('From Ben');
+    });
+
+    it('takes the task off the board when it is gone by then', async () => {
+      const refreshing = store.refresh('t1');
+      find.requests[0].resolve(null);
+
+      expect(await refreshing).toBeNull();
+      expect(store.tasks()).toEqual([]);
+      expect(toast.error).toHaveBeenCalledWith('This task no longer exists.');
+    });
+
+    it('keeps the task when it cannot be loaded', async () => {
+      const refreshing = store.refresh('t1');
+      find.requests[0].reject(offline);
+
+      expect(await refreshing).toBeNull();
+      expect(store.tasks()).toHaveLength(1);
+      expect(toast.error).toHaveBeenCalledWith('Failed to load the task.');
     });
   });
 
@@ -254,7 +389,7 @@ describe('TasksStore', () => {
 
     it('keeps a move the database saved', async () => {
       const moving = store.move('t1', 'done');
-      move.requests[0].resolve();
+      move.requests[0].resolve(2);
 
       expect(await moving).toBe('ok');
       expect(store.doneTasks()).toHaveLength(1);
@@ -297,7 +432,7 @@ describe('TasksStore', () => {
       const subtasks = [{ id: 's1', title: 'Write', done: true }];
       const moving = store.move('t1', 'done');
       const toggling = store.updateSubtasks('t1', subtasks);
-      toggle.requests[0].resolve();
+      toggle.requests[0].resolve(2);
       await toggling;
       move.requests[0].reject(offline);
       await moving;
@@ -308,7 +443,7 @@ describe('TasksStore', () => {
     it('keeps a later move of the same task when an earlier one fails', async () => {
       const first = store.move('t1', 'done');
       const second = store.move('t1', 'inProgress');
-      move.requests[1].resolve();
+      move.requests[1].resolve(2);
       await second;
       move.requests[0].reject(offline);
       await first;
@@ -329,10 +464,10 @@ describe('TasksStore', () => {
     it('keeps the column that saved last when an earlier move to it fails late', async () => {
       const a = store.move('t1', 'done');
       const b = store.move('t1', 'inProgress');
-      move.requests[1].resolve();
+      move.requests[1].resolve(2);
       await b;
       const c = store.move('t1', 'done');
-      move.requests[2].resolve();
+      move.requests[2].resolve(3);
       await c;
       move.requests[0].reject(offline);
       await a;
@@ -354,7 +489,7 @@ describe('TasksStore', () => {
       await moving;
       toast.error.mockClear();
 
-      expect(await store.update('t1', draft)).toBeNull();
+      expect(await store.update('t1', draft, 1)).toBe('gone');
       expect(update.method).not.toHaveBeenCalled();
       expect(toast.error).toHaveBeenCalledWith('This task no longer exists.');
     });
@@ -378,18 +513,28 @@ describe('TasksStore', () => {
       await reloadWith([{ ...task }]);
 
       expect(store.doneTasks()).toHaveLength(1);
-      move.requests[0].resolve();
+      move.requests[0].resolve(2);
       await moving;
       expect(store.doneTasks()).toHaveLength(1);
     });
 
     it('does not undo a move that was saved meanwhile', async () => {
       const moving = store.move('t1', 'done');
-      move.requests[0].resolve();
+      move.requests[0].resolve(2);
       await moving;
       await reloadWith([{ ...task }]);
 
       expect(store.doneTasks()).toHaveLength(1);
+    });
+
+    // Else the edit form would send the old column with the new version, and undo Ben's move.
+    it('shows the column someone else chose after a move that was saved meanwhile', async () => {
+      const moving = store.move('t1', 'done');
+      move.requests[0].resolve(2);
+      await moving;
+      await reloadWith([{ ...task, status: 'inProgress', version: 3 }]);
+
+      expect(store.tasks()[0]).toMatchObject({ status: 'inProgress', version: 3 });
     });
 
     it('shows the rest of the loaded task', async () => {
