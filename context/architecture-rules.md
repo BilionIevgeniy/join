@@ -8,12 +8,13 @@ Why this layout: the Angular style guide asks to organise by feature, not by typ
 
 ```text
 src/app/
-  app.ts, app.config.ts, app.routes.ts   bootstrap, root providers, top-level routes only
+  app.ts, app.config.ts, app.routes.ts   bootstrap, root providers, the two layouts only
+  public.routes.ts, signed-in.routes.ts   the pages of each layout, loaded on demand
   core/                                   app-wide infrastructure, no UI, no feature knowledge
-    supabase/                             the Supabase client (InjectionToken), generated database.types.ts; testing/ holds its fake, for specs only
+    supabase/                             the Supabase client (InjectionToken) and the one for mail links (ADR 0016), generated database.types.ts; testing/ holds its fake, for specs only
     config/                               APP_CONFIG token, loader and schema of config.json (feature 2)
     error/                                global ErrorHandler, logger
-    navigation/                           the route paths
+    navigation/                           the route paths, the return URL of the login
     time/                                 CLOCK token, injectToday()
     state/                                withLinkedEntities: entities linked to a keyed resource
     i18n/ …                               (later features)
@@ -22,7 +23,7 @@ src/app/
     ui/                                   the UI kit (feature 11): presentational, CDK/Angular Aria based, each with a harness (button, dialog, confirm, menu, combobox, form field, toast, skeleton, empty/error state…)
     util/                                 pure helpers with no feature knowledge (collection, file, image, date), each with its test
   features/
-    auth/        data-access/ (auth.store, auth.repository), domain/, guards/, pages/ (login, signup…), index.ts
+    auth/        data-access/ (auth.store, auth.repository), domain/, guards/, ui/, pages/ (login, signup, confirm email, reset password…), index.ts
     workspaces/  data-access/ (workspaces, workspace-settings, members, invitations and pending-invitations stores, workspace.repository), domain/ (permissions), guards/, ui/ (switcher, member list…), pages/ (members, workspace settings), index.ts
     contacts/    data-access/ (contacts.store, contact.repository), domain/ (contact.model), ui/, pages/, index.ts
     tasks/       data-access/ (tasks.store, task.repository, mappers), domain/ (task.model), ui/ (task-form, task-detail, file-picker, comments, activity…), pages/ (incl. labels), index.ts
@@ -48,7 +49,7 @@ e2e/                                      Playwright journeys
 ## Rules
 
 1. Only `*.repository.ts` files and `core/supabase` touch the Supabase client. Stores call repositories; components never do.
-2. A feature imports another feature only through its public entries, never a deep path: `index.ts` (services, guards, types, pure rules) and, where another feature renders its components, `ui/index.ts`. Pages are in no entry: only `app.routes.ts` imports them, lazily and by their path (ADR 0009).
+2. A feature imports another feature only through its public entries, never a deep path: `index.ts` (services, guards, types, pure rules) and, where another feature renders its components, `ui/index.ts`. Pages are in no entry: only the route files in `src/app/` import them, lazily and by their path (ADR 0009).
 3. Dependencies between features point one way: `board → tasks → contacts → workspaces → auth`, `summary → tasks, auth`, `notifications → tasks`, `legal` depends on nothing. No cycles. `shell` may import features' `index.ts` and `workspaces/ui` (the switcher in the header, ADR 0013); no feature imports `shell`.
    3a. Stores never call each other's reset or load methods: a store's `resource()` is keyed by the context it depends on (`currentUserId()`, or `contextKey()` of `WorkspacesStore`: user and workspace), so a sign-out or a workspace switch empties it by itself.
 4. `shared/` and `core/` never import from `features/` or `shell/`.
@@ -74,7 +75,7 @@ e2e/                                      Playwright journeys
 - Every table has RLS enabled; policies per command; access is by workspace membership, `workspace_id in (select private.my_workspace_ids())` (ADR 0013); `anon` gets nothing on user data (no grant at all in `public`). Default privileges are closed for `anon` and `authenticated`: every new table, sequence and function states its grants in its migration (tested in `supabase/tests/database/`)
 - A table of a workspace has `workspace_id not null` and, where it refers to another one, the workspace in the foreign key, so that rows of two workspaces cannot be joined. Every list in the app filters by the current workspace: a user may read all of theirs
 - Every account owns at least one workspace and every workspace has one owner (ADR 0015). A function that changes either takes its locks in the order caller, workspace, membership or invitation, and asks for the role again once it has them (`private.require_owner`)
-- A demo board is a workspace with `demo_user_id`; memberships and invitations are written only by functions that check the caller, and only an address proven by email counts for an invitation (`private.proven_email`)
+- A demo board is a workspace with `demo_user_id`; memberships and invitations are written only by functions that check the caller, and only an address proven by email counts for an invitation (`private.proven_email`, a row in `private.proven_addresses` written by `confirm_own_email`, ADR 0016)
 - `INSERT`/`UPDATE` are granted per column; columns the database sets (`auth_user_id`, `version`, `number`, the `workspace_id` of an assignment) have no client grant, `workspace_id` of a contact or task can be inserted and never updated, and every new column gets its grant in its migration
 - Every column a client can write has a `check` constraint (allowed values, the raw length or size and not only the trimmed one, jsonb shape and total size): the forms mirror the limits, the database decides; a demo board has a row quota
 - Rows tied to an account are created by triggers on `auth.users` (the workspace with its member and contact on sign-up, the demo board), never by the client; trigger functions live in the unexposed schema `private`
@@ -101,7 +102,7 @@ Each rule the lint enforces gets a line here with the rule name. The config is `
 - Every disable has a reason: `@eslint-community/eslint-comments/require-description` (`// eslint-disable-next-line <rule> -- <why, and the spec that removes it>`); a disable that suppresses nothing fails (`reportUnusedDisableDirectives: 'error'`)
 - No forgotten `await` in the browser tests (`e2e/`, `playwright.config.ts`): `@typescript-eslint/no-floating-promises`, with type information from `tsconfig.e2e.json`
 - Node scripts (`scripts/**/*.mjs`, the deploy path) and the tool configs in the repo root: `@eslint/js` recommended with Node globals (`globals`); `console` is allowed there (CLI output)
-- Boundaries between folders (rules 1–4 and the role table): `@sheriff-arch/sheriff/dependency-rule`, `encapsulation` and `deep-import`, configured in `sheriff.config.ts` with one tag per feature and per role. A new feature needs its `feature:` line there, and a feature with public components its `componentsOf(…)` in the features that render them, or the lint fails. What Sheriff cannot see stays for the review: a `ui/` component that injects a service of another feature, and a page that `app.routes.ts` imports without `loadComponent`
+- Boundaries between folders (rules 1–4 and the role table): `@sheriff-arch/sheriff/dependency-rule`, `encapsulation` and `deep-import`, configured in `sheriff.config.ts` with one tag per feature and per role. A new feature needs its `feature:` line there, and a feature with public components its `componentsOf(…)` in the features that render them, or the lint fails. What Sheriff cannot see stays for the review: a `ui/` component that injects a service of another feature, and a page that a route file imports without `loadComponent`
 - Only repositories use the Supabase client (rule 1): `no-restricted-imports`, and `no-restricted-syntax` for `import()`, for `@supabase/*` and `supabase-client` in `src/app`; `core/supabase`, `*.repository.ts` and specs are exempt
 - Test helpers (`core/supabase/testing/`) only in specs: `no-restricted-imports`, in repositories and `core/supabase` as well
 - No rule that fights Prettier: `eslint-config-prettier`, last in the config

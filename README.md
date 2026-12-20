@@ -37,7 +37,7 @@ The browser talks to Postgres directly with the public publishable key, so every
 
 - Without a session nothing is readable or writable
 - Every task and contact belongs to a workspace, and only its members reach it. A new account gets a workspace of its own
-- An owner invites people by email, withdraws invitations, removes members, and renames, hands over or deletes the workspace; nobody becomes a member without accepting. Every account always owns at least one workspace ([ADR 0015](docs/adr/0015-one-owner-and-task-numbers.md)). Inviting needs an address confirmed by email, so it is refused on the hosted projects until feature 9 turns the confirmation on. The two seed users are confirmed, and Jonas is a member of Maria's workspace
+- An owner invites people by email, withdraws invitations, removes members, and renames, hands over or deletes the workspace; nobody becomes a member without accepting. Every account always owns at least one workspace ([ADR 0015](docs/adr/0015-one-owner-and-task-numbers.md)). Inviting needs an address proven by opening a link from a mail ([ADR 0016](docs/adr/0016-mail-links-and-proven-addresses.md)). The two seed users have proven theirs, and Jonas is a member of Maria's workspace
 - A demo user (anonymous sign-in) has a demo workspace of their own, deleted after 7 days
 - A contact with an account can only be edited by that account and goes with the membership; `delete-user` deletes only the caller's own account. The account of an owner whose workspace has other members cannot be deleted, not in the dashboard either, until they hand it over
 
@@ -82,11 +82,26 @@ The GitHub environments hold the secrets, never the repository ([ADR 0006](docs/
 Hosted auth settings are not pushed from `supabase/config.jsonc` (its URLs are local). Set them once in the dashboard of each project (Authentication → Sign In / Providers, Rate Limits, URL Configuration):
 
 - Anonymous sign-ins: on; manual linking: off (feature 25 turns it on); the database refuses to convert a demo user until feature 9
-- Password: at least 8 characters (the sign-up form asks for more); secure password change: on (a password change needs a recent sign-in)
+- Password: at least 8 characters; secure password change: on (a password change needs a recent sign-in)
 - Multi-factor authentication (TOTP): off until feature 9 builds it
 - Rate limit for anonymous users: 30 per hour per IP (no CAPTCHA until feature 9)
-- Site URL and redirect URLs: `https://join.ievgenbilion.de` for `join`; the Vercel preview domain pattern (`https://*-<team>.vercel.app`) for `join-dev`
-- Email confirmation: unchanged until feature 9 builds the confirmation flow; the app handles both (without a session after sign-up it asks to confirm the email)
+- Site URL and redirect URLs: below, with the mails
+- The mails, in this order, on `join-dev` first and then on `join` (below)
+
+**The mails** ([ADR 0016](docs/adr/0016-mail-links-and-proven-addresses.md)). Before the app with the confirmation pages is merged:
+
+1. URL Configuration: `join` has the Site URL `https://join.ievgenbilion.de` (no slash at the end) and the same address as its only redirect URL: no wildcard and no localhost, as the link carries a token; `join-dev` allows the previews with the name of the project in the pattern (`https://<project>-*-<team>.vercel.app`), so that fewer foreign projects fit; no real accounts on `dev`
+2. Emails → Templates: the HTML and the subjects from [`supabase/templates/`](supabase/templates) and `config.jsonc` for "Confirm sign up", "Reset password", "Magic link" and "Change email address" (the last two have no link: JOIN offers neither)
+3. Emails → SMTP Settings: `smtp.resend.com`, port 465, user `resend`, the password is an API key of Resend that may only send, one per project; sender `no-reply@join.ievgenbilion.de`, name `JOIN`
+4. Rate Limits: 30 emails per hour (Resend's free plan sends 100 a day)
+5. Sign In / Providers → Email: OTP length 10. Auth takes this code in the place of a link, and 6 digits can be guessed
+
+After the job `deploy` is green (on `join-dev`: after `migrate (dev)`; its "Confirm email" is already on):
+
+6. Sign In / Providers → Email: "Confirm email" and "Secure email change" on, one right after the other. Never the second without the first: the old mailbox alone could then move an account to any address. **"Confirm email" never off again**: without it, a second sign-up confirms an account whose mail nobody opened
+7. Password requirements: lower and upper case letters, digits and symbols
+
+An administrator who changes the address of an account also ends its sessions (Authentication → Users → Sign out).
 
 Before the first migration of the production project (`join` was built in the dashboard before the schema moved into the repo), once and with the owner's go:
 
