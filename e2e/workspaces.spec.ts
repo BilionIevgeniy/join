@@ -1,5 +1,5 @@
 import { Browser, expect, Page, test } from '@playwright/test';
-import { confirmAddress, signUp, TestUser } from './support/auth';
+import { signUp, TestUser } from './support/auth';
 import { createTask, taskCard } from './support/board';
 import { uniqueText } from './support/test-data';
 import { waitForWrite } from './support/wait-for-write';
@@ -10,7 +10,6 @@ const rpc = (name: string) => ({ method: 'POST' as const, path: `/rest/v1/rpc/${
 async function newPerson(browser: Browser): Promise<{ page: Page; user: TestUser }> {
   const page = await (await browser.newContext()).newPage();
   const user = await signUp(page, 'Gina');
-  confirmAddress(user.email);
   return { page, user };
 }
 
@@ -35,7 +34,6 @@ test('an invited person joins, shares the board, and loses it when removed', asy
   browser,
 }) => {
   const owner = await signUp(page);
-  confirmAddress(owner.email);
   const { page: guestPage, user: guest } = await newPerson(browser);
   const title = uniqueText('Shared work');
   const ownTitle = uniqueText('Private work');
@@ -127,7 +125,6 @@ test('a member declines one invitation, and leaves after accepting another', asy
   browser,
 }) => {
   const owner = await signUp(page);
-  confirmAddress(owner.email);
   const { page: guestPage, user: guest } = await newPerson(browser);
 
   await test.step('decline', async () => {
@@ -159,12 +156,14 @@ test('a member declines one invitation, and leaves after accepting another', asy
   });
 });
 
-test('an owner without a confirmed address reads why they cannot invite yet', async ({ page }) => {
-  await signUp(page);
+test('an owner without a confirmed address reads how to confirm it', async ({ page }) => {
+  await signUp(page, 'Nora', { isProven: false });
   await openMembers(page);
   await page.getByLabel('Email address').fill('someone@example.com');
   await page.getByRole('button', { name: 'Invite', exact: true }).click();
 
   await expect(page.getByText(/Your email address is not confirmed yet/)).toBeVisible();
   await expect(page.getByLabel('Email address')).toHaveValue('someone@example.com');
+  await page.getByRole('link', { name: 'Confirm your address' }).click();
+  await expect(page.getByRole('heading', { name: 'Set a new password' })).toBeVisible();
 });
