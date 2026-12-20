@@ -79,4 +79,20 @@ describe('delete-user Edge Function', () => {
     const { data: workspaces } = await adminClient().from('workspaces').select('id').eq('id', own);
     expect(workspaces).toEqual([]);
   });
+
+  it('refuses an owner whose workspace has other members, until they hand it over', async () => {
+    const owner = await registeredUser('Owner');
+    const colleague = await registeredUser('Colleague');
+    const shared = await shareWorkspace(owner, colleague);
+    const refused = await owner.client.functions.invoke('delete-user');
+    expect(await statusOf(refused.error)).toBe(409);
+    expect(await exists(owner.id)).toBe(true);
+
+    await owner.client.rpc('transfer_ownership', {
+      p_workspace_id: shared,
+      p_user_id: colleague.id,
+    });
+    expect((await owner.client.functions.invoke('delete-user')).error).toBeNull();
+    expect(await exists(owner.id)).toBe(false);
+  });
 });

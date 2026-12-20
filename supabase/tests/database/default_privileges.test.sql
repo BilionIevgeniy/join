@@ -42,18 +42,21 @@ select is(
    where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
      and has_function_privilege('authenticated', p.oid, 'execute')),
   array['accept_invitation(uuid)',
-        'create_task_with_contacts(jsonb,uuid[])',
         'create_task_with_contacts(jsonb,uuid[],uuid)',
+        'create_workspace(text)',
         'decline_invitation(uuid)',
+        'delete_workspace(uuid)',
         'invite_member(uuid,text)',
         'leave_workspace(uuid)',
         'my_invitations()',
+        'pending_invitations(uuid)',
         'private.my_workspace_ids()',
-        'private.own_workspace_id()',
         'remove_member(uuid,uuid)',
-        'update_task_with_contacts(uuid,jsonb,uuid[])',
+        'rename_workspace(uuid,text)',
+        'revoke_invitation(uuid,uuid)',
+        'transfer_ownership(uuid,uuid)',
         'update_task_with_contacts(uuid,jsonb,uuid[],integer)'],
-  'signed-in users can execute the RPCs and the helpers of policies and defaults, nothing else');
+  'signed-in users can execute the RPCs and the helper of the policies, nothing else');
 
 select * from finish();
 rollback;

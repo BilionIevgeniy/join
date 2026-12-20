@@ -1,5 +1,5 @@
 -- The copy from before workspaces holds personal data: closed for clients, and gone after 14 days.
--- Rolls back. Once the job has dropped it on every project, feature 29 removes this test.
+-- Rolls back. Once the job has dropped it on every project, feature 10 removes this test.
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;

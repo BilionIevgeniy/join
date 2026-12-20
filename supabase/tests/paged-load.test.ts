@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TaskRepository } from '@features/tasks/data-access/task.repository';
 import { PAGE_SIZE } from '@shared/util/fetch-all-pages';
-import { adminClient, ownWorkspaceOf, registeredUser, TestUser } from './helpers';
+import { adminClient, ownWorkspaceOf, registeredUser, taskRow, TestUser } from './helpers';
 
 // The server answers at most `max_rows` (1000) rows and cuts the rest without an error; the
 // board and the contact list load in pages (src/app/shared/util/fetch-all-pages.ts).
@@ -20,7 +20,10 @@ describe('loading more rows than the server answers at once', () => {
       priority: 'medium',
       category: 'User Story',
     }));
-    const { data, error } = await adminClient().from('tasks').insert(rows).select('id');
+    const { data, error } = await adminClient()
+      .from('tasks')
+      .insert(rows.map(taskRow))
+      .select('id');
     if (error) throw error;
     seededIds = data.map((row) => row.id);
   });

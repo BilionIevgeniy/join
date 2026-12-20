@@ -26,6 +26,18 @@
     transform: rotate(3deg);
   }
 
+  &__top {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__number {
+    font-size: var(--font-size-xs);
+    color: #2a3647;
+  }
+
   &__category {
     display: inline-block;
     width: fit-content;

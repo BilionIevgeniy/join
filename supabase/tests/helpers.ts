@@ -153,9 +153,28 @@ export async function shareWorkspace(owner: TestUser, user: TestUser): Promise<s
   return workspaceId;
 }
 
+const ownWorkspaces = new WeakMap<Client, Promise<string>>();
+
+/** The own workspace of whoever is signed in with the client; asked once. */
+function ownWorkspaceOfClient(client: Client): Promise<string> {
+  const known = ownWorkspaces.get(client);
+  if (known) return known;
+  const found = client.auth.getSession().then(({ data }) => ownWorkspaceOf(data.session!.user.id));
+  ownWorkspaces.set(client, found);
+  return found;
+}
+
+type TaskInsert = Database['public']['Tables']['tasks']['Insert'];
+
+/** A task for a direct insert. A trigger gives it its number; the generated types do not know that. */
+export function taskRow(row: Omit<TaskInsert, 'number'>): TaskInsert {
+  return row as TaskInsert;
+}
+
 /** A task created through the RPC, in the own workspace of the given user. */
 export async function createTask(client: Client, title: string, contactIds: string[] = []) {
   const { data, error } = await client.rpc('create_task_with_contacts', {
+    p_workspace_id: await ownWorkspaceOfClient(client),
     task_data: { title, status: 'todo', priority: 'medium', category: 'User Story' },
     contact_ids: contactIds,
   });

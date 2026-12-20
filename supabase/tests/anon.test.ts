@@ -1,5 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { adminClient, anonClient, createTask, registeredUser } from './helpers';
+import {
+  adminClient,
+  anonClient,
+  createTask,
+  ownWorkspaceOf,
+  registeredUser,
+  taskRow,
+} from './helpers';
 
 // The publishable key is public: a request with it and no session (role `anon`) must not
 // read or change anything. Before feature 3 it could read, change and truncate every table.
@@ -7,9 +14,11 @@ describe('without a session (anon)', () => {
   const anon = anonClient();
   let taskId: string;
   let contactId: string;
+  let workspaceId: string;
 
   beforeAll(async () => {
     const owner = await registeredUser('Anonprobe');
+    workspaceId = await ownWorkspaceOf(owner.id);
     taskId = (await createTask(owner.client, 'Visible only to signed-in users')).id;
     const { data } = await adminClient().from('contacts').select('id').limit(1).single();
     contactId = data!.id;
@@ -23,13 +32,16 @@ describe('without a session (anon)', () => {
 
   it('cannot insert a contact or a task', async () => {
     const contact = await anon.from('contacts').insert({
+      workspace_id: workspaceId,
       first_name: 'Eve',
       last_name: 'X',
       email: 'eve@example.com',
       color: '#000000',
       initials: 'EX',
     });
-    const task = await anon.from('tasks').insert({ title: 'Injected', category: 'User Story' });
+    const task = await anon
+      .from('tasks')
+      .insert(taskRow({ workspace_id: workspaceId, title: 'Injected', category: 'User Story' }));
     expect(contact.error?.code).toBe('42501');
     expect(task.error?.code).toBe('42501');
   });
@@ -46,11 +58,13 @@ describe('without a session (anon)', () => {
 
   it('cannot call the task RPCs', async () => {
     const create = await anon.rpc('create_task_with_contacts', {
+      p_workspace_id: workspaceId,
       task_data: { title: 'Injected', category: 'User Story' },
       contact_ids: [],
     });
     const update = await anon.rpc('update_task_with_contacts', {
       p_task_id: taskId,
+      expected_version: 1,
       task_data: { title: 'Changed' },
       contact_ids: [],
     });

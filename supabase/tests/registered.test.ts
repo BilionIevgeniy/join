@@ -11,6 +11,7 @@ import {
   registeredUser,
   shareWorkspace,
   signUpRaw,
+  taskRow,
   TestUser,
   uniqueEmail,
 } from './helpers';
@@ -71,7 +72,14 @@ describe('registered users', () => {
       const email = uniqueEmail('taken');
       const { data: existing } = await anna.client
         .from('contacts')
-        .insert({ first_name: 'Carla', last_name: 'Cole', email, color: '#FF7A00', initials: 'CC' })
+        .insert({
+          workspace_id: await ownWorkspaceOf(anna.id),
+          first_name: 'Carla',
+          last_name: 'Cole',
+          email,
+          color: '#FF7A00',
+          initials: 'CC',
+        })
         .select()
         .single();
 
@@ -126,7 +134,9 @@ describe('registered users', () => {
       await shareWorkspace(anna, leaver);
       const { data: task } = await leaver.client
         .from('tasks')
-        .insert({ workspace_id: shared, title: 'Outlives its creator', category: 'User Story' })
+        .insert(
+          taskRow({ workspace_id: shared, title: 'Outlives its creator', category: 'User Story' }),
+        )
         .select('id')
         .single();
       await adminClient().auth.admin.deleteUser(leaver.id);
@@ -139,6 +149,7 @@ describe('registered users', () => {
   describe('protected columns', () => {
     it('cannot link a new contact to an account', async () => {
       const { error } = await anna.client.from('contacts').insert({
+        workspace_id: await ownWorkspaceOf(anna.id),
         first_name: 'Eve',
         last_name: 'X',
         color: '#000000',
@@ -196,6 +207,7 @@ describe('registered users', () => {
       const { data: plain } = await anna.client
         .from('contacts')
         .insert({
+          workspace_id: await ownWorkspaceOf(anna.id),
           first_name: 'Dora',
           last_name: 'D',
           email: uniqueEmail('dora'),
@@ -211,6 +223,7 @@ describe('registered users', () => {
     it('refuses names that are too long or carry markup', async () => {
       for (const first_name of ['x'.repeat(51), '<script>', '   ']) {
         const { error } = await anna.client.from('contacts').insert({
+          workspace_id: await ownWorkspaceOf(anna.id),
           first_name,
           last_name: 'X',
           email: uniqueEmail('n'),
@@ -230,6 +243,7 @@ describe('registered users', () => {
 
       const { error } = await ben.client.rpc('update_task_with_contacts', {
         p_task_id: task.id,
+        expected_version: task.version,
         task_data: { title: 'Renamed' },
         contact_ids: [bens!.id],
       });

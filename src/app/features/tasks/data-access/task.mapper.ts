@@ -71,6 +71,7 @@ export function toJson(value: Subtask[] | TaskFile[]): NonNullable<Json> {
 function withAssignees(row: TaskRow, assignees: Contact[]): Task {
   return {
     id: row.id,
+    number: row.number,
     title: row.title,
     description: row.description ?? '',
     status: row.status as TaskStatus,
