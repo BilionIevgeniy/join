@@ -1,6 +1,6 @@
 # 0012. A task version against lost updates
 
-- Status: accepted
+- Status: accepted, amended by [0015](0015-one-owner-and-task-numbers.md)
 - Date: 2026-12-19
 
 ## Context

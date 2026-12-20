@@ -64,6 +64,8 @@ A change goes page → store → repository. Creating or editing a task calls on
 
 **Invitation**: the owner enters an address on the members page; `invite_member` checks the owner and writes the invitation, with the same answer whether an account exists or not. The invitee sees it under Members (`my_invitations` matches the address they have proven by email), and `accept_invitation` creates the membership and their contact in one transaction; the app opens the new workspace. Removing a member or leaving deletes the membership, and the contact with it; the next request of that person finds nothing, and their app returns to another workspace when it loads the memberships again ([ADR 0013](adr/0013-workspaces-invitations-and-membership.md)).
 
+**Ownership**: the settings page of a workspace is for its owner; `ownerGuard` waits for the memberships before it answers. Handing over and deleting go through `transfer_ownership` and `delete_workspace`, which give the caller a new, empty workspace when they owned no other one, as an account without a workspace could not sign in. The app opens that one at once; the members of a deleted workspace are moved on and told when they come back to the tab ([ADR 0015](adr/0015-one-owner-and-task-numbers.md)).
+
 The flows of later features (uploads to Storage, realtime) are added here by the feature that builds them.
 
 ## 7. Deployment view
@@ -79,6 +81,7 @@ The flows of later features (uploads to Storage, realtime) are added here by the
 - **Configuration**: one build for every environment; `config.json` per deploy context, loaded before bootstrap into `APP_CONFIG` ([ADR 0003](adr/0003-runtime-configuration.md))
 - **Data contract**: generated DB types, mapped to camelCase domain models next to the repositories
 - **Concurrency**: the edit form saves only over the `version` it was opened with ([ADR 0012](adr/0012-task-version-against-lost-updates.md)); later subtasks as rows, fractional ordering, activity by triggers (features 10, 14, 17)
+- **Task numbers**: a trigger takes `#42` from a counter on the workspace; addresses keep the uuid ([ADR 0015](adr/0015-one-owner-and-task-numbers.md))
 - **UI kit**: design tokens and CDK/Aria-based components with harnesses (feature 11)
 - **Errors**: repositories map Supabase errors to typed errors; stores expose error state; a global `ErrorHandler` reports the unexpected (feature 13)
 - **Security**: RLS on every table, Storage policies, Edge Functions verify the caller; the client holds only the publishable key

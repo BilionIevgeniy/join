@@ -18,6 +18,7 @@ One short file per decision that shapes the structure of the code, in the [MADR]
 | [0012](0012-task-version-against-lost-updates.md)     | A task version against lost updates                                       | accepted           |
 | [0013](0013-workspaces-invitations-and-membership.md) | Workspaces, invitations and access by membership                          | accepted           |
 | [0014](0014-owner-approval-for-main.md)               | The owner approves what others merge into main                            | accepted           |
+| [0015](0015-one-owner-and-task-numbers.md)            | One owner per workspace, a workspace for every account, and task numbers  | accepted           |
 
 Planned records (written by the feature that makes the decision): files in Storage and subtasks as rows (10), the UI kit and design tokens (11), error monitoring (13), ordering (14), Signal Forms (15), activity by triggers (17), no consent banner (18), realtime (20), the i18n library (22).
 
