@@ -1,0 +1,38 @@
+<app-auth-card [heading]="heading()" [links]="links()">
+  @if (store.isDone()) {
+    @if (store.isSomeoneElseHere()) {
+      <p>
+        Another account is signed in to this browser and stays signed in. Log out there first to use
+        this one.
+      </p>
+    } @else {
+      <p>You can log in now, with the password you have just entered.</p>
+    }
+  } @else if (!store.hasToken()) {
+    <p>Please open the link from the email again.</p>
+  } @else if (store.isExpired()) {
+    <app-form-error [message]="refusal()" />
+  } @else {
+    <p>
+      Enter your password to confirm the address. It is the one you log in with from now on. Only
+      confirm if you created this account; otherwise close this page.
+    </p>
+    <form class="auth-form" [formRoot]="form">
+      <app-auth-field
+        fieldId="confirm-email-password"
+        label="Password"
+        type="password"
+        autocomplete="current-password"
+        [hint]="rule"
+        [field]="form.password"
+      />
+      <app-form-error [message]="refusal()" />
+      <app-button
+        type="submit"
+        [label]="form().submitting() ? 'Confirming…' : 'Confirm my address'"
+        [disabled]="form().submitting()"
+        [busy]="form().submitting()"
+      />
+    </form>
+  }
+</app-auth-card>

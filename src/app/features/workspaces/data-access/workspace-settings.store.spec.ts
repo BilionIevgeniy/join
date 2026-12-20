@@ -251,6 +251,7 @@ describe('what an owner does with a workspace', () => {
       expect(await pending.invite('ben@example.com')).toEqual({
         isSent: false,
         message: 'This person is already a member.',
+        isUnproven: false,
       });
       expect(toast.error).not.toHaveBeenCalled();
     });

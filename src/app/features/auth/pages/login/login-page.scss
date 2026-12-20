@@ -114,6 +114,14 @@
     overflow-wrap: break-word;
   }
 
+  &__link {
+    align-self: flex-start;
+    padding: 4px;
+    font-size: 16px;
+    color: #2a3647;
+    text-decoration: underline;
+  }
+
   &__actions {
     display: flex;
     gap: 24px;

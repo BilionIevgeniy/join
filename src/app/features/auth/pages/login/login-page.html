@@ -47,14 +47,18 @@
         <img class="login__field-icon" src="assets/icons/lock-icon.svg" alt="" />
       }
       @if (isFieldInvalid('password')) {
-        <span class="login__error">
-          Password must be at least 8 characters and include upper case, lower case and a special
-          character.
-        </span>
+        <span class="login__error"> Please enter your password. </span>
       }
     </div>
 
+    <a class="login__link" [routerLink]="forgotPasswordRoute">Forgot password?</a>
+
     <app-form-error [message]="formError()" />
+    @if (isUnconfirmed()) {
+      <a class="login__link" [routerLink]="checkInboxRoute" [state]="{ email: form.value.email }"
+        >Send the confirmation email again</a
+      >
+    }
 
     <!-- Buttons -->
     <div class="login__actions">

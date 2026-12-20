@@ -1,8 +1,8 @@
-import { RoutesEnum } from '@core/navigation/route-paths';
+import { RETURN_URL, safeReturnUrl } from '@core/navigation/return-url';
 import { createAuthGuard } from './create-auth-guard';
 
-/** Blocks access to guest-only routes (login/signup) for logged-in users, redirecting to summary. */
+/** Keeps logged-in users out of the login and the sign-up: they go where the login would lead. */
 export const guestGuard = createAuthGuard(
   (authStore) => !authStore.isLoggedIn(),
-  RoutesEnum.SUMMARY,
+  (router, route) => router.parseUrl(safeReturnUrl(route.queryParamMap.get(RETURN_URL))),
 );

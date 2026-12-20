@@ -1,0 +1,55 @@
+:host {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+}
+
+.auth-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 48px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #2a3647;
+  overflow-wrap: anywhere;
+  background: #fff;
+  border-radius: 30px;
+  box-shadow: 0 0 14px 3px rgb(0 0 0 / 20%);
+
+  &__title {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  &__link {
+    display: inline-block;
+    padding: 4px 0;
+    font-weight: 700;
+    color: #2a3647;
+    text-decoration: underline;
+  }
+
+  @media (max-width: 768px) {
+    padding: 32px 24px;
+    margin-bottom: 24px;
+    border-radius: 20px;
+
+    &__title {
+      font-size: var(--font-size-l);
+    }
+  }
+}

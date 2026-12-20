@@ -4,11 +4,20 @@ import { JoinSupabaseClient } from '@core/supabase/supabase-client';
 import { AuthRepository } from './auth.repository';
 
 describe('AuthRepository', () => {
-  const auth = { signUp: vi.fn(), signInAnonymously: vi.fn(), signOut: vi.fn() };
+  const unsubscribe = vi.fn();
+  const auth = {
+    signUp: vi.fn(),
+    signInAnonymously: vi.fn(),
+    signOut: vi.fn(),
+    onAuthStateChange: vi.fn(),
+  };
   const maybeSingle = vi.fn();
   const query = { eq: () => query, order: () => query, limit: vi.fn(() => query), maybeSingle };
   const from = () => ({ select: () => query });
-  const repository = new AuthRepository({ auth, from } as unknown as JoinSupabaseClient);
+  const repository = new AuthRepository(
+    { auth, from } as unknown as JoinSupabaseClient,
+    'https://join.example',
+  );
   const draft = {
     firstName: 'Anna',
     lastName: 'Arendt',
@@ -29,7 +38,10 @@ describe('AuthRepository', () => {
     expect(auth.signUp).toHaveBeenCalledWith({
       email: 'anna@example.com',
       password: 'Secret-1!',
-      options: { data: { first_name: 'Anna', last_name: 'Arendt' } },
+      options: {
+        data: { first_name: 'Anna', last_name: 'Arendt' },
+        emailRedirectTo: 'https://join.example',
+      },
     });
   });
 
@@ -44,6 +56,21 @@ describe('AuthRepository', () => {
     auth.signInAnonymously.mockResolvedValue({ data: { user }, error: null });
 
     expect(await repository.startDemo()).toEqual({ id: 'u-anon', isAnonymous: true });
+  });
+
+  it('tells who the session belongs to after the start, until it is told to stop', () => {
+    auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe } } });
+    const listener = vi.fn();
+    const stop = repository.onAccountChange(listener);
+    const emit = auth.onAuthStateChange.mock.calls[0][0];
+
+    emit('INITIAL_SESSION', { user: { id: 'u0' } });
+    emit('SIGNED_IN', { user: { id: 'u1' } });
+    emit('SIGNED_OUT', null);
+    expect(listener.mock.calls).toEqual([[{ id: 'u1', isAnonymous: false }], [null]]);
+
+    stop();
+    expect(unsubscribe).toHaveBeenCalledOnce();
   });
 
   it('signs out once when the server answers', async () => {

@@ -50,13 +50,11 @@ describe('EMAIL_VALIDATORS', () => {
 
 describe('PASSWORD_VALIDATORS', () => {
   it.each([
-    ['Secret-1!', 'all rules met', true],
-    ['Sec-1!', 'too short', false],
-    ['secret-1!', 'no upper case', false],
-    ['SECRET-1!', 'no lower case', false],
-    ['Secret123', 'no special character', false],
-  ])('"%s" (%s) is valid: %s', (password, _reason, valid) => {
-    expect(new FormControl(password, PASSWORD_VALIDATORS).valid).toBe(valid);
+    ['Secret-1!', null],
+    ['', { required: true }],
+    ['secret', { passwordRule: true }],
+  ])('"%s" → %j', (password, errors) => {
+    expect(new FormControl(password, PASSWORD_VALIDATORS).errors).toEqual(errors);
   });
 });
 

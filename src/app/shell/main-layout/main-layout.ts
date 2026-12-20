@@ -8,8 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
-import { RoutesEnum } from '@core/navigation/route-paths';
+import { RouterOutlet } from '@angular/router';
 import { AuthStore } from '@features/auth';
 import { Header } from './header/header';
 import { Sidebar } from './sidebar/sidebar';
@@ -21,6 +20,7 @@ import { ModalService } from '@shared/ui/modal/modal.service';
 import { TasksStore } from '@features/tasks';
 import { InvitationsStore, WorkspacesStore } from '@features/workspaces';
 import { Button } from '@shared/ui/button/button';
+import { watchSession } from './watch-session';
 import { watchWorkspace } from './watch-workspace';
 
 /** MainLayout — shell for authenticated pages: sidebar, header, router outlet, and the app-wide modal/loader. */
@@ -36,7 +36,6 @@ export class MainLayout implements OnInit {
   private contactsStore = inject(ContactsStore);
   private tasksStore = inject(TasksStore);
   private authStore = inject(AuthStore);
-  private router = inject(Router);
   private invitationsStore = inject(InvitationsStore);
   /** Read by the template: without a workspace there is no page to show. */
   workspacesStore = inject(WorkspacesStore);
@@ -62,6 +61,7 @@ export class MainLayout implements OnInit {
 
   constructor() {
     const imageViewer = inject(ImageViewerService);
+    watchSession(() => this.isLeftBehind.set(true));
     watchWorkspace(() => this.main()?.nativeElement.focus());
     inject(DestroyRef).onDestroy(() => {
       this.modalService.dismiss();
@@ -80,12 +80,7 @@ export class MainLayout implements OnInit {
 
   /** For an account that was deleted while the tab was open: nothing here works any more. */
   async backToLogin(): Promise<void> {
-    if ((await this.authStore.signOut()) === 'failed') return;
-    try {
-      await this.router.navigate(['/', RoutesEnum.LOGIN]);
-    } catch {
-      this.isLeftBehind.set(true);
-    }
+    await this.authStore.signOut();
   }
 
   /**

@@ -6,6 +6,13 @@ import { RoutesEnum } from '@core/navigation/route-paths';
 import { SignupHint } from './signup-hint/signup-hint';
 
 const INTRO_MS = 900;
+const FORM_PAGES: string[] = [
+  RoutesEnum.SIGNUP,
+  RoutesEnum.CHECK_INBOX,
+  RoutesEnum.CONFIRM_EMAIL,
+  RoutesEnum.FORGOT_PASSWORD,
+  RoutesEnum.RESET_PASSWORD,
+];
 
 /**
  * PublicLayout — shell of the pages that need no account: login, sign-up, help and the legal
@@ -30,11 +37,11 @@ export class PublicLayout implements OnInit {
   private introTimer: ReturnType<typeof setTimeout> | undefined;
 
   // ─── COMPUTED ─────────────────────────────────────────────
-  /** The two form pages sit centred; help and the legal pages are long texts. */
+  /** The pages with a form sit centred; help and the legal pages are long texts. */
   page = computed(() => {
     const path = this.path();
     if (path === RoutesEnum.LOGIN) return 'login';
-    return path === RoutesEnum.SIGNUP ? 'signup' : 'text';
+    return FORM_PAGES.includes(path) ? 'form' : 'text';
   });
 
   // ─── LIFECYCLE ────────────────────────────────────────────

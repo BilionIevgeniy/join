@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   ActivatedRouteSnapshot,
   CanActivateFn,
+  convertToParamMap,
   provideRouter,
   RouterStateSnapshot,
   UrlTree,
@@ -22,9 +23,10 @@ describe('the route guards', () => {
   });
 
   /** `true`, or the URL the guard sends the user to. */
-  function answerOf(guard: CanActivateFn): unknown {
+  function answerOf(guard: CanActivateFn, url = '/summary', returnUrl?: string): unknown {
+    const route = { queryParamMap: convertToParamMap(returnUrl ? { returnUrl } : {}) };
     const answer = TestBed.runInInjectionContext(() =>
-      guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+      guard(route as ActivatedRouteSnapshot, { url } as RouterStateSnapshot),
     );
     return answer instanceof UrlTree ? answer.toString() : answer;
   }
@@ -38,5 +40,20 @@ describe('the route guards', () => {
     isLoggedIn.set(signedIn);
 
     expect(answerOf(guard)).toBe(answer);
+  });
+
+  it('authGuard names the page to come back to', () => {
+    isLoggedIn.set(false);
+
+    expect(answerOf(authGuard, '/board?search=api')).toBe(
+      '/login?returnUrl=%2Fboard%3Fsearch%3Dapi',
+    );
+  });
+
+  it('guestGuard opens the page the login would lead to, if it is one of the app', () => {
+    isLoggedIn.set(true);
+
+    expect(answerOf(guestGuard, '/login', '/board?search=api')).toBe('/board?search=api');
+    expect(answerOf(guestGuard, '/login', '//evil.example')).toBe('/summary');
   });
 });

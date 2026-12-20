@@ -1,0 +1,40 @@
+<app-auth-card heading="Check your inbox" [links]="links">
+  <p>
+    @if (email) {
+      We sent a link to <strong>{{ email }}</strong>.
+    } @else {
+      We sent a link to your email address.
+    }
+    Open it to confirm the address, then log in.
+  </p>
+  <p>
+    No email after a few minutes? Look in the spam folder, or send it again. If the address already
+    has an account, no email comes: log in, or set a new password.
+  </p>
+  <form class="auth-form" [formRoot]="form">
+    <app-auth-field
+      fieldId="check-inbox-email"
+      label="Email address"
+      autocomplete="email"
+      [field]="form.email"
+    />
+    <app-form-error [message]="refusal()" />
+    <app-button
+      type="submit"
+      [label]="form().submitting() ? 'Sending…' : 'Send it again'"
+      [disabled]="form().submitting() || isWaiting()"
+      [busy]="form().submitting()"
+    />
+  </form>
+  <div role="status">
+    @if (store.sentTo(); as address) {
+      <p>
+        If {{ address }} is waiting for its confirmation, an email is on its way, or was sent a
+        moment ago.
+      </p>
+    }
+    @if (isWaiting()) {
+      <p>You can ask for another one in a minute. If nothing arrives, try again later.</p>
+    }
+  </div>
+</app-auth-card>

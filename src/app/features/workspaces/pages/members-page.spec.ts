@@ -196,6 +196,21 @@ describe('MembersPage', () => {
       expect(email()).toHaveAttribute('aria-invalid', 'false');
     });
 
+    it('leads an owner without a confirmed address to the way to confirm it', async () => {
+      const message = 'Your email address is not confirmed yet.';
+      calls.invite.mockResolvedValue({ isSent: false, message, isUnproven: true });
+      await renderPage();
+      const address = screen.getByLabelText('Email address');
+      await userEvent.type(address, 'cleo@example.com{Enter}');
+
+      expect(await screen.findByRole('link', { name: 'Confirm your address' })).toHaveAttribute(
+        'href',
+        '/forgot-password',
+      );
+      await userEvent.type(address, 'x');
+      expect(screen.queryByRole('link', { name: 'Confirm your address' })).toBeNull();
+    });
+
     it('keeps the address and says why it was refused, until the user changes it', async () => {
       calls.invite.mockResolvedValue({ isSent: false, message: 'Already a member.' });
       await renderPage();

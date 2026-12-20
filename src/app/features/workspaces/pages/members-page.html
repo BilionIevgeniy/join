@@ -61,9 +61,12 @@
       <app-invite-form
         [isSending]="isInviting()"
         [refusal]="inviteRefusal()"
-        (edited)="inviteRefusal.set(null)"
+        (edited)="clearRefusal()"
         (invited)="invite($event)"
       />
+      @if (isUnproven()) {
+        <p><a [routerLink]="proofRoute">Confirm your address</a></p>
+      }
     </section>
 
     <section class="members-page__section" aria-labelledby="pending-heading">

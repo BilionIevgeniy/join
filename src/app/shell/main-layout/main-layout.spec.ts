@@ -24,6 +24,8 @@ const team: Workspace = { id: 'w2', name: 'Team', role: 'member', isDemo: false 
 
 describe('MainLayout', () => {
   const userId = signal<string | null>('u1');
+  const isLoggedIn = signal(true);
+  const sessionEnd = signal<'everywhere' | 'this-device' | 'elsewhere' | null>(null);
   const current = signal<Workspace | null>(team);
   const entityMap = signal<Record<string, Workspace>>({});
   const isOpening = signal(false);
@@ -40,6 +42,8 @@ describe('MainLayout', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     userId.set('u1');
+    isLoggedIn.set(true);
+    sessionEnd.set(null);
     current.set(team);
     entityMap.set({ w1: own, w2: team });
     isOpening.set(false);
@@ -58,7 +62,8 @@ describe('MainLayout', () => {
           provide: AuthStore,
           useValue: {
             currentUserId: userId,
-            isLoggedIn: () => true,
+            isLoggedIn,
+            sessionEnd,
             isGuest: () => false,
             currentUser: () => null,
             signOut,
@@ -126,15 +131,50 @@ describe('MainLayout', () => {
   it('says that the session has ended when the account is in no workspace any more', async () => {
     current.set(null);
     hasNone.set(true);
-    signOut.mockResolvedValue('this-device');
-    const { fixture } = await renderLayout();
-    const navigate = vi.spyOn(fixture.debugElement.injector.get(Router), 'navigate');
-    navigate.mockResolvedValue(true);
+    await renderLayout();
 
     expect(screen.getByRole('heading', { name: 'Your session has ended' })).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Back to the login' }));
     expect(signOut).toHaveBeenCalledOnce();
-    expect(navigate).toHaveBeenCalledWith(['/', 'login']);
+  });
+
+  describe('when the user is signed out', () => {
+    async function signedOut(end: 'everywhere' | 'this-device' | 'elsewhere', arrive = true) {
+      const { fixture } = await renderLayout();
+      const router = fixture.debugElement.injector.get(Router);
+      vi.spyOn(router, 'url', 'get').mockReturnValue('/board?search=api');
+      const navigate = vi.spyOn(router, 'navigate');
+      if (arrive) navigate.mockResolvedValue(true);
+      else navigate.mockRejectedValue(new Error('chunk not loaded'));
+      sessionEnd.set(end);
+      isLoggedIn.set(false);
+      await fixture.whenStable();
+      return { navigate, fixture };
+    }
+
+    it.each([
+      ['everywhere', 'success', 'You have been signed out.', {}],
+      ['this-device', 'success', 'You have been signed out on this device.', {}],
+      [
+        'elsewhere',
+        'error',
+        'Your session has ended. Please log in again.',
+        { returnUrl: '/board?search=api' },
+      ],
+    ] as const)('%s: opens the login and says why', async (end, kind, message, queryParams) => {
+      const { navigate } = await signedOut(end);
+
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/', 'login'], { queryParams });
+      expect(toast[kind]).toHaveBeenCalledExactlyOnceWith(message);
+    });
+
+    it('takes the page away when the login cannot be loaded', async () => {
+      const { fixture } = await signedOut('this-device', false);
+      await fixture.whenStable();
+
+      expect(screen.getByRole('heading', { name: 'You are signed out' })).toBeVisible();
+      expect(toast.success).toHaveBeenCalledWith('You have been signed out on this device.');
+    });
   });
 
   describe('when the workspace changes', () => {

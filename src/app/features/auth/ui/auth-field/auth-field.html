@@ -1,0 +1,30 @@
+<label class="auth-field__label" [for]="fieldId()">{{ label() }}</label>
+<div class="auth-field__box">
+  <input
+    class="auth-field__input"
+    [id]="fieldId()"
+    [type]="inputType()"
+    [autocomplete]="autocomplete()"
+    [formField]="field()"
+    [attr.aria-invalid]="!!error()"
+    [attr.aria-describedby]="fieldId() + '-hint ' + fieldId() + '-error'"
+  />
+  @if (type() === 'password') {
+    <button
+      type="button"
+      class="auth-field__toggle"
+      [attr.aria-label]="'Show ' + label()"
+      [attr.aria-pressed]="isRevealed()"
+      (click)="toggle()"
+    >
+      <img
+        [src]="'assets/icons/' + (isRevealed() ? 'eye-icon.svg' : 'eye-off-icon.svg')"
+        alt=""
+        width="20"
+        height="20"
+      />
+    </button>
+  }
+</div>
+<p class="auth-field__hint" [id]="fieldId() + '-hint'">{{ hint() }}</p>
+<p class="auth-field__error" aria-live="polite" [id]="fieldId() + '-error'">{{ error() }}</p>

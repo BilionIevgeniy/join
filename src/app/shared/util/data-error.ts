@@ -12,6 +12,9 @@
  * - `network`: a sign-in or sign-up request never reached the server
  * - `rate-limited`: too many sign-in requests from this network
  * - `invalid-credentials`, `email-not-confirmed`, `email-taken`: the account refused it
+ * - `weak-password`, `same-password`: the account refused the new password
+ * - `link-expired`: the link from a mail is too old or was used already
+ * - `mail-just-sent`: no mail went out: the address got one a moment ago, or too many were sent
  * - `unknown`: everything else; the user sees the general message of the action
  */
 export type DataErrorCode =
@@ -31,6 +34,10 @@ export type DataErrorCode =
   | 'invalid-credentials'
   | 'email-not-confirmed'
   | 'email-taken'
+  | 'weak-password'
+  | 'same-password'
+  | 'link-expired'
+  | 'mail-just-sent'
   | 'unknown';
 
 /**

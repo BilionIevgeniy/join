@@ -11,7 +11,10 @@ import { WORKSPACE_REPOSITORY } from './workspace.repository';
 import { WorkspacesStore } from './workspaces.store';
 
 /** How inviting ended; the form shows the message of a refusal. */
-export type InviteOutcome = { isSent: true } | { isSent: false; message: string | null };
+export type InviteOutcome =
+  | { isSent: true }
+  /** `isUnproven`: the user has to confirm their own address first. */
+  | { isSent: false; message: string | null; isUnproven?: boolean };
 /** How withdrawing ended; `gone`: it was answered or has ended meanwhile. */
 export type RevokeOutcome = 'revoked' | 'gone' | 'failed';
 
@@ -52,7 +55,8 @@ export const PendingInvitationsStore = signalStore(
         onError: (err) => {
           logUnexpected('invite member', err);
           const message = workspaceErrorMessage(err, 'The invitation was not saved. Try again.');
-          outcome = { isSent: false, message };
+          const isUnproven = err instanceof DataError && err.code === 'email-not-proven';
+          outcome = { isSent: false, message, isUnproven };
         },
       });
       return outcome;

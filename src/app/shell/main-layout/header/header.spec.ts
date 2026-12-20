@@ -48,32 +48,12 @@ describe('Header', () => {
     fixture = TestBed.createComponent(Header);
   });
 
-  it.each([
-    ['everywhere', 'You have been signed out.'],
-    ['this-device', 'You have been signed out on this device.'],
-  ])('after a sign-out "%s" opens the login page and says so', async (outcome, message) => {
-    authStore.signOut.mockResolvedValue(outcome);
-    await fixture.componentInstance.logout();
+  it('signs out, and leaves the way to the login to the layout', async () => {
+    await fixture.whenStable();
+    await userEvent.click(screen.getByRole('button', { name: 'User menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
 
-    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/', 'login']);
-    expect(toast.success).toHaveBeenCalledWith(message);
-  });
-
-  it('says so too when the login page cannot be loaded, and asks for the page to go', async () => {
-    vi.spyOn(TestBed.inject(Router), 'navigate').mockRejectedValue(new Error('chunk not loaded'));
-    const loginUnavailable = vi.fn();
-    fixture.componentInstance.loginUnavailable.subscribe(loginUnavailable);
-    authStore.signOut.mockResolvedValue('this-device');
-    await fixture.componentInstance.logout();
-
-    expect(loginUnavailable).toHaveBeenCalled();
-    expect(toast.success).toHaveBeenCalledWith('You have been signed out on this device.');
-  });
-
-  it('stays on the page when the sign-out failed', async () => {
-    authStore.signOut.mockResolvedValue('failed');
-    await fixture.componentInstance.logout();
-
+    expect(authStore.signOut).toHaveBeenCalledOnce();
     expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
   });
 

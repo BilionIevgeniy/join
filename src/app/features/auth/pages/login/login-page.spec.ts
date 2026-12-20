@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { render, screen } from '@testing-library/angular/zoneless';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,7 +9,10 @@ import { LoginPage } from './login-page';
 
 describe('LoginPage', () => {
   const formError = signal<string | null>(null);
+  const isUnconfirmed = signal(false);
+  const queryParamMap = { value: convertToParamMap({}) };
   const authStore = {
+    isUnconfirmed,
     signIn: vi.fn(),
     signInAsGuest: vi.fn(),
     formError,
@@ -19,10 +22,25 @@ describe('LoginPage', () => {
 
   beforeEach(async () => {
     vi.resetAllMocks();
+    isUnconfirmed.set(false);
+    queryParamMap.value = convertToParamMap({});
     await render(LoginPage, {
-      providers: [provideRouter([]), { provide: AuthStore, useValue: authStore }],
+      providers: [
+        provideRouter([]),
+        { provide: AuthStore, useValue: authStore },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              get queryParamMap() {
+                return queryParamMap.value;
+              },
+            },
+          },
+        },
+      ],
     });
-    navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
   });
 
   const email = () => screen.getByLabelText('Email');
@@ -42,7 +60,35 @@ describe('LoginPage', () => {
     await signIn();
 
     expect(authStore.signIn).toHaveBeenCalledExactlyOnceWith('anna@example.com', 'Secret-1!');
-    expect(navigate).toHaveBeenCalledWith(['/', 'summary']);
+    expect(navigate).toHaveBeenCalledWith('/summary');
+  });
+
+  it('opens the page the user came from', async () => {
+    queryParamMap.value = convertToParamMap({ returnUrl: '/board?search=api' });
+    authStore.signIn.mockResolvedValue(true);
+
+    await signIn();
+
+    expect(navigate).toHaveBeenCalledWith('/board?search=api');
+  });
+
+  it('takes a password from before the rule for new ones', async () => {
+    authStore.signIn.mockResolvedValue(true);
+    await userEvent.type(email(), 'anna@example.com');
+    await userEvent.type(password(), 'oldsecret');
+    await userEvent.click(loginButton());
+
+    expect(authStore.signIn).toHaveBeenCalledWith('anna@example.com', 'oldsecret');
+  });
+
+  it('leads to a new confirmation mail when the address is not confirmed', async () => {
+    expect(screen.queryByRole('link', { name: /confirmation email/ })).toBeNull();
+
+    isUnconfirmed.set(true);
+
+    expect(
+      await screen.findByRole('link', { name: 'Send the confirmation email again' }),
+    ).toHaveAttribute('href', '/check-inbox');
   });
 
   it('opens the summary of a new demo', async () => {
@@ -50,7 +96,7 @@ describe('LoginPage', () => {
 
     await userEvent.click(guestButton());
 
-    expect(navigate).toHaveBeenCalledWith(['/', 'summary']);
+    expect(navigate).toHaveBeenCalledWith('/summary');
   });
 
   it('keeps the input and says why the sign-in is refused, until the user corrects it', async () => {

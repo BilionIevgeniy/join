@@ -1,4 +1,8 @@
-import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
+import {
+  AuthApiError,
+  AuthRetryableFetchError,
+  AuthWeakPasswordError,
+} from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import { DataError } from '@shared/util/data-error';
 import { toDataError } from './to-data-error';
@@ -44,6 +48,10 @@ describe('toDataError', () => {
     ],
     [new AuthApiError('Email not confirmed', 400, 'email_not_confirmed'), 'email-not-confirmed'],
     [new AuthApiError('User already registered', 422, 'user_already_exists'), 'email-taken'],
+    [new AuthWeakPasswordError('Password should contain', 422, ['characters']), 'weak-password'],
+    [new AuthApiError('New password should be different', 422, 'same_password'), 'same-password'],
+    [new AuthApiError('Email link is invalid or has expired', 403, 'otp_expired'), 'link-expired'],
+    [new AuthApiError('Once every 60 s', 429, 'over_email_send_rate_limit'), 'mail-just-sent'],
     [new AuthApiError('Signups not allowed', 422, 'signup_disabled'), 'unknown'],
   ])('reads the auth error "%s" as %s', (err, expected) => {
     expect(toDataError(err).code).toBe(expected);
