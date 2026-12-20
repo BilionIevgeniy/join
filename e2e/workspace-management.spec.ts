@@ -1,5 +1,5 @@
 import { Browser, expect, Page, test } from '@playwright/test';
-import { confirmAddress, signUp, TestUser } from './support/auth';
+import { signUp, TestUser } from './support/auth';
 import { createTask, taskCard } from './support/board';
 import { uniqueText } from './support/test-data';
 import { waitForWrite } from './support/wait-for-write';
@@ -51,7 +51,6 @@ async function invite(page: Page, email: string): Promise<void> {
 async function joinedGuest(owner: Page, browser: Browser): Promise<{ page: Page; user: TestUser }> {
   const page = await (await browser.newContext()).newPage();
   const user = await signUp(page, 'Gina');
-  confirmAddress(user.email);
   await openMembers(owner);
   await invite(owner, user.email);
   await page.reload();
@@ -68,7 +67,6 @@ test('an owner creates, renames and hands over a workspace, and leaves it', asyn
   browser,
 }) => {
   const owner = await signUp(page);
-  confirmAddress(owner.email);
   const first = uniqueText('Club');
   const renamed = uniqueText('Studio');
   const title = uniqueText('Counted');
@@ -160,7 +158,6 @@ test('deleting the last own workspace gives a new one, and the member is told', 
   browser,
 }) => {
   const owner = await signUp(page);
-  confirmAddress(owner.email);
   const { page: guestPage } = await joinedGuest(page, browser);
   await openSettings(page);
   await page.getByRole('button', { name: 'Delete this workspace' }).click();
@@ -197,8 +194,7 @@ test('deleting the last own workspace gives a new one, and the member is told', 
 });
 
 test('a switch to a workspace of somebody else closes the settings', async ({ page, browser }) => {
-  const owner = await signUp(page);
-  confirmAddress(owner.email);
+  await signUp(page);
   const { page: guestPage } = await joinedGuest(page, browser);
   await switcher(guestPage).selectOption({ label: "Gina's workspace" });
   await openSettings(guestPage);
@@ -209,8 +205,7 @@ test('a switch to a workspace of somebody else closes the settings', async ({ pa
 });
 
 test('an owner withdraws an invitation', async ({ page }) => {
-  const owner = await signUp(page);
-  confirmAddress(owner.email);
+  await signUp(page);
   const email = `typo.${uniqueText('x').replace(/\W/g, '')}@example.com`.toLowerCase();
   await openMembers(page);
   await expect(page.getByText('No invitation is waiting for an answer.')).toBeVisible();

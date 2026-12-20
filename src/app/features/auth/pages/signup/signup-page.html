@@ -105,8 +105,7 @@
       }
       @if (isFieldInvalid('password')) {
         <span class="signup__error">
-          Password must be at least 8 characters and include upper case, lower case and a special
-          character.
+          {{ passwordRule }}
         </span>
       }
     </div>

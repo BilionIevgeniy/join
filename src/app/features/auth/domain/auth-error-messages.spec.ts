@@ -33,6 +33,7 @@ describe('signUpErrorMessage', () => {
     expect(signUpErrorMessage(error('email-taken'))).toBe(
       'This email is already registered. Please log in instead.',
     );
+    expect(signUpErrorMessage(error('mail-just-sent'))).toContain('Look in your inbox first');
     expect(signUpErrorMessage(error('unknown'))).toBe('Registration failed.');
   });
 });

@@ -1,0 +1,13 @@
+<section class="auth-card" aria-labelledby="auth-card-title">
+  <h1 #title id="auth-card-title" class="auth-card__title" tabindex="-1">{{ heading() }}</h1>
+  <ng-content />
+  @if (links().length > 0) {
+    <ul class="auth-card__links">
+      @for (link of links(); track link.route) {
+        <li>
+          <a class="auth-card__link" [routerLink]="link.route">{{ link.label }}</a>
+        </li>
+      }
+    </ul>
+  }
+</section>

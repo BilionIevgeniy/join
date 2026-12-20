@@ -20,6 +20,7 @@ import {
   TaskDraft,
 } from '../../domain/task.model';
 import { TaskConflict } from '../task-conflict/task-conflict';
+import { ScrollIntoView } from './scroll-into-view';
 import { PriorityButton } from '../priority-button/priority-button';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { TaskFilePicker } from '../task-file-picker/task-file-picker';
@@ -39,7 +40,14 @@ const MAX_SUBTASKS = 50;
  */
 @Component({
   selector: 'app-task-form',
-  imports: [ReactiveFormsModule, PriorityButton, Avatar, TaskConflict, TaskFilePicker],
+  imports: [
+    ReactiveFormsModule,
+    PriorityButton,
+    Avatar,
+    TaskConflict,
+    TaskFilePicker,
+    ScrollIntoView,
+  ],
   templateUrl: './task-form.html',
   styleUrl: './task-form.scss',
 })

@@ -17,6 +17,7 @@ import {
   isFieldInvalid,
 } from '@shared/util/form-validators';
 import { ToastService } from '@shared/ui/toast/toast.service';
+import { PASSWORD_RULE } from '@shared/util/password-rule';
 import { withLoading } from '@shared/util/with-loading';
 import { Button } from '@shared/ui/button/button';
 import { FormError } from '@shared/ui/form-error/form-error';
@@ -77,6 +78,7 @@ export class SignupPage {
 
   /** Why the last attempt was refused; it goes once the user corrects the input. */
   formError = this.authStore.formError;
+  readonly passwordRule = PASSWORD_RULE;
 
   constructor() {
     this.authStore.clearFormError();
@@ -138,8 +140,10 @@ export class SignupPage {
       await this.router.navigate(['/', RoutesEnum.SUMMARY]);
       this.toast.success('You signed up successfully!');
     } else if (outcome === 'confirm-email') {
-      await this.router.navigate(['/', RoutesEnum.LOGIN]);
-      this.toast.success('Almost done: please confirm your email address, then log in.');
+      // In the state and not in the address, which lands in logs and in the history.
+      await this.router.navigate(['/', RoutesEnum.CHECK_INBOX], {
+        state: { email, isJustSent: true },
+      });
     }
   }
 }

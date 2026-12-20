@@ -31,15 +31,21 @@ describe('SignupPage', () => {
     page.toggleAcceptPolicy();
   });
 
-  it.each([
-    ['signed-in', 'summary', 'You signed up successfully!'],
-    ['confirm-email', 'login', 'Almost done: please confirm your email address, then log in.'],
-  ])('after "%s" opens the %s page and says what happened', async (outcome, route, message) => {
-    authStore.signUp.mockResolvedValue(outcome);
+  it('opens the summary when the user is signed in at once', async () => {
+    authStore.signUp.mockResolvedValue('signed-in');
     await page.onSubmit();
 
-    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/', route]);
-    expect(toast.success).toHaveBeenCalledWith(message);
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/', 'summary']);
+    expect(toast.success).toHaveBeenCalledWith('You signed up successfully!');
+  });
+
+  it('leads to the inbox, with the address out of the URL', async () => {
+    authStore.signUp.mockResolvedValue('confirm-email');
+    await page.onSubmit();
+
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/', 'check-inbox'], {
+      state: { email: 'anna@example.com', isJustSent: true },
+    });
   });
 
   it('keeps the page and its input after a failure', async () => {

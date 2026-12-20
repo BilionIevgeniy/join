@@ -55,6 +55,9 @@ export class MembersPage implements OnInit {
 
   /** Shown in the form, next to the address it is about. */
   protected inviteRefusal = signal<string | null>(null);
+  /** The invitation was refused because the owner's own address is not confirmed. */
+  protected isUnproven = signal(false);
+  protected readonly proofRoute = `/${RoutesEnum.FORGOT_PASSWORD}`;
   protected isInviting = signal(false);
 
   private heading = viewChild.required<ElementRef<HTMLElement>>('heading');
@@ -68,17 +71,23 @@ export class MembersPage implements OnInit {
   }
 
   protected async invite(email: string): Promise<void> {
-    this.inviteRefusal.set(null);
+    this.clearRefusal();
     this.isInviting.set(true);
     const outcome = await this.pendingStore.invite(email);
     this.isInviting.set(false);
     if (!outcome.isSent) {
       // The user may not be the owner any more.
       this.workspacesStore.reload();
+      this.isUnproven.set(outcome.isUnproven === true);
       return this.inviteRefusal.set(outcome.message);
     }
     this.inviteForm()?.clear();
     this.toast.success(`Invitation for ${email} saved. They see it under Members once signed in.`);
+  }
+
+  protected clearRefusal(): void {
+    this.inviteRefusal.set(null);
+    this.isUnproven.set(false);
   }
 
   protected confirmRevocation({ id, email }: PendingInvitation): void {

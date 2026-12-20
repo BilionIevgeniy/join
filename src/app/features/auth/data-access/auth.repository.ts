@@ -1,4 +1,4 @@
-import { inject, InjectionToken } from '@angular/core';
+import { DOCUMENT, inject, InjectionToken } from '@angular/core';
 import { JoinSupabaseClient, SUPABASE } from '@core/supabase/supabase-client';
 import { toDataError } from '@core/supabase/to-data-error';
 import { Account, SignUpDraft } from '../domain/account.model';
@@ -10,7 +10,25 @@ import { toAccount, toCurrentUser } from './auth.mapper';
  * the request fails.
  */
 export class AuthRepository {
-  constructor(private readonly client: JoinSupabaseClient) {}
+  /** @param origin - Where the app runs: a mail leads back there, also to a preview. */
+  constructor(
+    private readonly client: JoinSupabaseClient,
+    private readonly origin: string,
+  ) {}
+
+  /**
+   * Tells which account the session belongs to, `null` without one, whenever that may have changed:
+   * also in another tab, when a session has ended, and again when the tab gets the focus back.
+   * @param listener - Must not wait for the client: auth-js holds its lock while it calls.
+   * @returns Stops listening.
+   */
+  onAccountChange(listener: (account: Account | null) => void): () => void {
+    const { data } = this.client.auth.onAuthStateChange((event, session) => {
+      // The start asks for the stored session itself (`storedAccount`).
+      if (event !== 'INITIAL_SESSION') listener(session && toAccount(session.user));
+    });
+    return () => data.subscription.unsubscribe();
+  }
 
   /** The account of the session stored in this browser, or `null` without one. */
   async storedAccount(): Promise<Account | null> {
@@ -26,7 +44,10 @@ export class AuthRepository {
     const { data, error } = await this.client.auth.signUp({
       email,
       password,
-      options: { data: { first_name: firstName, last_name: lastName } },
+      options: {
+        data: { first_name: firstName, last_name: lastName },
+        emailRedirectTo: this.origin,
+      },
     });
     if (error) throw toDataError(error);
     return data.session ? toAccount(data.session.user) : null;
@@ -86,5 +107,5 @@ export class AuthRepository {
 
 export const AUTH_REPOSITORY = new InjectionToken<AuthRepository>('AUTH_REPOSITORY', {
   providedIn: 'root',
-  factory: () => new AuthRepository(inject(SUPABASE)),
+  factory: () => new AuthRepository(inject(SUPABASE), inject(DOCUMENT).location.origin),
 });

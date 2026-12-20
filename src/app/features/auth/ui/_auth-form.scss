@@ -1,0 +1,15 @@
+// What the pages put into an `app-auth-card`: their own content, so each page brings the styles.
+:host {
+  display: block;
+  width: 100%;
+}
+
+p {
+  margin: 0;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

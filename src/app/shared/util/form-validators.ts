@@ -1,4 +1,5 @@
 import { FormGroup, ValidatorFn, Validators } from '@angular/forms';
+import { isPasswordAllowed } from './password-rule';
 
 /**
  * True when the named control exists, has been touched, and is currently invalid.
@@ -9,19 +10,21 @@ export function isFieldInvalid(form: FormGroup, field: string): boolean {
   return !!(control && control.touched && control.invalid);
 }
 
+/** A standard `local@domain.tld` shape. */
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+
 /** Shared validators for an email field — required, and a standard `local@domain.tld` shape. */
 export const EMAIL_VALIDATORS: ValidatorFn[] = [
   Validators.required,
   // The longest address the database accepts (`contacts_email_valid`).
   Validators.maxLength(254),
-  Validators.pattern(/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/),
+  Validators.pattern(EMAIL_PATTERN),
 ];
 
-/** Shared validators for a password field — required, 8+ chars, mixed case, and a symbol. */
+/** Shared validators for a new password: required, and the rule of the server. */
 export const PASSWORD_VALIDATORS: ValidatorFn[] = [
   Validators.required,
-  Validators.minLength(8),
-  Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[^a-zA-Z0-9]).+$/),
+  ({ value }) => (!value || isPasswordAllowed(value) ? null : { passwordRule: true }),
 ];
 
 /**

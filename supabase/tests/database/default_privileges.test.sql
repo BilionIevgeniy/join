@@ -42,6 +42,7 @@ select is(
    where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
      and has_function_privilege('authenticated', p.oid, 'execute')),
   array['accept_invitation(uuid)',
+        'confirm_own_email()',
         'create_task_with_contacts(jsonb,uuid[],uuid)',
         'create_workspace(text)',
         'decline_invitation(uuid)',

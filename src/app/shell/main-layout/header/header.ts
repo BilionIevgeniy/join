@@ -1,7 +1,6 @@
-import { Component, ElementRef, computed, inject, output, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { RoutesEnum } from '@core/navigation/route-paths';
-import { ToastService } from '@shared/ui/toast/toast.service';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { AuthStore } from '@features/auth';
 import { WorkspacesStore } from '@features/workspaces';
@@ -19,16 +18,10 @@ import { newWorkspaceOpener } from './new-workspace-opener';
 export class Header {
   // ─── DEPENDENCIES ───────────────────────────────────────────
   private authStore = inject(AuthStore);
-  private router = inject(Router);
-  private toast = inject(ToastService);
   /** Read by the template for the switcher. */
   workspacesStore = inject(WorkspacesStore);
 
   private newWorkspace = newWorkspaceOpener();
-
-  // ─── OUTPUTS ──────────────────────────────────────────────
-  /** The user is signed out, but the login page could not be opened. */
-  loginUnavailable = output<void>();
 
   // ─── STATE ────────────────────────────────────────────────
   isDropdownOpen = signal(false);
@@ -80,19 +73,8 @@ export class Header {
     await this.newWorkspace();
   }
 
+  /** The layout opens the login once the user is signed out (`watchSession`). */
   async logout(): Promise<void> {
-    const outcome = await this.authStore.signOut();
-    if (outcome === 'failed') return;
-    try {
-      await this.router.navigate(['/', RoutesEnum.LOGIN]);
-    } catch {
-      // Offline, the code of the login page cannot load if this tab has never shown it.
-      this.loginUnavailable.emit();
-    }
-    this.toast.success(
-      outcome === 'everywhere'
-        ? 'You have been signed out.'
-        : 'You have been signed out on this device.',
-    );
+    await this.authStore.signOut();
   }
 }

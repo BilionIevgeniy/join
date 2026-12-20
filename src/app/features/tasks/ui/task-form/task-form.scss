@@ -89,6 +89,11 @@
       background: transparent;
     }
 
+    // No fixed bars inside the card.
+    .add-task__dropdown {
+      scroll-margin-bottom: 0;
+    }
+
     // ─── Compact spacing (match mobile feel) ──────────────────
     .add-task__title {
       margin-bottom: 24px;
@@ -309,7 +314,6 @@
   right: 0;
   bottom: 0;
   width: 1px;
-  height: 110%;
   background-color: var(--bg-color);
   opacity: 0.15;
 
@@ -466,6 +470,16 @@
   border: 1.5px solid var(--border-color);
   border-radius: var(--radius);
   box-shadow: 0 4px 12px rgb(0 0 0 / 10%);
+
+  // An opened list scrolls into view (appScrollIntoView). On the page it must stop above
+  // the bars fixed to the bottom: the navigation (80px), on phones the actions as well.
+  @media (max-width: 1025px) {
+    scroll-margin-bottom: 88px;
+  }
+
+  @media (max-width: 768px) {
+    scroll-margin-bottom: 156px;
+  }
 }
 
 .add-task__dropdown-item {

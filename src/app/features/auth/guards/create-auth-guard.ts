@@ -1,20 +1,16 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { ActivatedRouteSnapshot, CanActivateFn, Router, UrlTree } from '@angular/router';
 import { AuthStore } from '../data-access/auth.store';
-import { RoutesEnum } from '@core/navigation/route-paths';
 
 /**
- * Builds a `CanActivateFn` that allows navigation when `condition` is true,
- * redirecting to `redirectTo` otherwise. Shared by {@link authGuard} and
- * {@link guestGuard}, which only differ in the condition and redirect target.
+ * Builds a `CanActivateFn` that allows navigation when `condition` is true, and goes to the page
+ * `redirect` names otherwise. Shared by {@link authGuard} and {@link guestGuard}.
+ * @param redirect - Gets the route and the URL the user asked for.
  */
 export function createAuthGuard(
   condition: (authStore: AuthStore) => boolean,
-  redirectTo: RoutesEnum,
+  redirect: (router: Router, route: ActivatedRouteSnapshot, url: string) => UrlTree,
 ): CanActivateFn {
-  return () => {
-    const authStore = inject(AuthStore);
-    const router = inject(Router);
-    return condition(authStore) ? true : router.createUrlTree([redirectTo]);
-  };
+  return (route, state) =>
+    condition(inject(AuthStore)) ? true : redirect(inject(Router), route, state.url);
 }

@@ -1,4 +1,8 @@
-import { isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
+import {
+  isAuthApiError,
+  isAuthRetryableFetchError,
+  isAuthWeakPasswordError,
+} from '@supabase/supabase-js';
 import { DataError, DataErrorCode } from '@shared/util/data-error';
 
 /** Turns an error of the Supabase client into the app's own; the only code that reads its parts. */
@@ -10,20 +14,25 @@ export function toDataError(err: unknown): DataError {
 function authCodeOf(err: unknown): DataErrorCode | undefined {
   // auth-js reports a failed request (offline, HTTP 5xx) as a retryable fetch error.
   if (isAuthRetryableFetchError(err)) return 'network';
+  if (isAuthWeakPasswordError(err)) return 'weak-password';
   if (!isAuthApiError(err)) return undefined;
+  // A mail to this address a moment ago, or the hourly limit of the project: Auth has one code for
+  // both. Asking for a reset, only an address with an account can get it.
+  if (err.code === 'over_email_send_rate_limit') return 'mail-just-sent';
   if (err.status === 429) return 'rate-limited';
-  switch (err.code) {
-    case 'invalid_credentials':
-      return 'invalid-credentials';
-    case 'email_not_confirmed':
-      return 'email-not-confirmed';
-    case 'user_already_exists':
-    case 'email_exists':
-      return 'email-taken';
-    default:
-      return 'unknown';
-  }
+  return AUTH_CODES[err.code ?? ''] ?? 'unknown';
 }
+
+const AUTH_CODES: Record<string, DataErrorCode> = {
+  invalid_credentials: 'invalid-credentials',
+  email_not_confirmed: 'email-not-confirmed',
+  user_already_exists: 'email-taken',
+  email_exists: 'email-taken',
+  same_password: 'same-password',
+  weak_password: 'weak-password',
+  // Too old, used already, or replaced by a newer one.
+  otp_expired: 'link-expired',
+};
 
 /** The codes that mean one thing, whatever the message says. */
 const DATABASE_CODES: Record<string, DataErrorCode> = {

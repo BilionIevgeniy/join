@@ -27,7 +27,8 @@ from auth.users u
 where u.id in ('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222');
 
 -- As if both had confirmed their address by email: without it, nobody can invite or be invited.
-update auth.users set confirmation_sent_at = now()
+insert into private.proven_addresses (user_id, email)
+select id, lower(email) from auth.users
 where id in ('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222');
 
 -- Maria's workspace is the shared one: Jonas is a member, next to his own workspace.

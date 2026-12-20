@@ -9,7 +9,7 @@
     <app-sidebar class="sidebar" />
 
     <div class="layout__content">
-      <app-header class="header" (loginUnavailable)="isLeftBehind.set(true)" />
+      <app-header class="header" />
 
       <main #main class="main" tabindex="-1">
         @if (workspacesStore.hasFailed()) {

@@ -66,7 +66,9 @@ describe('a member of two workspaces', () => {
     expect(seen?.assignees.map(({ firstName }) => firstName)).toEqual(['Nia']);
 
     // Two contacts of one account must not lock the user out of the app.
-    const contact = await new AuthRepository(guest.client).findOwnContact(guest.id);
+    const contact = await new AuthRepository(guest.client, 'http://localhost').findOwnContact(
+      guest.id,
+    );
     expect(contact?.id).toBe((await contactOf(guest.id))?.id);
 
     await new WorkspaceRepository(guest.client).leave(shared);
