@@ -34,11 +34,12 @@ const DATABASE_CODES: Record<string, DataErrorCode> = {
   PT409: 'conflict',
   // The only unique value a user can repeat is the email of a contact.
   '23505': 'duplicate-contact',
-  // Rules of the workspaces (migration `invitations`).
+  // Rules of the workspaces (migrations `invitations` and `workspace_management`).
   JN001: 'email-not-proven',
   JN002: 'already-member',
   JN003: 'too-many-invitations',
   JN004: 'owner-cannot-leave',
+  JN005: 'workspace-limit',
 };
 
 function databaseCodeOf(err: unknown): DataErrorCode {

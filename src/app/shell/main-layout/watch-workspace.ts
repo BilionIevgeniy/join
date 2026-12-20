@@ -19,6 +19,8 @@ export function watchWorkspace(onLost: () => void): void {
 
   effect(() => {
     workspaces.contextKey();
+    // For its name, which the messages below say: the key stays when the workspace is renamed.
+    workspaces.current();
     untracked(() => {
       const workspace = workspaces.current();
       const userId = auth.currentUserId();
@@ -29,8 +31,12 @@ export function watchWorkspace(onLost: () => void): void {
       const { id, name } = previous.workspace;
       if (previous.userId !== userId || workspaces.entityMap()[id]) return;
       onLost();
-      if (workspaces.takeLeft(id)) toast.success(`You have left ${name}.`);
-      else toast.error(`You are no longer a member of ${name}.`);
+      const ending = workspaces.takeEnding(id);
+      if (ending === 'left') toast.success(`You have left ${name}.`);
+      else if (ending === 'deleted') toast.success(`${name} has been deleted.`);
+      // The database does not tell a former member which of the two it was.
+      else
+        toast.error(`You no longer have access to ${name}. It was deleted, or you were removed.`);
     });
   });
 }

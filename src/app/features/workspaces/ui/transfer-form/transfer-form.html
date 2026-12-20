@@ -1,0 +1,30 @@
+<form class="transfer-form" [formRoot]="form">
+  @let member = form.memberId();
+  @let error = member.touched() ? member.errors()[0] : undefined;
+  <label class="transfer-form__label" for="new-owner">New owner</label>
+  <div class="transfer-form__row">
+    <select
+      id="new-owner"
+      class="transfer-form__select"
+      [formField]="form.memberId"
+      [attr.aria-invalid]="!!error"
+      aria-describedby="new-owner-error"
+      (change)="edited.emit()"
+    >
+      <option value="">Choose a member</option>
+      @for (candidate of candidates(); track candidate.id) {
+        <option [value]="candidate.id">
+          {{ candidate.firstName }} {{ candidate.lastName }} ({{ candidate.email }})
+        </option>
+      }
+    </select>
+    <app-button
+      type="submit"
+      variant="outline"
+      size="small"
+      label="Hand over"
+      [disabled]="isSaving()"
+    />
+  </div>
+  <p id="new-owner-error" class="transfer-form__error" aria-live="polite">{{ error?.message }}</p>
+</form>

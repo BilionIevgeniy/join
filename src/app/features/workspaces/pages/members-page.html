@@ -47,6 +47,11 @@
         />
       </div>
     }
+    @if (permissions().canRename) {
+      <p class="members-page__settings">
+        <a [routerLink]="settingsRoute">Workspace settings</a>: rename it, hand it over or delete it
+      </p>
+    }
   </section>
 
   @if (permissions().canInvite) {
@@ -54,11 +59,36 @@
       <h2 id="invite-heading">Invite someone</h2>
       <p>They become a member once they accept. The invitation is open for 14 days.</p>
       <app-invite-form
-        [isSending]="membersStore.isSaving()"
+        [isSending]="isInviting()"
         [refusal]="inviteRefusal()"
         (edited)="inviteRefusal.set(null)"
         (invited)="invite($event)"
       />
+    </section>
+
+    <section class="members-page__section" aria-labelledby="pending-heading">
+      <h2 id="pending-heading">Open invitations</h2>
+      @if (pendingStore.entities().length > 0) {
+        <app-pending-invitation-list
+          [invitations]="pendingStore.entities()"
+          (revoked)="confirmRevocation($event)"
+        />
+      } @else if (pendingStore.isLoading()) {
+        <app-loader />
+      } @else if (pendingStore.loadError()) {
+        <div class="members-page__error" role="alert">
+          <p>The open invitations could not be loaded.</p>
+          <app-button
+            variant="outline"
+            size="small"
+            label="Try again"
+            ariaLabel="Load open invitations again"
+            (click)="pendingStore.reload()"
+          />
+        </div>
+      } @else {
+        <p>No invitation is waiting for an answer.</p>
+      }
     </section>
   } @else if (workspace()?.isDemo) {
     <p>This demo board is yours alone. Sign up to work with a team.</p>

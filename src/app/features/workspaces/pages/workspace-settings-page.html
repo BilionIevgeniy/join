@@ -1,0 +1,66 @@
+@if (permissions().canRename) {
+  <div class="settings-page">
+    <h1 class="settings-page__title">Workspace settings</h1>
+
+    <section class="settings-page__section" aria-labelledby="name-heading">
+      <h2 id="name-heading">Name</h2>
+      <app-workspace-name-form
+        submitLabel="Save"
+        [workspaceId]="workspace()?.id ?? null"
+        [name]="workspace()?.name ?? ''"
+        [isSaving]="settingsStore.isSaving()"
+        [refusal]="nameRefusal()"
+        (edited)="nameRefusal.set(null)"
+        (saved)="rename($event)"
+      />
+    </section>
+
+    @if (knowsMembers()) {
+      <section class="settings-page__section" aria-labelledby="owner-heading">
+        <h2 id="owner-heading">Owner</h2>
+        <p>
+          You own this workspace. Hand it over before you leave it: every workspace has exactly one
+          owner.
+        </p>
+        @if (others().length > 0) {
+          <app-transfer-form
+            [candidates]="others()"
+            [isSaving]="settingsStore.isSaving()"
+            (edited)="transferRefusal.set(null)"
+            (chosen)="confirmTransfer($event)"
+          />
+        } @else {
+          <p>Nobody else is in it yet. Invite the next owner on the members page first.</p>
+        }
+        <!-- Not in the form, which goes when the last other member has left. -->
+        <app-form-error [message]="transferRefusal()" />
+      </section>
+
+      <section class="settings-page__section" aria-labelledby="delete-heading">
+        <h2 id="delete-heading">Delete the workspace</h2>
+        <p>Everything in it goes for good, for everyone.</p>
+        <app-button
+          class="settings-page__delete"
+          variant="outline"
+          label="Delete this workspace"
+          (click)="confirmDeletion()"
+        />
+      </section>
+    } @else if (membersStore.isLoading()) {
+      <div class="settings-page__section"><app-loader /></div>
+    } @else {
+      <div class="settings-page__section" role="alert">
+        <p>
+          The members could not be loaded, so the workspace cannot be handed over or deleted now.
+        </p>
+        <app-button
+          variant="outline"
+          size="small"
+          label="Try again"
+          ariaLabel="Load members again"
+          (click)="membersStore.reload()"
+        />
+      </div>
+    }
+  </div>
+}

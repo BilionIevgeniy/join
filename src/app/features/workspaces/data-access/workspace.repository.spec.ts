@@ -84,6 +84,17 @@ describe('WorkspaceRepository', () => {
       { p_workspace_id: 'w1', p_user_id: 'u2' },
       (r: WorkspaceRepository) => r.removeMember('w1', 'u2'),
     ],
+    ['create_workspace', { p_name: 'Club' }, (r: WorkspaceRepository) => r.create('Club')],
+    [
+      'rename_workspace',
+      { p_workspace_id: 'w1', p_name: 'Club' },
+      (r: WorkspaceRepository) => r.rename('w1', 'Club'),
+    ],
+    [
+      'revoke_invitation',
+      { p_workspace_id: 'w1', p_id: 'i1' },
+      (r: WorkspaceRepository) => r.revoke('w1', 'i1'),
+    ],
   ])('calls %s, and throws a DataError when it fails', async (name, body, call) => {
     const { client, requests } = fakeSupabase({ body: 'w1' }, serverError);
     const repository = new WorkspaceRepository(client);
@@ -91,6 +102,57 @@ describe('WorkspaceRepository', () => {
     await call(repository);
     expect(requests[0]).toMatchObject({ method: 'POST', path: `/rpc/${name}`, body });
     await expect(call(repository)).rejects.toMatchObject({ name: 'DataError', code: 'unknown' });
+  });
+
+  it.each([
+    ['delete_workspace', { p_workspace_id: 'w1' }, (r: WorkspaceRepository) => r.delete('w1')],
+    [
+      'transfer_ownership',
+      { p_workspace_id: 'w1', p_user_id: 'u2' },
+      (r: WorkspaceRepository) => r.transfer('w1', 'u2'),
+    ],
+  ])('%s answers with the new workspace, if there is one', async (name, body, call) => {
+    const { client, requests } = fakeSupabase(
+      { body: [{ id: 'w9', name: "Anna's workspace" }] },
+      { body: [] },
+    );
+    const repository = new WorkspaceRepository(client);
+
+    expect(await call(repository)).toEqual({
+      id: 'w9',
+      name: "Anna's workspace",
+      role: 'owner',
+      isDemo: false,
+    });
+    expect(requests[0]).toMatchObject({ method: 'POST', path: `/rpc/${name}`, body });
+    expect(await call(repository)).toBeNull();
+  });
+
+  it('loads the open invitations of a workspace', async () => {
+    const { client, requests } = fakeSupabase({
+      body: [{ id: 'i1', email: 'cleo@example.com', expires_at: '2027-01-02T10:00:00Z' }],
+    });
+
+    expect(await new WorkspaceRepository(client).loadPending('w1', signal)).toEqual([
+      { id: 'i1', email: 'cleo@example.com', expiresAt: '2027-01-02T10:00:00Z' },
+    ]);
+    expect(requests[0].body).toEqual({ p_workspace_id: 'w1' });
+  });
+
+  it.each([
+    ['invite', (r: WorkspaceRepository) => r.invite('w1', 'a@b.de')],
+    ['loadPending', (r: WorkspaceRepository) => r.loadPending('w1', signal)],
+    ['revoke', (r: WorkspaceRepository) => r.revoke('w1', 'i1')],
+    ['removeMember', (r: WorkspaceRepository) => r.removeMember('w1', 'u2')],
+    ['rename', (r: WorkspaceRepository) => r.rename('w1', 'Club')],
+    ['delete', (r: WorkspaceRepository) => r.delete('w1')],
+    ['transfer', (r: WorkspaceRepository) => r.transfer('w1', 'u2')],
+  ])('%s tells a user who is not the owner apart', async (_method, call) => {
+    const { client } = fakeSupabase({ status: 403, body: { code: '42501', message: 'refused' } });
+
+    await expect(call(new WorkspaceRepository(client))).rejects.toMatchObject({
+      code: 'not-owner',
+    });
   });
 
   it.each([

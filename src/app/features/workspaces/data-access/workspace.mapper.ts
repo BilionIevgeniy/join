@@ -1,5 +1,5 @@
 import { Database } from '@core/supabase/database.types';
-import { Invitation } from '../domain/invitation.model';
+import { Invitation, PendingInvitation } from '../domain/invitation.model';
 import { Member } from '../domain/member.model';
 import { Workspace, WorkspaceRole } from '../domain/workspace.model';
 
@@ -13,7 +13,9 @@ export type MemberRow = Pick<Tables['workspace_members']['Row'], 'user_id' | 'ro
     'first_name' | 'last_name' | 'email' | 'color' | 'initials'
   > | null;
 };
-export type InvitationRow = Database['public']['Functions']['my_invitations']['Returns'][number];
+type Functions = Database['public']['Functions'];
+export type PendingInvitationRow = Functions['pending_invitations']['Returns'][number];
+export type InvitationRow = Functions['my_invitations']['Returns'][number];
 
 /** The casts of `role` are safe: a check constraint refuses any other value. */
 export function toWorkspace({ role, workspace }: MembershipRow): Workspace {
@@ -55,4 +57,13 @@ export function toInvitation(row: InvitationRow): Invitation {
     inviterName: row.inviter_name ?? '',
     expiresAt: row.expires_at,
   };
+}
+
+export function toPendingInvitation(row: PendingInvitationRow): PendingInvitation {
+  return { id: row.id, email: row.email, expiresAt: row.expires_at };
+}
+
+/** Deleting or handing over the last own workspace answers with a new one, else with no row. */
+export function toReplacement(rows: { id: string; name: string }[]): Workspace | null {
+  return rows.length > 0 ? { ...rows[0], role: 'owner', isDemo: false } : null;
 }

@@ -6,6 +6,8 @@
  * - `duplicate-contact`: the workspace has a contact with this email address
  * - `email-not-proven`: the user has to confirm their own address first
  * - `already-member`, `too-many-invitations`, `owner-cannot-leave`: the workspace refused it
+ * - `workspace-limit`: the user owns as many workspaces as one account can
+ * - `not-owner`: only the owner may do it, and the user is not the owner (any more)
  * - `demo-quota`: the demo board has reached its limit
  * - `network`: a sign-in or sign-up request never reached the server
  * - `rate-limited`: too many sign-in requests from this network
@@ -21,6 +23,8 @@ export type DataErrorCode =
   | 'already-member'
   | 'too-many-invitations'
   | 'owner-cannot-leave'
+  | 'workspace-limit'
+  | 'not-owner'
   | 'demo-quota'
   | 'network'
   | 'rate-limited'

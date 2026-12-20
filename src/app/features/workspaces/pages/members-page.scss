@@ -45,6 +45,15 @@
   margin-bottom: 48px;
 }
 
+.members-page__settings {
+  padding-top: 24px;
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
+
 .members-page__error {
   margin-bottom: 32px;
 }

@@ -1,5 +1,5 @@
 import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { RoutesEnum } from '@core/navigation/route-paths';
 import { AuthStore } from '@features/auth';
 import { Button } from '@shared/ui/button/button';
@@ -9,18 +9,27 @@ import { ModalService } from '@shared/ui/modal/modal.service';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { InvitationsStore } from '../data-access/invitations.store';
 import { MembersStore } from '../data-access/members.store';
+import { PendingInvitationsStore } from '../data-access/pending-invitations.store';
 import { WorkspacesStore } from '../data-access/workspaces.store';
-import { Invitation } from '../domain/invitation.model';
+import { Invitation, PendingInvitation } from '../domain/invitation.model';
 import { Member } from '../domain/member.model';
-import { InvitationList, InviteForm, MemberList } from '../ui';
+import { InvitationList, InviteForm, MemberList, PendingInvitationList } from '../ui';
 
 /**
  * MembersPage — the invitations to the user, the members of the current workspace, and what the
- * user may do: an owner invites and removes, a member leaves.
+ * user may do: an owner invites, withdraws and removes, a member leaves.
  */
 @Component({
   selector: 'app-members-page',
-  imports: [Button, InvitationList, InviteForm, Loader, MemberList],
+  imports: [
+    Button,
+    InvitationList,
+    InviteForm,
+    Loader,
+    MemberList,
+    PendingInvitationList,
+    RouterLink,
+  ],
   templateUrl: './members-page.html',
   styleUrl: './members-page.scss',
 })
@@ -32,6 +41,8 @@ export class MembersPage implements OnInit {
   private router = inject(Router);
   protected invitationsStore = inject(InvitationsStore);
   protected membersStore = inject(MembersStore);
+  protected pendingStore = inject(PendingInvitationsStore);
+  protected readonly settingsRoute = `/${RoutesEnum.WORKSPACE}`;
 
   protected workspace = this.workspacesStore.current;
   protected permissions = this.workspacesStore.permissions;
@@ -44,6 +55,7 @@ export class MembersPage implements OnInit {
 
   /** Shown in the form, next to the address it is about. */
   protected inviteRefusal = signal<string | null>(null);
+  protected isInviting = signal(false);
 
   private heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private inviteForm = viewChild(InviteForm);
@@ -52,14 +64,46 @@ export class MembersPage implements OnInit {
   ngOnInit(): void {
     this.membersStore.reload();
     this.invitationsStore.reload();
+    this.pendingStore.reload();
   }
 
   protected async invite(email: string): Promise<void> {
     this.inviteRefusal.set(null);
-    const outcome = await this.membersStore.invite(email);
-    if (!outcome.isSent) return this.inviteRefusal.set(outcome.message);
+    this.isInviting.set(true);
+    const outcome = await this.pendingStore.invite(email);
+    this.isInviting.set(false);
+    if (!outcome.isSent) {
+      // The user may not be the owner any more.
+      this.workspacesStore.reload();
+      return this.inviteRefusal.set(outcome.message);
+    }
     this.inviteForm()?.clear();
     this.toast.success(`Invitation for ${email} saved. They see it under Members once signed in.`);
+  }
+
+  protected confirmRevocation({ id, email }: PendingInvitation): void {
+    const modal = this.modalService.open(ConfirmDialog, {
+      inputs: {
+        heading: `Withdraw the invitation for ${email}?`,
+        text: 'They can no longer accept it. You can invite them again at any time.',
+        confirmLabel: 'Withdraw',
+      },
+      syncInputs: { isBusy: this.pendingStore.isSaving },
+      actions: {
+        confirmed: async () => {
+          if (this.pendingStore.isSaving()) return;
+          const outcome = await this.pendingStore.revoke(id);
+          if (outcome === 'failed') return this.workspacesStore.reload();
+          await modal.close();
+          this.focusHeading();
+          if (outcome === 'revoked') return this.toast.success('The invitation is withdrawn.');
+          // Accepted meanwhile, perhaps: then they are in the list of members.
+          this.membersStore.reload();
+          this.toast.error('This invitation was no longer open.');
+        },
+        cancelled: () => modal.close(),
+      },
+    });
   }
 
   /** The joined workspace opens, so the board is where the user wants to be. */

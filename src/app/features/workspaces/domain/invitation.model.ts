@@ -7,3 +7,11 @@ export interface Invitation {
   /** An ISO timestamp. */
   expiresAt: string;
 }
+
+/** An open invitation as the owner of the workspace sees it. */
+export interface PendingInvitation {
+  id: string;
+  email: string;
+  /** An ISO timestamp. */
+  expiresAt: string;
+}

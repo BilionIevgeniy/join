@@ -24,7 +24,6 @@ describe('the stores of the workspaces feature', () => {
     loadOfUser: vi.fn(),
     loadMembers: vi.fn(),
     loadInvitations: vi.fn(),
-    invite: vi.fn(),
     accept: vi.fn(),
     decline: vi.fn(),
     leave: vi.fn(),
@@ -200,8 +199,8 @@ describe('the stores of the workspaces feature', () => {
       expect(store.entities()).toEqual([own]);
       expect(store.currentWorkspaceId()).toBe('w1');
       // Told once: a later removal from it is another story.
-      expect(store.takeLeft('w2')).toBe(true);
-      expect(store.takeLeft('w2')).toBe(false);
+      expect(store.takeEnding('w2')).toBe('left');
+      expect(store.takeEnding('w2')).toBeNull();
     });
 
     it('is done when the owner was faster', async () => {
@@ -219,8 +218,11 @@ describe('the stores of the workspaces feature', () => {
       repository.leave.mockRejectedValue(new DataError('owner-cannot-leave', null));
 
       expect(await store.leave()).toBe(false);
+      expect(store.takeEnding('w1')).toBeNull();
       expect(store.entities()).toHaveLength(2);
-      expect(toast.error).toHaveBeenCalledWith('The owner cannot leave the workspace.');
+      expect(toast.error).toHaveBeenCalledWith(
+        'You own this workspace. Hand it over or delete it first.',
+      );
     });
   });
 
@@ -240,21 +242,6 @@ describe('the stores of the workspaces feature', () => {
       expect(store.entities()).toEqual([]);
       await settled();
       expect(repository.loadMembers).toHaveBeenLastCalledWith('w2', expect.anything());
-    });
-
-    it('are invited by email', async () => {
-      const store = await loadedMembers();
-      repository.invite.mockResolvedValue(undefined);
-
-      expect(await store.invite('new@example.com')).toEqual({ isSent: true });
-      expect(repository.invite).toHaveBeenCalledWith('w1', 'new@example.com');
-
-      repository.invite.mockRejectedValue(new DataError('already-member', null));
-      expect(await store.invite('ben@example.com')).toEqual({
-        isSent: false,
-        message: 'This person is already a member.',
-      });
-      expect(toast.error).not.toHaveBeenCalled();
     });
 
     it.each([

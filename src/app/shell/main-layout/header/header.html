@@ -25,6 +25,7 @@
         <!-- Benutzer Dropdown -->
         <div class="user-dropdown">
           <button
+            #userButton
             class="user-button"
             aria-label="User menu"
             aria-haspopup="true"
@@ -42,6 +43,16 @@
           <!-- Dropdown Menü -->
           @if (isDropdownOpen()) {
             <div class="dropdown-menu" [class.dropdown-menu--closing]="isDropdownClosing()">
+              @if (permissions().canRename) {
+                <a [routerLink]="settingsRoute" class="dropdown-item" (click)="closeDropdown()"
+                  >Workspace settings</a
+                >
+              }
+              @if (!isGuest()) {
+                <button type="button" class="dropdown-item" (click)="openNewWorkspace()">
+                  New workspace
+                </button>
+              }
               <a routerLink="/help" class="dropdown-item dropdown-item--mobile-help">Help</a>
               <a routerLink="/legal-notice" class="dropdown-item">Legal Notice</a>
               <a routerLink="/privacy-policy" class="dropdown-item">Privacy Policy</a>

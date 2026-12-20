@@ -1,0 +1,37 @@
+:host {
+  display: block;
+}
+
+.workspace-name-form__label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+
+.workspace-name-form__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.workspace-name-form__input {
+  box-sizing: border-box;
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 10px 16px;
+  font-size: 16px;
+  background: white;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+
+  &[aria-invalid='true'] {
+    border-color: var(--error-color);
+  }
+}
+
+.workspace-name-form__error {
+  min-height: 20px; // the message appears without moving what is below
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #b32b00; // the error red, dark enough for small text
+}

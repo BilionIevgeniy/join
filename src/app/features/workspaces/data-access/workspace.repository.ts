@@ -1,15 +1,23 @@
 import { inject, InjectionToken } from '@angular/core';
 import { JoinSupabaseClient, SUPABASE } from '@core/supabase/supabase-client';
 import { toDataError } from '@core/supabase/to-data-error';
-import { Invitation } from '../domain/invitation.model';
+import { DataError } from '@shared/util/data-error';
+import { Invitation, PendingInvitation } from '../domain/invitation.model';
 import { Member } from '../domain/member.model';
 import { Workspace } from '../domain/workspace.model';
-import { MemberRow, toInvitation, toMember, toWorkspace } from './workspace.mapper';
+import {
+  MemberRow,
+  toInvitation,
+  toMember,
+  toPendingInvitation,
+  toReplacement,
+  toWorkspace,
+} from './workspace.mapper';
 
 /**
  * Reads workspaces, members and invitations, and calls the functions that change them. Every
  * method throws a `DataError` when the request fails, with the code `gone` for an invitation or a
- * membership that has ended.
+ * membership that has ended, and `not-owner` for what only the owner may do.
  */
 export class WorkspaceRepository {
   constructor(private readonly client: JoinSupabaseClient) {}
@@ -59,7 +67,23 @@ export class WorkspaceRepository {
       p_workspace_id: workspaceId,
       p_email: email,
     });
-    if (error) throw toDataError(error);
+    if (error) throw toOwnerError(error);
+  }
+
+  /** The open invitations of a workspace, for its owner. */
+  async loadPending(workspaceId: string, signal?: AbortSignal): Promise<PendingInvitation[]> {
+    const query = this.client.rpc('pending_invitations', { p_workspace_id: workspaceId });
+    const { data, error } = await (signal ? query.abortSignal(signal) : query);
+    if (error) throw toOwnerError(error);
+    return data.map(toPendingInvitation);
+  }
+
+  async revoke(workspaceId: string, invitationId: string): Promise<void> {
+    const { error } = await this.client.rpc('revoke_invitation', {
+      p_workspace_id: workspaceId,
+      p_id: invitationId,
+    });
+    if (error) throw toOwnerError(error);
   }
 
   /** @returns The id of the workspace the user is a member of now. */
@@ -84,8 +108,53 @@ export class WorkspaceRepository {
       p_workspace_id: workspaceId,
       p_user_id: userId,
     });
-    if (error) throw toDataError(error);
+    if (error) throw toOwnerError(error);
   }
+
+  /** @returns The id of the new workspace, which the user owns. */
+  async create(name: string): Promise<string> {
+    const { data, error } = await this.client.rpc('create_workspace', { p_name: name });
+    if (error) throw toDataError(error);
+    return data;
+  }
+
+  async rename(workspaceId: string, name: string): Promise<void> {
+    const { error } = await this.client.rpc('rename_workspace', {
+      p_workspace_id: workspaceId,
+      p_name: name,
+    });
+    if (error) throw toOwnerError(error);
+  }
+
+  /**
+   * Deletes the workspace with everything in it.
+   * @returns The new workspace of a user who owned no other one, else `null`.
+   */
+  async delete(workspaceId: string): Promise<Workspace | null> {
+    const { data, error } = await this.client.rpc('delete_workspace', {
+      p_workspace_id: workspaceId,
+    });
+    if (error) throw toOwnerError(error);
+    return toReplacement(data);
+  }
+
+  /**
+   * Makes another member the owner; the user stays as a member.
+   * @returns The same as {@link delete}.
+   */
+  async transfer(workspaceId: string, userId: string): Promise<Workspace | null> {
+    const { data, error } = await this.client.rpc('transfer_ownership', {
+      p_workspace_id: workspaceId,
+      p_user_id: userId,
+    });
+    if (error) throw toOwnerError(error);
+    return toReplacement(data);
+  }
+}
+
+/** The functions for owners refuse everyone else with 42501, and use that code for nothing else. */
+function toOwnerError(error: { code: string }): DataError {
+  return error.code === '42501' ? new DataError('not-owner', error) : toDataError(error);
 }
 
 export const WORKSPACE_REPOSITORY = new InjectionToken<WorkspaceRepository>(
