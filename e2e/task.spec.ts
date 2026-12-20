@@ -1,7 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect, Locator, test } from '@playwright/test';
 import { signUp } from './support/auth';
-import { createTask, moveTask, taskCard } from './support/board';
+import { column, createTask, moveTask, taskCard } from './support/board';
 import { uniqueText } from './support/test-data';
+import { waitForForm } from './support/wait-for-form';
 import { waitForWrite } from './support/wait-for-write';
 
 const SUBTASK = 'Write the agenda';
@@ -52,3 +53,31 @@ test('a user creates a task, moves it, finishes its subtask and deletes it', asy
     await expect(taskCard(page, 'In progress', title)).toBeHidden();
   });
 });
+
+test('the lists of the task form open in full view on a low screen', async ({ page, isMobile }) => {
+  const user = await signUp(page);
+  await page.setViewportSize({ width: isMobile ? 375 : 1440, height: 650 });
+  await page.goto('/board');
+  await column(page, 'To do').getByRole('button', { name: 'Add task', exact: true }).click();
+  await waitForForm(page.getByRole('button', { name: 'Medium', exact: true }));
+
+  const lastCategory = page.getByRole('button', { name: 'Technical Task', exact: true });
+  const contact = page.getByRole('checkbox', { name: user.fullName });
+
+  // A real click would scroll to the option itself, so the test asks what is on the screen.
+  await page.getByLabel('Category *', { exact: true }).click();
+  await expect.poll(() => isOnTop(lastCategory)).toBe(true);
+  await lastCategory.click();
+
+  await page.getByLabel('Assigned to', { exact: true }).click();
+  await expect.poll(() => isOnTop(contact)).toBe(true);
+});
+
+/** Whether the user sees the bottom of an element: not cut off by its form, not below a bar. */
+function isOnTop(element: Locator): Promise<boolean> {
+  return element.evaluate((node) => {
+    const { left, width, bottom } = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(left + width / 2, bottom - 2);
+    return hit !== null && node.contains(hit);
+  });
+}

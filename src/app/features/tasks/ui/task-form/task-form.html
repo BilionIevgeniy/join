@@ -105,7 +105,7 @@
             @if (isCategoryDropdownOpen()) {
               <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- mouse shortcut; the input or checkbox inside and Esc cover the keyboard. The kit combobox replaces this dropdown in feature 11 (context/features/plan/11.design-tokens-and-ui-kit.md) -->
               <div class="add-task__dropdown-backdrop" (click)="closeCategoryDropdown()"></div>
-              <div class="add-task__dropdown">
+              <div class="add-task__dropdown" appScrollIntoView>
                 @for (cat of categories; track cat) {
                   <button
                     type="button"
@@ -182,7 +182,7 @@
             @if (isDropdownOpen()) {
               <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- mouse shortcut; the input or checkbox inside and Esc cover the keyboard. The kit combobox replaces this dropdown in feature 11 (context/features/plan/11.design-tokens-and-ui-kit.md) -->
               <div class="add-task__dropdown-backdrop" (click)="closeDropdown()"></div>
-              <div class="add-task__dropdown">
+              <div class="add-task__dropdown" appScrollIntoView>
                 @for (contact of filteredContacts(); track contact.id) {
                   <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- mouse shortcut; the input or checkbox inside and Esc cover the keyboard. The kit combobox replaces this dropdown in feature 11 (context/features/plan/11.design-tokens-and-ui-kit.md) -->
                   <div

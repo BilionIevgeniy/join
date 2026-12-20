@@ -42,10 +42,13 @@ describe('TaskForm', () => {
     reloadRequested.mockClear();
     // jsdom has no date picker; the form opens it on a click.
     HTMLInputElement.prototype.showPicker = vi.fn();
+    // jsdom has no layout and no scrollIntoView; e2e/task.spec.ts checks that a list is visible.
+    Element.prototype.scrollIntoView = vi.fn();
   });
 
   afterEach(() => {
     delete (HTMLInputElement.prototype as Partial<HTMLInputElement>).showPicker;
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
 
   function renderForm(edited: Task | null = null) {
