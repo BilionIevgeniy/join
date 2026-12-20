@@ -5,6 +5,7 @@ export enum RoutesEnum {
   ADD_TASK = 'add-task',
   CONTACTS = 'contacts',
   MEMBERS = 'members',
+  WORKSPACE = 'workspace',
   LOGIN = 'login',
   SIGNUP = 'signup',
   PRIVACY_POLICY = 'privacy-policy',

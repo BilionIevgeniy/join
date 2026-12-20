@@ -1,0 +1,43 @@
+// Not inline, or Chromium gives a click on a button inside to the host.
+:host {
+  display: block;
+}
+
+.settings-page {
+  box-sizing: border-box;
+  max-width: 880px;
+  padding: 64px 80px 80px;
+  font-size: 16px;
+
+  @media (width <= 1025px) {
+    padding: 48px 16px;
+  }
+
+  h2 {
+    margin: 0 0 16px;
+    font-size: 27px;
+  }
+
+  p {
+    margin: 0 0 16px;
+  }
+}
+
+.settings-page__title {
+  margin: 0 0 32px;
+  font-size: 61px;
+
+  @media (width <= 1025px) {
+    font-size: 47px;
+  }
+}
+
+.settings-page__section {
+  position: relative;
+  min-height: 80px; // room for the loader
+  margin-bottom: 48px;
+}
+
+.settings-page__delete {
+  width: fit-content;
+}

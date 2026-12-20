@@ -1,5 +1,5 @@
 import { computed, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { render, screen, within } from '@testing-library/angular/zoneless';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,8 +8,9 @@ import { ModalService } from '@shared/ui/modal/modal.service';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { InvitationsStore } from '../data-access/invitations.store';
 import { MembersStore } from '../data-access/members.store';
+import { PendingInvitationsStore } from '../data-access/pending-invitations.store';
 import { WorkspacesStore } from '../data-access/workspaces.store';
-import { Invitation } from '../domain/invitation.model';
+import { Invitation, PendingInvitation } from '../domain/invitation.model';
 import { Member } from '../domain/member.model';
 import { permissionsFor } from '../domain/permissions';
 import { Workspace } from '../domain/workspace.model';
@@ -30,16 +31,23 @@ const invitation: Invitation = {
   inviterName: 'Cleo Curie',
   expiresAt: '2027-01-02T10:00:00Z',
 };
+const pendingCleo: PendingInvitation = {
+  id: 'p1',
+  email: 'cleo@example.com',
+  expiresAt: '2027-01-02T10:00:00Z',
+};
 
 describe('MembersPage', () => {
   const current = signal<Workspace | null>(team);
   const members = signal<Member[]>([]);
   const membersError = signal<unknown>(undefined);
   const invitations = signal<Invitation[]>([]);
+  const pending = signal<PendingInvitation[]>([]);
+  const pendingError = signal<unknown>(undefined);
   const isSaving = signal(false);
   const isLoading = signal(false);
   const toast = { success: vi.fn(), error: vi.fn() };
-  const router = { navigate: vi.fn() };
+  const navigate = vi.fn();
   const calls = {
     invite: vi.fn(),
     remove: vi.fn(),
@@ -47,6 +55,9 @@ describe('MembersPage', () => {
     decline: vi.fn(),
     leave: vi.fn(),
     reloadMembers: vi.fn(),
+    reloadWorkspaces: vi.fn(),
+    reloadPending: vi.fn(),
+    revoke: vi.fn(),
   };
 
   beforeEach(() => {
@@ -55,6 +66,8 @@ describe('MembersPage', () => {
     members.set([anna, ben]);
     membersError.set(undefined);
     invitations.set([]);
+    pending.set([]);
+    pendingError.set(undefined);
     isLoading.set(false);
   });
 
@@ -64,7 +77,7 @@ describe('MembersPage', () => {
     const result = await render(MembersPage, {
       providers: [
         { provide: AuthStore, useValue: { currentUserId: signal('u1') } },
-        { provide: Router, useValue: router },
+        provideRouter([]),
         { provide: ToastService, useValue: toast },
         {
           provide: WorkspacesStore,
@@ -73,6 +86,7 @@ describe('MembersPage', () => {
             isSaving,
             permissions: computed(() => permissionsFor(current())),
             leave: calls.leave,
+            reload: calls.reloadWorkspaces,
           },
         },
         {
@@ -82,9 +96,20 @@ describe('MembersPage', () => {
             isLoading,
             isSaving,
             loadError: membersError,
-            invite: calls.invite,
             remove: calls.remove,
             reload: calls.reloadMembers,
+          },
+        },
+        {
+          provide: PendingInvitationsStore,
+          useValue: {
+            entities: pending,
+            isLoading: signal(false),
+            isSaving,
+            loadError: pendingError,
+            invite: calls.invite,
+            revoke: calls.revoke,
+            reload: calls.reloadPending,
           },
         },
         {
@@ -100,7 +125,9 @@ describe('MembersPage', () => {
         },
       ],
     });
-    return { ...result, modal: result.fixture.debugElement.injector.get(ModalService) };
+    const { injector } = result.fixture.debugElement;
+    vi.spyOn(injector.get(Router), 'navigate').mockImplementation(navigate);
+    return { ...result, modal: injector.get(ModalService) };
   }
 
   /** The dialog is made outside the page; the layout, which shows it, is not rendered here. */
@@ -120,6 +147,10 @@ describe('MembersPage', () => {
     expect(screen.getByText('ben@example.com')).toBeVisible();
     expect(screen.getAllByRole('button', { name: /^Remove/ })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Leave this workspace' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Workspace settings' })).toHaveAttribute(
+      'href',
+      '/workspace',
+    );
   });
 
   it('lets a member leave, but neither invite nor remove', async () => {
@@ -129,6 +160,8 @@ describe('MembersPage', () => {
     expect(screen.getByRole('button', { name: 'Leave this workspace' })).toBeVisible();
     expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
     expect(screen.queryByLabelText('Email address')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Workspace settings' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Open invitations' })).toBeNull();
   });
 
   it('tells a demo visitor why they cannot invite', async () => {
@@ -172,6 +205,8 @@ describe('MembersPage', () => {
       expect(toast.success).not.toHaveBeenCalled();
       expect(screen.getByRole('alert')).toHaveTextContent('Already a member.');
 
+      expect(calls.reloadWorkspaces).toHaveBeenCalledOnce();
+
       await userEvent.type(email(), 'x');
       expect(screen.getByRole('alert')).toBeEmptyDOMElement();
     });
@@ -187,6 +222,69 @@ describe('MembersPage', () => {
       expect(email()).toHaveFocus();
       expect(email()).toHaveAccessibleDescription(message);
       expect(calls.invite).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('open invitations', () => {
+    const withdraw = () =>
+      userEvent.click(
+        screen.getByRole('button', { name: 'Withdraw the invitation for cleo@example.com' }),
+      );
+
+    it('are shown with their end, and an empty list says so', async () => {
+      const { fixture } = await renderPage();
+      expect(screen.getByText('No invitation is waiting for an answer.')).toBeVisible();
+
+      pending.set([pendingCleo]);
+      await fixture.whenStable();
+      expect(screen.getByText('cleo@example.com')).toBeVisible();
+      expect(screen.getByText('Open until January 2, 2027')).toBeVisible();
+    });
+
+    it('offer a retry when they cannot be loaded', async () => {
+      pendingError.set(new Error('offline'));
+      await renderPage();
+      calls.reloadPending.mockClear();
+      await userEvent.click(screen.getByRole('button', { name: 'Load open invitations again' }));
+
+      expect(calls.reloadPending).toHaveBeenCalledOnce();
+    });
+
+    it('are withdrawn once confirmed', async () => {
+      pending.set([pendingCleo]);
+      calls.revoke.mockResolvedValue('revoked');
+      const { modal } = await renderPage();
+      await withdraw();
+      expect(calls.revoke).not.toHaveBeenCalled();
+      await userEvent.click(dialog(modal).getByRole('button', { name: 'Withdraw' }));
+
+      expect(calls.revoke).toHaveBeenCalledExactlyOnceWith('p1');
+      await vi.waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith('The invitation is withdrawn.'),
+      );
+    });
+
+    it('load the members when one was answered first', async () => {
+      pending.set([pendingCleo]);
+      calls.revoke.mockResolvedValue('gone');
+      const { modal } = await renderPage();
+      calls.reloadMembers.mockClear();
+      await withdraw();
+      await userEvent.click(dialog(modal).getByRole('button', { name: 'Withdraw' }));
+
+      await vi.waitFor(() => expect(calls.reloadMembers).toHaveBeenCalledOnce());
+      expect(toast.error).toHaveBeenCalledWith('This invitation was no longer open.');
+    });
+
+    it('keep the dialog after an error', async () => {
+      pending.set([pendingCleo]);
+      calls.revoke.mockResolvedValue('failed');
+      const { modal } = await renderPage();
+      await withdraw();
+      await userEvent.click(dialog(modal).getByRole('button', { name: 'Withdraw' }));
+
+      expect(modal.isClosing()).toBe(false);
+      expect(calls.reloadWorkspaces).toHaveBeenCalledOnce();
     });
   });
 
@@ -253,12 +351,12 @@ describe('MembersPage', () => {
 
     it('opens the board once accepted, and then says so', async () => {
       calls.accept.mockResolvedValue({ id: 'w2' });
-      router.navigate.mockResolvedValue(true);
+      navigate.mockResolvedValue(true);
       await renderPage();
       await userEvent.click(screen.getByRole('button', { name: 'Accept Club' }));
 
       expect(calls.accept).toHaveBeenCalledExactlyOnceWith(invitation);
-      expect(router.navigate).toHaveBeenCalledWith(['/', 'board']);
+      expect(navigate).toHaveBeenCalledWith(['/', 'board']);
       expect(toast.success).toHaveBeenCalledWith('You are now a member of Club.');
     });
 
@@ -267,7 +365,7 @@ describe('MembersPage', () => {
       await renderPage();
       await userEvent.click(screen.getByRole('button', { name: 'Accept Club' }));
 
-      expect(router.navigate).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
       expect(screen.getByRole('heading', { name: 'Members' })).toHaveFocus();
     });
 

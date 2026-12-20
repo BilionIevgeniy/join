@@ -19,6 +19,7 @@ const task: Task = {
   files: [],
   assignees: [],
   version: 1,
+  number: 42,
 };
 
 function assignees(...initials: string[]): Contact[] {
@@ -48,6 +49,12 @@ describe('TaskCard', () => {
     await renderCard({ priority });
 
     expect(screen.getByRole('img', { name })).toBeInTheDocument();
+  });
+
+  it('shows the number people name the task by', async () => {
+    await renderCard();
+
+    expect(screen.getByText('#42')).toBeVisible();
   });
 
   it('shows how many subtasks are done', async () => {

@@ -18,6 +18,7 @@ const task = {
   assignees: [],
   subtasks: [],
   version: 1,
+  number: 42,
 } as unknown as Task;
 const draft = { title: 'Plan the sprint', assigneeIds: ['c1'] } as TaskDraft;
 const offline = new DataError('unknown', null);

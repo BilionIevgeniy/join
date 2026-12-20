@@ -37,9 +37,9 @@ The browser talks to Postgres directly with the public publishable key, so every
 
 - Without a session nothing is readable or writable
 - Every task and contact belongs to a workspace, and only its members reach it. A new account gets a workspace of its own
-- An owner invites people by email and removes members; nobody becomes a member without accepting. Inviting needs an address confirmed by email, so it is refused on the hosted projects until feature 9 turns the confirmation on. The two seed users are confirmed, and Jonas is a member of Maria's workspace
+- An owner invites people by email, withdraws invitations, removes members, and renames, hands over or deletes the workspace; nobody becomes a member without accepting. Every account always owns at least one workspace ([ADR 0015](docs/adr/0015-one-owner-and-task-numbers.md)). Inviting needs an address confirmed by email, so it is refused on the hosted projects until feature 9 turns the confirmation on. The two seed users are confirmed, and Jonas is a member of Maria's workspace
 - A demo user (anonymous sign-in) has a demo workspace of their own, deleted after 7 days
-- A contact with an account can only be edited by that account and goes with the membership; `delete-user` deletes only the caller's own account
+- A contact with an account can only be edited by that account and goes with the membership; `delete-user` deletes only the caller's own account. The account of an owner whose workspace has other members cannot be deleted, not in the dashboard either, until they hand it over
 
 **The data from before workspaces** is in a workspace "Legacy" without members, which nobody can see. Once per hosted project, its owner is named in the SQL editor. `<user id>` is the id of the account under Authentication → Users; check its creation date and last sign-in first, as anyone can register a free address while the confirmation is off:
 

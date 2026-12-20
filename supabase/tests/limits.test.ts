@@ -7,6 +7,7 @@ import {
   ownWorkspaceOf,
   registeredUser,
   shareWorkspace,
+  taskRow,
   TestUser,
   uniqueEmail,
 } from './helpers';
@@ -66,6 +67,7 @@ describe('data limits', () => {
     ],
   ])('refuses %s', async (_case, values) => {
     const { error } = await member.client.rpc('create_task_with_contacts', {
+      p_workspace_id: await ownWorkspaceOf(member.id),
       task_data: { ...task, ...values },
       contact_ids: [],
     });
@@ -74,6 +76,7 @@ describe('data limits', () => {
 
   it('accepts an image file and valid subtasks', async () => {
     const { error } = await member.client.rpc('create_task_with_contacts', {
+      p_workspace_id: await ownWorkspaceOf(member.id),
       task_data: {
         ...task,
         subtasks: [{ id: 's1', title: 'Check', done: true }],
@@ -94,7 +97,13 @@ describe('data limits', () => {
   });
 
   it('refuses malformed contact values', async () => {
-    const base = { first_name: 'Val', last_name: 'Id', color: '#FF7A00', initials: 'VI' };
+    const base = {
+      workspace_id: await ownWorkspaceOf(member.id),
+      first_name: 'Val',
+      last_name: 'Id',
+      color: '#FF7A00',
+      initials: 'VI',
+    };
     for (const values of [
       { email: 'not-an-email' },
       { email: uniqueEmail('p'), phone: '1'.repeat(31) },
@@ -113,6 +122,7 @@ describe('data limits', () => {
       done: false,
     }));
     const { error } = await member.client.rpc('create_task_with_contacts', {
+      p_workspace_id: await ownWorkspaceOf(member.id),
       task_data: { ...task, subtasks },
       contact_ids: [],
     });
@@ -129,7 +139,11 @@ describe('data limits', () => {
   });
 
   it('refuses names padded with spaces', async () => {
-    const base = { color: '#FF7A00', initials: 'VI' };
+    const base = {
+      workspace_id: await ownWorkspaceOf(member.id),
+      color: '#FF7A00',
+      initials: 'VI',
+    };
     for (const names of [
       { first_name: `${' '.repeat(100_000)}x`, last_name: 'Id' },
       { first_name: 'Val', last_name: ' '.repeat(100_000) },
@@ -176,6 +190,7 @@ describe('data limits', () => {
     const { count } = await quota.client.from('tasks').select('id', { count: 'exact', head: true });
     for (let i = count ?? 0; i < 50; i++) await createTask(quota.client, `Task ${i}`);
     const { error } = await quota.client.rpc('create_task_with_contacts', {
+      p_workspace_id: await ownWorkspaceOf(quota.id),
       task_data: task,
       contact_ids: [],
     });
@@ -188,7 +203,7 @@ describe('data limits', () => {
     for (let i = 0; i < 46; i++) await createTask(quota.client, `Task ${i}`);
     const { error } = await member.client
       .from('tasks')
-      .insert({ workspace_id: board, title: 'Probe', category: 'User Story' });
+      .insert(taskRow({ workspace_id: board, title: 'Probe', category: 'User Story' }));
     expect(error?.code).toBe('42501');
   });
 
@@ -200,6 +215,7 @@ describe('data limits', () => {
     let refused: string | undefined;
     for (let i = 0; i < 8 && !refused; i++) {
       const { error } = await quota.client.rpc('create_task_with_contacts', {
+        p_workspace_id: await ownWorkspaceOf(quota.id),
         task_data: { ...task, files },
         contact_ids: [],
       });
@@ -213,7 +229,11 @@ describe('data limits', () => {
     const files = [
       { id: 'f', name: 'flat.png', data: `data:image/png;base64,${'A'.repeat(1_600_000)}` },
     ];
-    const taskData = { task_data: { ...task, files }, contact_ids: [] };
+    const taskData = {
+      p_workspace_id: await ownWorkspaceOf(quota.id),
+      task_data: { ...task, files },
+      contact_ids: [],
+    };
     const first = await quota.client.rpc('create_task_with_contacts', taskData);
     const second = await quota.client.rpc('create_task_with_contacts', taskData);
     expect(first.error).toBeNull();
@@ -253,12 +273,9 @@ describe('isolation by id', () => {
     expect(data?.title).toBe('Not yours');
   });
 
-  // The right version in the second case: only the isolation can refuse it. The answer is "not
-  // found", as a conflict would tell that the task exists. Feature 29 drops the first function.
-  it.each([
-    ['without a version', {}],
-    ['with the right version', { expected_version: 1 }],
-  ])('a demo user cannot update a foreign task through the RPC %s', async (_case, version) => {
+  // With the right version, so that only the isolation can refuse it. The answer is "not found", as
+  // a conflict would tell that the task exists.
+  it('a demo user cannot update a foreign task through the RPC', async () => {
     const foreign = [
       await createTask(member.client, 'Foreign'),
       await createTask(otherVisitor.client, 'Foreign'),
@@ -268,7 +285,7 @@ describe('isolation by id', () => {
         p_task_id: id,
         task_data: { title: 'Changed' },
         contact_ids: [],
-        ...version,
+        expected_version: 1,
       });
       expect(error?.code).toBe('P0002');
       const { data } = await adminClient().from('tasks').select('title').eq('id', id).single();
@@ -292,6 +309,7 @@ describe('isolation by id', () => {
     const { data: plain } = await member.client
       .from('contacts')
       .insert({
+        workspace_id: await ownWorkspaceOf(member.id),
         first_name: 'Plain',
         last_name: 'Contact',
         email: uniqueEmail('plain'),

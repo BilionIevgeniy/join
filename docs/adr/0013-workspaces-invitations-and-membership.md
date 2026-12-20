@@ -1,6 +1,6 @@
 # 0013. Workspaces, invitations and access by membership
 
-- Status: accepted
+- Status: accepted, amended by [0015](0015-one-owner-and-task-numbers.md)
 - Date: 2026-12-19
 - Supersedes [0005](0005-demo-users-isolated-by-ownership.md); amends [0009](0009-feature-folders-and-sheriff.md) and [0010](0010-signalstore-keyed-by-user.md)
 

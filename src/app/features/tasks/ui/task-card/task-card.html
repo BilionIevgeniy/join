@@ -7,7 +7,10 @@
   (dragstart)="onDragStart($event)"
   (dragend)="onDragEnd()"
 >
-  <span class="task-card__category" [class]="categoryClass()">{{ task().category }}</span>
+  <div class="task-card__top">
+    <span class="task-card__category" [class]="categoryClass()">{{ task().category }}</span>
+    <span class="task-card__number">#{{ task().number }}</span>
+  </div>
 
   <div class="task-card__body">
     <h3 class="task-card__title">{{ task().title }}</h3>

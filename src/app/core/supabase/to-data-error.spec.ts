@@ -17,6 +17,7 @@ describe('toDataError', () => {
     ['JN002', 'This person is already a member', 'already-member'],
     ['JN003', 'The workspace has 20 open invitations', 'too-many-invitations'],
     ['JN004', 'The owner cannot leave the workspace', 'owner-cannot-leave'],
+    ['JN005', 'You own 10 workspaces', 'workspace-limit'],
     ['PT409', 'task 1 was changed by someone else', 'conflict'],
     [
       '42501',

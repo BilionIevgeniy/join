@@ -17,6 +17,7 @@ const row: TaskRowWithContacts = {
   created_at: '2026-12-01T10:00:00Z',
   workspace_id: 'w1',
   version: 3,
+  number: 42,
   assigned_contacts: [],
 };
 
@@ -38,6 +39,7 @@ describe('toTask', () => {
       files: [],
       assignees: [expect.objectContaining({ id: 'c1', firstName: 'Emil' })],
       version: 3,
+      number: 42,
     });
   });
 

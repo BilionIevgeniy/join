@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, inject, output, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, output, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { RoutesEnum } from '@core/navigation/route-paths';
 import { ToastService } from '@shared/ui/toast/toast.service';
@@ -6,6 +6,7 @@ import { Avatar } from '@shared/ui/avatar/avatar';
 import { AuthStore } from '@features/auth';
 import { WorkspacesStore } from '@features/workspaces';
 import { WorkspaceSwitcher } from '@features/workspaces/ui';
+import { newWorkspaceOpener } from './new-workspace-opener';
 
 /** Header — top bar with the user avatar and its account/logout dropdown menu. */
 @Component({
@@ -23,6 +24,8 @@ export class Header {
   /** Read by the template for the switcher. */
   workspacesStore = inject(WorkspacesStore);
 
+  private newWorkspace = newWorkspaceOpener();
+
   // ─── OUTPUTS ──────────────────────────────────────────────
   /** The user is signed out, but the login page could not be opened. */
   loginUnavailable = output<void>();
@@ -33,9 +36,14 @@ export class Header {
 
   // ─── COMPUTED ─────────────────────────────────────────────
   isLoggedIn = this.authStore.isLoggedIn;
+  /** A demo visitor has one board and cannot add another. */
+  isGuest = this.authStore.isGuest;
+  permissions = this.workspacesStore.permissions;
+  readonly settingsRoute = `/${RoutesEnum.WORKSPACE}`;
   userInitials = computed(() => this.authStore.currentUser()?.initials ?? '');
   userColor = computed(() => this.authStore.currentUser()?.color ?? '');
 
+  private userButton = viewChild<ElementRef<HTMLElement>>('userButton');
   private elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   // ─── DROPDOWN ─────────────────────────────────────────────
@@ -63,6 +71,13 @@ export class Header {
     if (!this.elementRef.nativeElement.contains(event.target as Node)) {
       this.closeDropdown();
     }
+  }
+
+  async openNewWorkspace(): Promise<void> {
+    this.closeDropdown();
+    // The menu goes, so the dialog gives the focus back to its button.
+    this.userButton()?.nativeElement.focus();
+    await this.newWorkspace();
   }
 
   async logout(): Promise<void> {

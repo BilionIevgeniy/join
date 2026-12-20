@@ -79,6 +79,7 @@ describe('invitations', () => {
     const { data: added } = await owner.client
       .from('contacts')
       .insert({
+        workspace_id: workspaceId,
         first_name: 'G.',
         last_name: 'From work',
         email: guest.email.toUpperCase(),

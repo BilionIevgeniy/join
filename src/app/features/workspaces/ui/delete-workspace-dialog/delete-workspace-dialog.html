@@ -1,0 +1,36 @@
+<form
+  class="delete-workspace"
+  aria-labelledby="delete-workspace-heading"
+  aria-describedby="delete-workspace-text"
+  [formRoot]="form"
+>
+  @let typed = form.name();
+  @let error = typed.touched() ? typed.errors()[0] : undefined;
+  <h2 id="delete-workspace-heading" class="delete-workspace__heading">Delete {{ name() }}?</h2>
+  <p id="delete-workspace-text" class="delete-workspace__text">{{ text() }}</p>
+  <label class="delete-workspace__label" for="delete-workspace-name">
+    Type <strong>{{ name() }}</strong> to confirm
+  </label>
+  <input
+    id="delete-workspace-name"
+    class="delete-workspace__input"
+    type="text"
+    autocomplete="off"
+    [formField]="form.name"
+    [attr.aria-invalid]="!!error"
+    aria-describedby="delete-workspace-error"
+  />
+  <p id="delete-workspace-error" class="delete-workspace__error" aria-live="polite">
+    {{ error?.message }}
+  </p>
+  <app-form-error [message]="refusal()" />
+  <div class="delete-workspace__actions">
+    <app-button variant="outline" label="Cancel" [disabled]="isBusy()" (click)="cancelled.emit()" />
+    <app-button
+      type="submit"
+      [label]="isBusy() ? 'Deleting…' : 'Delete'"
+      [disabled]="isBusy()"
+      [busy]="isBusy()"
+    />
+  </div>
+</form>

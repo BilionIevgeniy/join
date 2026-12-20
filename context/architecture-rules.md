@@ -23,7 +23,7 @@ src/app/
     util/                                 pure helpers with no feature knowledge (collection, file, image, date), each with its test
   features/
     auth/        data-access/ (auth.store, auth.repository), domain/, guards/, pages/ (login, signup…), index.ts
-    workspaces/  data-access/ (workspaces.store, members.store, invitations.store, workspace.repository), domain/ (permissions), ui/ (switcher, member list…), pages/ (members), index.ts
+    workspaces/  data-access/ (workspaces, workspace-settings, members, invitations and pending-invitations stores, workspace.repository), domain/ (permissions), guards/, ui/ (switcher, member list…), pages/ (members, workspace settings), index.ts
     contacts/    data-access/ (contacts.store, contact.repository), domain/ (contact.model), ui/, pages/, index.ts
     tasks/       data-access/ (tasks.store, task.repository, mappers), domain/ (task.model), ui/ (task-form, task-detail, file-picker, comments, activity…), pages/ (incl. labels), index.ts
     notifications/ data-access/, ui/ (bell, list), index.ts  (feature 21)
@@ -73,8 +73,9 @@ e2e/                                      Playwright journeys
 
 - Every table has RLS enabled; policies per command; access is by workspace membership, `workspace_id in (select private.my_workspace_ids())` (ADR 0013); `anon` gets nothing on user data (no grant at all in `public`). Default privileges are closed for `anon` and `authenticated`: every new table, sequence and function states its grants in its migration (tested in `supabase/tests/database/`)
 - A table of a workspace has `workspace_id not null` and, where it refers to another one, the workspace in the foreign key, so that rows of two workspaces cannot be joined. Every list in the app filters by the current workspace: a user may read all of theirs
+- Every account owns at least one workspace and every workspace has one owner (ADR 0015). A function that changes either takes its locks in the order caller, workspace, membership or invitation, and asks for the role again once it has them (`private.require_owner`)
 - A demo board is a workspace with `demo_user_id`; memberships and invitations are written only by functions that check the caller, and only an address proven by email counts for an invitation (`private.proven_email`)
-- `INSERT`/`UPDATE` are granted per column; columns the database sets (`auth_user_id`, `version`, the `workspace_id` of an assignment) have no client grant, `workspace_id` of a contact or task can be inserted and never updated, and every new column gets its grant in its migration
+- `INSERT`/`UPDATE` are granted per column; columns the database sets (`auth_user_id`, `version`, `number`, the `workspace_id` of an assignment) have no client grant, `workspace_id` of a contact or task can be inserted and never updated, and every new column gets its grant in its migration
 - Every column a client can write has a `check` constraint (allowed values, the raw length or size and not only the trimmed one, jsonb shape and total size): the forms mirror the limits, the database decides; a demo board has a row quota
 - Rows tied to an account are created by triggers on `auth.users` (the workspace with its member and contact on sign-up, the demo board), never by the client; trigger functions live in the unexposed schema `private`
 - Server-side operations: only account deletion needs the service role (Edge Function `delete-user`, called with `supabase.functions.invoke`); everything else, including the data export (`export_my_data()` RPC), runs under RLS

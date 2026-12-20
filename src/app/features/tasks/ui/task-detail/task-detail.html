@@ -1,6 +1,9 @@
 <div class="task-modal">
   <div class="task-modal__header">
-    <span class="task-modal__category" [class]="categoryClass()">{{ task().category }}</span>
+    <div class="task-modal__labels">
+      <span class="task-modal__category" [class]="categoryClass()">{{ task().category }}</span>
+      <span class="task-modal__number">#{{ task().number }}</span>
+    </div>
     <button class="task-modal__close" (click)="close()">
       <img src="assets/icons/x-black-icon.svg" alt="close" class="task-modal__close-icon" />
     </button>

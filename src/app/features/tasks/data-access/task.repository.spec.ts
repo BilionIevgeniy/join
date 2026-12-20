@@ -18,6 +18,7 @@ const row: TaskRow = {
   created_at: '2026-12-01T10:00:00Z',
   workspace_id: 'w1',
   version: 1,
+  number: 42,
 };
 const draft: TaskDraft = {
   title: 'Plan the sprint',

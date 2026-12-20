@@ -6,7 +6,8 @@
 // phone) and a demo user's rows are deleted with it by the foreign keys (`on delete
 // cascade`); the tasks of a shared
 // workspace stay, only the account's assignments go. A workspace without another member is
-// deleted with everything in it.
+// deleted with everything in it. An owner whose workspace has other members is refused with 409:
+// they hand it over or delete it first (feature 29).
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
 const corsHeaders = {
@@ -36,6 +37,12 @@ async function requestedUserId(req: Request): Promise<string | null | undefined>
   }
 }
 
+/** The untyped client takes the one workspace of a membership for a list. */
+function hasOtherMembers(workspace: unknown, ownerId: string): boolean {
+  const { members } = workspace as { members: { user_id: string }[] };
+  return members.some(({ user_id }) => user_id !== ownerId);
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
@@ -59,6 +66,17 @@ Deno.serve(async (req) => {
   if (requested === undefined) return json({ error: 'invalid request body' }, 400);
   if (requested !== null && requested !== callerId) {
     return json({ error: 'you can only delete your own account' }, 403);
+  }
+
+  // A trigger on `auth.users` refuses it as well (ADR 0015), but Auth answers that with a 500.
+  const { data: shared, error: sharedError } = await admin
+    .from('workspace_members')
+    .select('role, workspace:workspaces!inner(members:workspace_members(user_id))')
+    .eq('user_id', callerId)
+    .eq('role', 'owner');
+  if (sharedError) return json({ error: 'the account could not be deleted' }, 500);
+  if (shared.some(({ workspace }) => hasOtherMembers(workspace, callerId))) {
+    return json({ error: 'hand over or delete your workspaces with other members first' }, 409);
   }
 
   const { error: deleteError } = await admin.auth.admin.deleteUser(callerId);

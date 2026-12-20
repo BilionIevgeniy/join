@@ -1,0 +1,7 @@
+// The arrow of the app instead of the one of the browser, which sits at the edge and looks
+// different in each. The kit of feature 11 replaces the selects.
+@mixin arrow {
+  padding-right: 40px;
+  appearance: none;
+  background: white url('/assets/icons/select-arrow-icon.svg') no-repeat right 8px center;
+}

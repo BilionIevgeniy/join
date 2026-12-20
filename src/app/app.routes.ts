@@ -2,6 +2,21 @@ import { Routes } from '@angular/router';
 import { RoutesEnum } from '@core/navigation/route-paths';
 import { authGuard, guestGuard } from '@features/auth';
 
+/** The guard comes with the workspace store, which must stay out of the initial bundle. */
+async function workspaceRoutes(): Promise<Routes> {
+  const { ownerGuard } = await import('@features/workspaces');
+  return [
+    {
+      path: '',
+      canActivate: [ownerGuard],
+      loadComponent: () =>
+        import('./features/workspaces/pages/workspace-settings-page').then(
+          (m) => m.WorkspaceSettingsPage,
+        ),
+    },
+  ];
+}
+
 export const routes: Routes = [
   // ─── PUBLIC PAGES (no sidebar, no data loads) ─────────────
   {
@@ -76,6 +91,11 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () =>
           import('./features/workspaces/pages/members-page').then((m) => m.MembersPage),
+      },
+      {
+        path: RoutesEnum.WORKSPACE,
+        canActivate: [authGuard],
+        loadChildren: workspaceRoutes,
       },
     ],
   },

@@ -6,7 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthStore } from '@features/auth';
 import { ContactsStore } from '@features/contacts';
 import { TasksStore } from '@features/tasks';
-import { InvitationsStore, Workspace, WorkspacesStore } from '@features/workspaces';
+import {
+  InvitationsStore,
+  Workspace,
+  WorkspaceSettingsStore,
+  WorkspacesStore,
+} from '@features/workspaces';
 import { ModalService } from '@shared/ui/modal/modal.service';
 import { ToastService } from '@shared/ui/toast/toast.service';
 import { MainLayout } from './main-layout';
@@ -25,7 +30,7 @@ describe('MainLayout', () => {
   const hasFailed = signal(false);
   const isLoading = signal(false);
   const hasNone = signal(false);
-  const takeLeft = vi.fn(() => false);
+  const takeEnding = vi.fn((): 'left' | 'deleted' | null => null);
   const signOut = vi.fn();
   const reload = vi.fn();
   const reloadInvitations = vi.fn();
@@ -40,7 +45,7 @@ describe('MainLayout', () => {
     isOpening.set(false);
     hasFailed.set(false);
     hasNone.set(false);
-    takeLeft.mockReturnValue(false);
+    takeEnding.mockReturnValue(null);
   });
 
   afterEach(() => vi.restoreAllMocks());
@@ -54,12 +59,14 @@ describe('MainLayout', () => {
           useValue: {
             currentUserId: userId,
             isLoggedIn: () => true,
+            isGuest: () => false,
             currentUser: () => null,
             signOut,
           },
         },
         { provide: ContactsStore, useValue: list },
         { provide: TasksStore, useValue: list },
+        { provide: WorkspaceSettingsStore, useValue: {} },
         { provide: InvitationsStore, useValue: { count: () => 2, reload: reloadInvitations } },
         {
           provide: WorkspacesStore,
@@ -73,7 +80,8 @@ describe('MainLayout', () => {
             isOpening,
             hasFailed,
             hasNone,
-            takeLeft,
+            takeEnding,
+            permissions: () => ({ canRename: false }),
             reload,
           },
         },
@@ -131,10 +139,16 @@ describe('MainLayout', () => {
 
   describe('when the workspace changes', () => {
     it.each([
-      ['removed', false, 'error', 'You are no longer a member of Team.'],
-      ['leaving', true, 'success', 'You have left Team.'],
-    ] as const)('tells a %s member why', async (_who, left, kind, message) => {
-      takeLeft.mockReturnValue(left);
+      [
+        'removed',
+        null,
+        'error',
+        'You no longer have access to Team. It was deleted, or you were removed.',
+      ],
+      ['leaving', 'left', 'success', 'You have left Team.'],
+      ['deleting', 'deleted', 'success', 'Team has been deleted.'],
+    ] as const)('tells a %s member why', async (_who, ending, kind, message) => {
+      takeEnding.mockReturnValue(ending);
       const { fixture } = await renderLayout();
       const modal = fixture.debugElement.injector.get(ModalService);
       modal.open(TypingPage);
@@ -147,6 +161,20 @@ describe('MainLayout', () => {
       // A form of the old workspace must not save into the new one.
       expect(modal.isOpen()).toBe(false);
       expect(screen.getByRole('main')).toHaveFocus();
+    });
+
+    it('names it as it was called last', async () => {
+      takeEnding.mockReturnValue('deleted');
+      const { fixture } = await renderLayout();
+      const renamed = { ...team, name: 'Studio' };
+      entityMap.set({ w1: own, w2: renamed });
+      current.set(renamed);
+      await fixture.whenStable();
+      entityMap.set({ w1: own });
+      current.set(own);
+      await fixture.whenStable();
+
+      expect(toast.success).toHaveBeenCalledExactlyOnceWith('Studio has been deleted.');
     });
 
     it('says nothing after a switch, or to the next user', async () => {

@@ -18,6 +18,7 @@ const task: Task = {
   files: [],
   assignees: [],
   version: 1,
+  number: 42,
 };
 
 describe('BoardColumn', () => {

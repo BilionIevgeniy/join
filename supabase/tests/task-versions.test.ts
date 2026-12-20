@@ -1,5 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { contactOf, createTask, registeredUser, shareWorkspace, TestUser } from './helpers';
+import {
+  contactOf,
+  createTask,
+  ownWorkspaceOf,
+  registeredUser,
+  shareWorkspace,
+  taskRow,
+  TestUser,
+} from './helpers';
 
 // Two people edit the same task: the second save must not overwrite the first (feature 8).
 describe('task versions', () => {
@@ -85,20 +93,14 @@ describe('task versions', () => {
     const task = await createTask(anna.client, 'Protected');
     const updated = await anna.client.from('tasks').update({ version: 99 }).eq('id', task.id);
     expect(updated.error?.code).toBe('42501');
-    const inserted = await anna.client
-      .from('tasks')
-      .insert({ title: 'X', category: 'User Story', version: 99 });
+    const inserted = await anna.client.from('tasks').insert(
+      taskRow({
+        workspace_id: await ownWorkspaceOf(anna.id),
+        title: 'X',
+        category: 'User Story',
+        version: 99,
+      }),
+    );
     expect(inserted.error?.code).toBe('42501');
-  });
-
-  it('still saves for an open tab with the old app, which sends no version', async () => {
-    const task = await createTask(anna.client, 'Old tab');
-    const { data, error } = await anna.client.rpc('update_task_with_contacts', {
-      p_task_id: task.id,
-      task_data: { title: 'Saved by the old app' },
-      contact_ids: [],
-    });
-    expect(error).toBeNull();
-    expect(data).toMatchObject({ title: 'Saved by the old app', version: 2 });
   });
 });

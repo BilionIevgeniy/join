@@ -18,6 +18,9 @@ import { DataError } from '@shared/util/data-error';
 import { readLastWorkspace, saveLastWorkspace } from './last-workspace';
 import { WORKSPACE_REPOSITORY } from './workspace.repository';
 
+/** How the user has given up a workspace themselves. */
+export type Ending = 'left' | 'deleted';
+
 /**
  * The workspaces of the signed-in user, and the current one. The stores of other features load by
  * `contextKey` and are empty without it: a switch, a sign-out and the end of a membership empty
@@ -29,8 +32,8 @@ export const WorkspacesStore = signalStore(
     _repository: inject(WORKSPACE_REPOSITORY),
     /** For whom a load has worked, so that a failed one in the background stays silent. */
     _known: { userId: null as string | null },
-    _left: new Set<string>(),
-    /** Counts the memberships that began or ended here, which a running load can have missed. */
+    _endings: new Map<string, Ending>(),
+    /** Counts the changes made here, which a running load can have missed. */
     _changes: { count: 0 },
   })),
   withUserWrites(),
@@ -84,6 +87,8 @@ export const WorkspacesStore = signalStore(
     }),
     permissions: computed(() => permissionsFor(current())),
     hasSeveral: () => entities().length > 1,
+    /** Whether the memberships are known, or will not be: their load has failed. */
+    isReady: () => current() !== null || !isLoading(),
     /** Nothing can be shown yet; a reload in the background does not count. */
     isOpening: () => current() === null && isLoading(),
     /** Nothing can be shown, as the first load has failed. */
@@ -107,8 +112,19 @@ export const WorkspacesStore = signalStore(
       return id;
     },
 
-    /** Whether the user has left a workspace themselves; asked once, when they are told. */
-    takeLeft: (id: string) => store._left.delete(id),
+    /**
+     * Called before the request, as a load in the background can be faster than its answer: the
+     * user would then read that somebody else took the workspace away.
+     */
+    expectEnding: (id: string, ending: Ending) => void store._endings.set(id, ending),
+    /** The request has failed. */
+    cancelEnding: (id: string) => void store._endings.delete(id),
+    /** Whether and how the user has given up a workspace; asked once, when they are told. */
+    takeEnding(id: string): Ending | null {
+      const ending = store._endings.get(id) ?? null;
+      store._endings.delete(id);
+      return ending;
+    },
 
     addRemovedUser: (userId: string) =>
       patchState(store, ({ removedUserIds }) => ({ removedUserIds: [...removedUserIds, userId] })),
@@ -128,17 +144,32 @@ export const WorkspacesStore = signalStore(
     },
   })),
   withMethods((store) => ({
-    /** Adds the workspace the user has just been let into, and opens it. */
-    enter(workspace: Workspace): void {
+    /** Adds a workspace, or takes its new name or role. */
+    put(workspace: Workspace): void {
       store._changes.count++;
-      store._left.delete(workspace.id);
       patchState(store, setEntity(workspace));
+    },
+
+    /** The user is out of the workspace; another one opens if it was the current one. */
+    end(id: string): void {
+      store._changes.count++;
+      patchState(store, removeEntity(id));
+      const next = store.currentWorkspaceId();
+      if (next) store.open(next);
+    },
+  })),
+  withMethods((store) => ({
+    /** Adds the workspace the user has just created or been let into, and opens it. */
+    enter(workspace: Workspace): void {
+      store.cancelEnding(workspace.id);
+      store.put(workspace);
       store.open(workspace.id);
     },
 
     /** @returns Whether the user has left the current workspace; an error has been shown. */
     async leave(): Promise<boolean> {
       const id = store.requireCurrentId();
+      store.expectEnding(id, 'left');
       const left = await store._save({
         write: async () => {
           try {
@@ -149,19 +180,12 @@ export const WorkspacesStore = signalStore(
           }
           return true;
         },
-        onSaved: () => {
-          store._changes.count++;
-          store._left.add(id);
-          patchState(store, removeEntity(id));
-          const next = store.currentWorkspaceId();
-          if (next) store.open(next);
+        onSaved: () => store.end(id),
+        onError: (err) => {
+          store.cancelEnding(id);
+          const message = workspaceErrorMessage(err, 'Failed to leave the workspace.');
+          store._report('leave workspace', err, message);
         },
-        onError: (err) =>
-          store._report(
-            'leave workspace',
-            err,
-            workspaceErrorMessage(err, 'Failed to leave the workspace.'),
-          ),
       });
       return left === true;
     },

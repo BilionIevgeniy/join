@@ -1,0 +1,27 @@
+<form class="workspace-name-form" [formRoot]="form">
+  @let name = form.name();
+  @let error = name.touched() ? name.errors()[0] : undefined;
+  <label class="workspace-name-form__label" [attr.for]="id">Workspace name</label>
+  <div class="workspace-name-form__row">
+    <input
+      [id]="id"
+      class="workspace-name-form__input"
+      type="text"
+      autocomplete="off"
+      [formField]="form.name"
+      [attr.aria-invalid]="!!error"
+      [attr.aria-describedby]="id + '-error'"
+    />
+    <app-button
+      type="submit"
+      size="small"
+      [label]="isSaving() ? 'Saving…' : submitLabel()"
+      [disabled]="isSaving()"
+      [busy]="isSaving()"
+    />
+  </div>
+  <p [id]="id + '-error'" class="workspace-name-form__error" aria-live="polite">
+    {{ error?.message }}
+  </p>
+  <app-form-error [message]="refusal()" />
+</form>

@@ -49,6 +49,8 @@ export interface TaskFile {
 
 export interface Task {
   id: string;
+  /** The short name people use (`#42`): unique in the workspace, given by the database. */
+  number: number;
   title: string;
   description: string;
   status: TaskStatus;

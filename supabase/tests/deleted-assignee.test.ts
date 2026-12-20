@@ -1,5 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createTask, registeredUser, shareWorkspace, TestUser, uniqueEmail } from './helpers';
+import {
+  createTask,
+  ownWorkspaceOf,
+  registeredUser,
+  shareWorkspace,
+  TestUser,
+  uniqueEmail,
+} from './helpers';
 
 // Another user deletes a contact while it is still assigned in someone's open task form.
 describe('a save that assigns a deleted contact', () => {
@@ -16,6 +23,7 @@ describe('a save that assigns a deleted contact', () => {
     const { data, error } = await anna.client
       .from('contacts')
       .insert({
+        workspace_id: await ownWorkspaceOf(anna.id),
         first_name: 'Gone',
         last_name: 'Soon',
         email: uniqueEmail('gone'),
@@ -51,6 +59,7 @@ describe('a save that assigns a deleted contact', () => {
     const contactId = await deletedContactId();
 
     const { error } = await anna.client.rpc('create_task_with_contacts', {
+      p_workspace_id: await ownWorkspaceOf(anna.id),
       task_data: { title: 'New', status: 'todo', priority: 'medium', category: 'User Story' },
       contact_ids: [contactId],
     });

@@ -7,6 +7,7 @@ import {
   ownWorkspaceOf,
   registeredUser,
   shareWorkspace,
+  taskRow,
   TestUser,
   uniqueEmail,
 } from './helpers';
@@ -27,7 +28,7 @@ describe('contacts and tasks of another workspace', () => {
     workspaceId = await ownWorkspaceOf(anna.id);
     const { data, error } = await anna.client
       .from('contacts')
-      .insert({ ...person, email: uniqueEmail('pia') })
+      .insert({ ...person, email: uniqueEmail('pia'), workspace_id: workspaceId })
       .select('id')
       .single();
     if (error) throw error;
@@ -76,7 +77,7 @@ describe('contacts and tasks of another workspace', () => {
     expect(contact.error?.code).toBe('42501');
     const task = await stranger.client
       .from('tasks')
-      .insert({ title: 'Planted', category: 'User Story', workspace_id: workspaceId });
+      .insert(taskRow({ title: 'Planted', category: 'User Story', workspace_id: workspaceId }));
     expect(task.error?.code).toBe('42501');
   });
 
@@ -131,10 +132,9 @@ describe('contacts and tasks of another workspace', () => {
 describe('the contact of a member', () => {
   it('has an email address only once per workspace, in any spelling', async () => {
     const user = await registeredUser('Uma');
-    const add = (email: string) =>
-      user.client
-        .from('contacts')
-        .insert({ first_name: 'A', last_name: 'B', color: '#000000', initials: 'AB', email });
+    const person = { first_name: 'A', last_name: 'B', color: '#000000', initials: 'AB' };
+    const own = { ...person, workspace_id: await ownWorkspaceOf(user.id) };
+    const add = (email: string) => user.client.from('contacts').insert({ ...own, email });
     const email = uniqueEmail('twice');
     expect((await add(email)).error).toBeNull();
     expect((await add(email.toUpperCase())).error?.code).toBe('23505');
@@ -142,7 +142,7 @@ describe('the contact of a member', () => {
     const other = await registeredUser('Otto');
     const elsewhere = await other.client
       .from('contacts')
-      .insert({ first_name: 'A', last_name: 'B', color: '#000000', initials: 'AB', email });
+      .insert({ ...person, workspace_id: await ownWorkspaceOf(other.id), email });
     expect(elsewhere.error).toBeNull();
   });
 
@@ -167,7 +167,14 @@ describe('the contact of a member', () => {
     const email = uniqueEmail('nina.new');
     const { data: added } = await user.client
       .from('contacts')
-      .insert({ first_name: 'Nina', last_name: '', color: '#000000', initials: 'N', email })
+      .insert({
+        workspace_id: await ownWorkspaceOf(user.id),
+        first_name: 'Nina',
+        last_name: '',
+        color: '#000000',
+        initials: 'N',
+        email,
+      })
       .select('id')
       .single();
     const task = await createTask(user.client, 'For the added contact', [added!.id]);

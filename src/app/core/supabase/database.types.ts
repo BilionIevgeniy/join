@@ -27,7 +27,7 @@ export type Database = {
           initials: string;
           last_name: string;
           phone?: string | null;
-          workspace_id?: string;
+          workspace_id: string;
         };
         Update: {
           auth_user_id?: string | null;
@@ -100,6 +100,7 @@ export type Database = {
           due_date: string | null;
           files: NonNullable<Json>;
           id: string;
+          number: number;
           priority: string;
           status: string;
           subtasks: NonNullable<Json>;
@@ -115,12 +116,13 @@ export type Database = {
           due_date?: string | null;
           files?: NonNullable<Json>;
           id?: string;
+          number: number;
           priority?: string;
           status?: string;
           subtasks?: NonNullable<Json>;
           title: string;
           version?: number;
-          workspace_id?: string;
+          workspace_id: string;
         };
         Update: {
           category?: string;
@@ -129,6 +131,7 @@ export type Database = {
           due_date?: string | null;
           files?: NonNullable<Json>;
           id?: string;
+          number?: number;
           priority?: string;
           status?: string;
           subtasks?: NonNullable<Json>;
@@ -223,6 +226,7 @@ export type Database = {
           created_at: string;
           demo_user_id: string | null;
           id: string;
+          last_task_number: number;
           name: string;
         };
         ComputedFields: never;
@@ -230,12 +234,14 @@ export type Database = {
           created_at?: string;
           demo_user_id?: string | null;
           id?: string;
+          last_task_number?: number;
           name: string;
         };
         Update: {
           created_at?: string;
           demo_user_id?: string | null;
           id?: string;
+          last_task_number?: number;
           name?: string;
         };
         Relationships: [];
@@ -246,54 +252,39 @@ export type Database = {
     };
     Functions: {
       accept_invitation: { Args: { p_id: string }; Returns: string };
-      create_task_with_contacts:
-        | {
-            Args: { contact_ids: string[]; task_data: Json };
-            Returns: {
-              category: string;
-              created_at: string | null;
-              description: string | null;
-              due_date: string | null;
-              files: NonNullable<Json>;
-              id: string;
-              priority: string;
-              status: string;
-              subtasks: NonNullable<Json>;
-              title: string;
-              version: number;
-              workspace_id: string;
-            };
-            SetofOptions: {
-              from: '*';
-              to: 'tasks';
-              isOneToOne: true;
-              isSetofReturn: false;
-            };
-          }
-        | {
-            Args: { contact_ids: string[]; p_workspace_id: string; task_data: Json };
-            Returns: {
-              category: string;
-              created_at: string | null;
-              description: string | null;
-              due_date: string | null;
-              files: NonNullable<Json>;
-              id: string;
-              priority: string;
-              status: string;
-              subtasks: NonNullable<Json>;
-              title: string;
-              version: number;
-              workspace_id: string;
-            };
-            SetofOptions: {
-              from: '*';
-              to: 'tasks';
-              isOneToOne: true;
-              isSetofReturn: false;
-            };
-          };
+      create_task_with_contacts: {
+        Args: { contact_ids: string[]; p_workspace_id: string; task_data: Json };
+        Returns: {
+          category: string;
+          created_at: string | null;
+          description: string | null;
+          due_date: string | null;
+          files: NonNullable<Json>;
+          id: string;
+          number: number;
+          priority: string;
+          status: string;
+          subtasks: NonNullable<Json>;
+          title: string;
+          version: number;
+          workspace_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'tasks';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      create_workspace: { Args: { p_name: string }; Returns: string };
       decline_invitation: { Args: { p_id: string }; Returns: undefined };
+      delete_workspace: {
+        Args: { p_workspace_id: string };
+        Returns: {
+          id: string;
+          name: string;
+        }[];
+      };
       invite_member: { Args: { p_email: string; p_workspace_id: string }; Returns: undefined };
       leave_workspace: { Args: { p_workspace_id: string }; Returns: undefined };
       my_invitations: {
@@ -305,59 +296,53 @@ export type Database = {
           workspace_name: string;
         }[];
       };
+      pending_invitations: {
+        Args: { p_workspace_id: string };
+        Returns: {
+          email: string;
+          expires_at: string;
+          id: string;
+        }[];
+      };
       remove_member: { Args: { p_user_id: string; p_workspace_id: string }; Returns: undefined };
-      update_task_with_contacts:
-        | {
-            Args: { contact_ids: string[]; p_task_id: string; task_data: Json };
-            Returns: {
-              category: string;
-              created_at: string | null;
-              description: string | null;
-              due_date: string | null;
-              files: NonNullable<Json>;
-              id: string;
-              priority: string;
-              status: string;
-              subtasks: NonNullable<Json>;
-              title: string;
-              version: number;
-              workspace_id: string;
-            };
-            SetofOptions: {
-              from: '*';
-              to: 'tasks';
-              isOneToOne: true;
-              isSetofReturn: false;
-            };
-          }
-        | {
-            Args: {
-              contact_ids: string[];
-              expected_version: number;
-              p_task_id: string;
-              task_data: Json;
-            };
-            Returns: {
-              category: string;
-              created_at: string | null;
-              description: string | null;
-              due_date: string | null;
-              files: NonNullable<Json>;
-              id: string;
-              priority: string;
-              status: string;
-              subtasks: NonNullable<Json>;
-              title: string;
-              version: number;
-              workspace_id: string;
-            };
-            SetofOptions: {
-              from: '*';
-              to: 'tasks';
-              isOneToOne: true;
-              isSetofReturn: false;
-            };
-          };
+      rename_workspace: { Args: { p_name: string; p_workspace_id: string }; Returns: undefined };
+      revoke_invitation: { Args: { p_id: string; p_workspace_id: string }; Returns: undefined };
+      transfer_ownership: {
+        Args: { p_user_id: string; p_workspace_id: string };
+        Returns: {
+          id: string;
+          name: string;
+        }[];
+      };
+      update_task_with_contacts: {
+        Args: {
+          contact_ids: string[];
+          expected_version: number;
+          p_task_id: string;
+          task_data: Json;
+        };
+        Returns: {
+          category: string;
+          created_at: string | null;
+          description: string | null;
+          due_date: string | null;
+          files: NonNullable<Json>;
+          id: string;
+          number: number;
+          priority: string;
+          status: string;
+          subtasks: NonNullable<Json>;
+          title: string;
+          version: number;
+          workspace_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'tasks';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
     };
     Enums: {
       [_ in never]: never;
