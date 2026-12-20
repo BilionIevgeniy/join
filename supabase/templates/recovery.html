@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <body style="margin: 0; padding: 32px 16px; font-family: Arial, sans-serif; color: #2a3647">
+    <h1 style="font-size: 24px">Set a new password</h1>
+    <p style="font-size: 16px">
+      Someone asked for a new password for your JOIN account. The link works for one hour. Once the
+      new password is saved, every device is signed out.
+    </p>
+    {{/* The app names only where it runs, the page is fixed here: whoever asks for a mail can send
+         any RedirectTo. An app from before this release names nothing; Auth then fills in its origin
+         with a slash. */}}
+    {{ $origin := .RedirectTo }}
+    {{ if eq $origin (print .SiteURL "/") }}{{ $origin = .SiteURL }}{{ end }}
+    <p style="margin: 32px 0">
+      <a
+        href="{{ $origin }}/reset-password#token_hash={{ .TokenHash }}"
+        style="
+          padding: 12px 24px;
+          border-radius: 8px;
+          background: #2a3647;
+          color: #ffffff;
+          font-size: 16px;
+          text-decoration: none;
+        "
+        >Set a new password</a
+      >
+    </p>
+    <p style="font-size: 16px">
+      If it was not you, ignore this email: your password stays as it is.
+    </p>
+  </body>
+</html>

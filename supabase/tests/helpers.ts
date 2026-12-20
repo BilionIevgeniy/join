@@ -27,6 +27,14 @@ export function anonClient(): Client {
   return newClient(settings().publishableKey);
 }
 
+/** A client that holds nothing but a copied access token. */
+export function clientWithToken(accessToken: string): Client {
+  return createClient<Database>(settings().url, settings().publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+  });
+}
+
 /** The service role: bypasses RLS. Only for arranging and checking test data. */
 export function adminClient(): Client {
   return newClient(settings().secretKey);
@@ -43,26 +51,34 @@ export interface TestUser {
   client: Client;
 }
 
-/** Signs up a registered user through the Auth API (which fires the sign-up trigger) and signs it in. */
+/**
+ * A registered user, signed in with the password. The account is confirmed but has never opened a
+ * mail, like those from before the confirmation: its address is not proven.
+ */
 export async function registeredUser(
   firstName: string,
   lastName = 'Tester',
   email = uniqueEmail(firstName.toLowerCase()),
 ): Promise<TestUser> {
-  const client = anonClient();
-  const { data, error } = await client.auth.signUp({
+  const created = await adminClient().auth.admin.createUser({
     email,
     password: PASSWORD,
-    options: { data: { first_name: firstName, last_name: lastName } },
+    email_confirm: true,
+    user_metadata: { first_name: firstName, last_name: lastName },
   });
-  if (error || !data.user || !data.session) throw error ?? new Error('sign-up returned no session');
-  return { id: data.user.id, email, client };
+  if (created.error) throw created.error;
+  return { id: created.data.user.id, email, client: await signedIn(email) };
 }
 
-/**
- * Signs up a user who has proven their address, as with email confirmation on: Auth makes the
- * link it would send by mail, and the user opens it.
- */
+/** A new session of an account, opened with the password. */
+export async function signedIn(email: string, password = PASSWORD): Promise<Client> {
+  const client = anonClient();
+  const { error } = await client.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return client;
+}
+
+/** Signs up a user who has opened the link of the confirmation mail, as the app does it. */
 export async function provenUser(
   firstName: string,
   email = uniqueEmail(firstName.toLowerCase()),
@@ -74,13 +90,25 @@ export async function provenUser(
     options: { data: { first_name: firstName, last_name: 'Tester' } },
   });
   if (link.error) throw link.error;
+  const { id, client } = await openLink('signup', link.data.properties.hashed_token);
+  const { error } = await client.rpc('confirm_own_email');
+  if (error) throw error;
+  return { id, email, client };
+}
+
+/** Opens the link of a mail: the session says so in its token (`amr: otp`). */
+export async function openLink(type: 'signup' | 'recovery', tokenHash: string) {
   const client = anonClient();
-  const { data, error } = await client.auth.verifyOtp({
-    type: 'signup',
-    token_hash: link.data.properties.hashed_token,
-  });
+  const { data, error } = await client.auth.verifyOtp({ type, token_hash: tokenHash });
   if (error || !data.user) throw error ?? new Error('the link returned no user');
-  return { id: data.user.id, email, client };
+  return { id: data.user.id, client };
+}
+
+/** The token of the mail for a new password, as the link in the mail carries it. */
+export async function recoveryToken(email: string): Promise<string> {
+  const link = await adminClient().auth.admin.generateLink({ type: 'recovery', email });
+  if (link.error) throw link.error;
+  return link.data.properties.hashed_token;
 }
 
 /**

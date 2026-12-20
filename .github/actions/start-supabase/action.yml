@@ -12,7 +12,7 @@ runs:
     - name: Start the local Supabase stack (applies every migration and the seed)
       shell: bash
       run: |
-        services=studio,imgproxy,mailpit,logflare,vector,supavisor,realtime,storage-api
+        services=studio,imgproxy,logflare,vector,supavisor,realtime,storage-api
         for attempt in 1 2 3; do
           npx supabase start -x "$services" && exit 0
           echo "::warning::supabase start failed (attempt $attempt)"

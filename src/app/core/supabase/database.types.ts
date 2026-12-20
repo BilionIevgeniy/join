@@ -252,6 +252,7 @@ export type Database = {
     };
     Functions: {
       accept_invitation: { Args: { p_id: string }; Returns: string };
+      confirm_own_email: { Args: Record<PropertyKey, never>; Returns: undefined };
       create_task_with_contacts: {
         Args: { contact_ids: string[]; p_workspace_id: string; task_data: Json };
         Returns: {
