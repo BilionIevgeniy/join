@@ -27,6 +27,8 @@ async function isProven(user: Pick<TestUser, 'id' | 'client'>): Promise<boolean>
   return !error;
 }
 
+/** What the owner of the mailbox types: another one in every run, as no password belongs in the code. */
+const newPassword = `Aa1!${crypto.randomUUID()}`;
 const mailLinks = () => new MailLinkRepository(anonClient(), 'http://localhost:4200');
 
 describe('the proof of an address', () => {
@@ -44,7 +46,7 @@ describe('the proof of an address', () => {
     const links = mailLinks();
 
     expect(await links.open('recovery', await recoveryToken(user.email))).toBe(user.id);
-    await links.savePassword('Another-pass-2!');
+    await links.savePassword(newPassword);
     await links.proveAddress();
     // A second try after a lost answer.
     await links.proveAddress();
@@ -52,7 +54,7 @@ describe('the proof of an address', () => {
 
     expect((await user.client.auth.refreshSession()).error).not.toBeNull();
     await expect(signedIn(user.email)).rejects.toMatchObject({ code: 'invalid_credentials' });
-    const client = await signedIn(user.email, 'Another-pass-2!');
+    const client = await signedIn(user.email, newPassword);
     expect(await isProven({ id: user.id, client })).toBe(true);
   });
 
@@ -65,18 +67,18 @@ describe('the proof of an address', () => {
     const again = await adminClient().auth.admin.generateLink({
       type: 'signup',
       email,
-      password: 'Owner-of-the-box-2!',
+      password: newPassword,
       options: { data: names },
     });
 
     const id = await links.open('signup', again.data.properties!.hashed_token);
-    await links.savePassword('Owner-of-the-box-2!').catch((err) => {
+    await links.savePassword(newPassword).catch((err) => {
       expect(err).toMatchObject({ code: 'same-password' });
     });
     await links.proveAddress();
 
     await expect(signedIn(email)).rejects.toMatchObject({ code: 'invalid_credentials' });
-    const client = await signedIn(email, 'Owner-of-the-box-2!');
+    const client = await signedIn(email, newPassword);
     expect(await isProven({ id, client })).toBe(true);
   });
 
@@ -87,7 +89,7 @@ describe('the proof of an address', () => {
     const old = clientWithToken(data.session!.access_token);
     const links = mailLinks();
     await links.open('recovery', await recoveryToken(stranger.email));
-    await links.savePassword('Owner-of-the-box-2!');
+    await links.savePassword(newPassword);
     await links.proveAddress();
     const workspaceId = await ownWorkspaceOf(inviter.id);
     await inviter.client.rpc('invite_member', {
@@ -104,7 +106,7 @@ describe('the proof of an address', () => {
     expect((await old.rpc('accept_invitation', { p_id: invitation!.id })).error?.code).toBe(
       'P0002',
     );
-    const owner = await signedIn(stranger.email, 'Owner-of-the-box-2!');
+    const owner = await signedIn(stranger.email, newPassword);
     expect((await owner.rpc('my_invitations')).data).toHaveLength(1);
   });
 
