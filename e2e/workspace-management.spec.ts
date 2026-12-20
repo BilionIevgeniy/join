@@ -8,8 +8,10 @@ const rpc = (name: string) => ({ method: 'POST' as const, path: `/rest/v1/rpc/${
 const switcher = (page: Page) => page.getByRole('combobox', { name: 'Workspace' });
 
 async function openFromMenu(page: Page, role: 'link' | 'button', name: string): Promise<void> {
-  await page.getByRole('button', { name: 'User menu' }).click();
-  await page.getByRole(role, { name, exact: true }).click();
+  // In the header: the members page has a link to the settings too.
+  const header = page.getByRole('banner');
+  await header.getByRole('button', { name: 'User menu' }).click();
+  await header.getByRole(role, { name, exact: true }).click();
 }
 
 async function openMembers(page: Page): Promise<void> {
